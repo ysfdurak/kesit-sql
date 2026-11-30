@@ -44,7 +44,8 @@ LIMIT 5 OFFSET 5;</pre>
 FROM customers
 ORDER BY city
 LIMIT 8;</pre>
+<div class="note"><b>Sunucuya göre değişir: eşit değerlerin sırası</b><code>ORDER BY salary DESC</code> derken iki çalışanın maaşı aynıysa, hangisinin önce geleceğini hiçbir SQL türü garanti etmez; aynı sorgu farklı sunucularda, hatta aynı sunucuda farklı zamanlarda farklı sırayla dönebilir. <code>LIMIT</code> / <code>TOP</code> ile ilk N satırı alırken bu, <b>hangi satırların</b> geleceğini de değiştirir. Kural: sıralamanın sonuna benzersiz bir sütun ekle: <code>ORDER BY salary DESC, emp_id</code>.</div>
 </article>
 <div class="st-c"><a class="st-p" href="../../#ders-order-limit/1">Alıştırmalara geç (8)</a></div>
-<nav class="st-n" aria-label="Ders sırası"><a href="../null/">← NULL: bilinmeyen değer</a><a href="../sozdizimi/">SQL yazım kuralları: anahtar kelime, noktalı virgül, yorum ve tırnak →</a></nav></main>
+<nav class="st-n" aria-label="Ders sırası"><a href="../null/">← NULL: bilinmeyen değer</a><a href="../ilk-gun/">İlk gün: stoğu sıfır görünen ürün →</a></nav></main>
 <footer class="st-f">Kesit ücretsiz bir eğitim ve portföy projesidir. Veri setleri hayalidir. <a href="/">Kesit ana sayfası</a> · <a href="/vaka/">Nasıl yapıldı</a></footer></body></html>

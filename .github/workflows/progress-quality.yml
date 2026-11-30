@@ -15,7 +15,7 @@ jobs:
           git diff --exit-code FETCH_HEAD:vaka/depo/index.html HEAD:vaka/depo/index.html || (echo "kaynak dalındaki vaka/depo/index.html main'deki vaka/depo/index.html ile aynı değil; kaynak dalını güncelle." && exit 1)
       - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '26'
       - run: node tests/recovery.cjs recovery.js
       - run: node tests/artifact.cjs
       - run: node tests/vaka-depo.cjs

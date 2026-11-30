@@ -32,6 +32,7 @@ WHERE city = 'İzmir';</pre>
 <pre class="code">SELECT order_id, order_date
 FROM orders
 WHERE order_date >= '2024-12-01';</pre>
+<div class="note"><b>Sunucuya göre değişir: büyük/küçük harf</b>Aynı <code>WHERE city = 'izmir'</code> sorgusu her sunucuda aynı sonucu vermez. SQL Server (Türkiye kurulumlarında genellikle <code>Turkish_CI_AS</code>) ve MySQL'in varsayılan harmanlaması büyük/küçük harf duyarsızdır: <code>'izmir'</code> ile <code>'İzmir'</code> eşleşir. PostgreSQL, Oracle ve SQLite'ta duyarlıdır: eşleşmez. Sorgu hata vermez, yalnızca farklı sayıda satır döner. SQL türü sekmelerini değiştirip dene; ayrıntısı <b>Harmanlama</b> dersinde.</div>
 <h2>Derinleş: koşul yazarken dikkat</h2><p>WHERE her satır için ayrı ayrı doğru/yanlış sorusu sorar. Saat içeren sütunlarda (<code>placed_at</code>, <code>sched_dep</code>) gün filtresi için <b>yarı açık aralık</b> kullan:</p><pre class="code">SELECT COUNT(*) AS kasim_siparis
 FROM lk_orders
 WHERE placed_at >= '2024-11-01'

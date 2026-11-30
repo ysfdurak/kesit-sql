@@ -4,7 +4,7 @@
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/vendor/fonts.css"><link rel="stylesheet" href="../statik.css"><script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"PostgreSQL'e özgü güçlü özellikler","description":"::, ILIKE, FILTER, DISTINCT ON, RETURNING, generate_series, diziler ve JSONB.","inLanguage":"tr","isAccessibleForFree":true,"learningResourceType":"Ders","educationalLevel":"İleri","url":"https://ysfdurak.github.io/kesit-sql/ders/pg-ozel/","isPartOf":{"@type":"Course","name":"Kesit SQL","url":"https://ysfdurak.github.io/kesit-sql/","provider":{"@type":"Person","name":"Yusuf Durak"}}}</script></head>
 <body class="st"><a class="st-skip" href="#icerik">Ana içeriğe geç</a><header class="st-h"><a class="st-b" href="../../">Kesit SQL</a><nav aria-label="Konum"><a href="../">Tüm dersler</a></nav></header>
 <main id="icerik" class="st-m"><span class="st-e">İleri · SQL Türlerine Özgü</span><h1>PostgreSQL'e özgü güçlü özellikler</h1><p class="st-l">::, ILIKE, FILTER, DISTINCT ON, RETURNING, generate_series, diziler ve JSONB.</p>
-<div class="st-c"><a class="st-p" href="../../#ders-pg-ozel">Uygulamada aç, 3 alıştırmayı çöz</a><span>Ücretsiz, hesap gerekmez, kurulum yok.</span></div>
+<div class="st-c"><a class="st-p" href="../../#ders-pg-ozel">Uygulamada aç, 6 alıştırmayı çöz</a><span>Ücretsiz, hesap gerekmez, kurulum yok.</span></div>
 <p class="st-not">Bu sayfa dersin okuma sürümüdür. Metin bir kutuyu çalıştırmanı ya da adıma geçmeni söylüyorsa dersi uygulamada aç.</p>
 <article class="panel theory">
 <h2>PostgreSQL'in sevilen kısayolları</h2>
@@ -33,7 +33,37 @@ FROM generate_series(DATE '2024-12-01', DATE '2024-12-31', INTERVAL '1 day') AS 
 <pre class="code" data-norun>SELECT ARRAY_AGG(name ORDER BY price DESC) AS urunler FROM products WHERE category = 'Spor';
 SELECT * FROM products WHERE category = ANY(ARRAY['Kitap', 'Spor']);</pre>
 <div class="note"><b>Neden bu kadar popüler?</b>Açık kaynak, standarda en sadık SQL türü; JSONB, tam metin arama, coğrafi veri (PostGIS), vektör arama (pgvector) gibi eklentilerle neredeyse her işi görür. Bu taklitte DISTINCT ON ve generate_series çalışır; dizi türü (ARRAY, ANY) çalışmaz, o kutuyu başvuru olarak kullan.</div>
+
+<h2>PostgreSQL 19'da yeni (Kasım 2026)</h2>
+<p>PostgreSQL 19, 19 Kasım 2026'da çıktı. Gündelik sorgu yazan biri için dört yenilik öne çıkıyor. Bu uygulamanın motoru bu yazımları çalıştırmaz; kutular salt okunurdur, kendi PostgreSQL 19 sunucunda denersin.</p>
+<h3>1. Bul ya da oluştur: ON CONFLICT DO SELECT</h3>
+<p>Önceden "müşteri varsa kimliğini getir, yoksa ekle ve kimliğini getir" işi için iki sorgu ya da CTE gerekiyordu, çünkü <code>DO NOTHING</code> çakışan satırı <code>RETURNING</code> ile döndürmez. Yeni <code>DO SELECT</code>, çakışan mevcut satırı döndürür ve ölü satır üretmez:</p>
+<pre class="code" data-norun>-- email sütununda benzersiz kısıt (UNIQUE) olmalı
+INSERT INTO customers (first_name, last_name, city, email)
+VALUES ('Ece', 'Yılmaz', 'İzmir', 'ece.yilmaz@ornek.com')
+ON CONFLICT (email) DO SELECT
+RETURNING customer_id;   -- yeni satırın ya da zaten var olanın kimliği</pre>
+<h3>2. Pencere fonksiyonlarında IGNORE NULLS</h3>
+<p><code>lead</code>, <code>lag</code>, <code>first_value</code>, <code>last_value</code> ve <code>nth_value</code> artık boş değerleri atlayabilir. Eksik günlük kuru bir önceki bilinen değerle doldurmak tek satıra iner (<a href="#ders-son-deger">Son bilinen değer</a> dersindeki 3. yol):</p>
+<pre class="code" data-norun>SELECT gun,
+       LAST_VALUE(try_rate) IGNORE NULLS
+         OVER (ORDER BY gun ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS kur
+FROM takvim_kur          -- takvim ile bank_fx'in LEFT JOIN'i (son-deger dersindeki gibi)
+ORDER BY gun;</pre>
+<p>Pencere çerçevesine dikkat: <code>LAST_VALUE</code> için çerçeveyi geçerli satırda bitir; yoksa varsayılan çerçeve sonraki satırları da kapsayabilir.</p>
+<h3>3. JSON olarak dışa aktarma ve tarih aralığında random()</h3>
+<pre class="code" data-norun>COPY (SELECT order_id, order_date, status, channel FROM orders WHERE order_date &gt;= '2024-12-01')
+TO STDOUT (FORMAT json);   -- her satır bir JSON nesnesi</pre>
+<p><code>random()</code> artık iki tarih ya da zaman damgası arasında rastgele değer de üretebiliyor; deneme verisi kurarken işe yarar.</p>
+<h3>4. Bakım: REPACK</h3>
+<p><code>REPACK</code>, <code>VACUUM FULL</code> ve <code>CLUSTER</code>'ın işini tek komutta toplar: tabloyu yeniden yazıp boşalan alanı geri verir, istenirse satırları bir indeks sırasına dizer. <code>REPACK (CONCURRENTLY)</code> bunu tabloya okuma ve yazmayı kilitlemeden yapar; eskiden bunun için <code>pg_repack</code> eklentisi gerekiyordu.</p>
+<div class="warn"><b>Yükseltmeden önce bil</b><ul>
+<li><b>JIT varsayılan olarak kapalı.</b> Büyük analitik sorgular JIT'ten yararlanıyorsa <code>jit = on</code> açıkça yazılmalı; önce açık ve kapalı ölçüp karşılaştır.</li>
+<li><b>md5 parolayla her başarılı girişte uyarı.</b> md5 PostgreSQL 18'de kullanımdan kalktı ve ileride silinecek; <code>pg_hba.conf</code> içinde <code>scram-sha-256</code> kullan.</li>
+<li><b>RADIUS kimlik doğrulaması kaldırıldı.</b></li>
+<li><b><code>standard_conforming_strings</code> her zaman açık.</b> Ters eğik çizgi kaçışına dayanan eski betikler ve bu ayar kapalıyken alınmış eski yedekler düzgün yüklenmeyebilir.</li>
+</ul></div>
 </article>
-<div class="st-c"><a class="st-p" href="../../#ders-pg-ozel/1">Alıştırmalara geç (3)</a></div>
+<div class="st-c"><a class="st-p" href="../../#ders-pg-ozel/1">Alıştırmalara geç (6)</a></div>
 <nav class="st-n" aria-label="Ders sırası"><a href="../azure-sql/">← Bulutta SQL Server: Azure SQL seçenekleri ve DP-300 konuları</a><a href="../mysql-ozel/">MySQL'e özgü yazımlar ve tuzaklar →</a></nav></main>
 <footer class="st-f">Kesit ücretsiz bir eğitim ve portföy projesidir. Veri setleri hayalidir. <a href="/">Kesit ana sayfası</a> · <a href="/vaka/">Nasıl yapıldı</a></footer></body></html>

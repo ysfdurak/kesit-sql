@@ -4,7 +4,7 @@
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/vendor/fonts.css"><link rel="stylesheet" href="../statik.css"><script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Köprü: HA ve felaket kurtarma seçimi","description":"Always On, FCI, log shipping, replikasyon: hangi sorunu çözerler, neyi çözmezler. Kurulum yok, karar var.","inLanguage":"tr","isAccessibleForFree":true,"learningResourceType":"Ders","educationalLevel":"Orta","url":"https://ysfdurak.github.io/kesit-sql/ders/kopru-hadr/","isPartOf":{"@type":"Course","name":"Kesit SQL","url":"https://ysfdurak.github.io/kesit-sql/","provider":{"@type":"Person","name":"Yusuf Durak"}}}</script></head>
 <body class="st"><a class="st-skip" href="#icerik">Ana içeriğe geç</a><header class="st-h"><a class="st-b" href="../../">Kesit SQL</a><nav aria-label="Konum"><a href="../">Tüm dersler</a></nav></header>
 <main id="icerik" class="st-m"><span class="st-e">Orta · Köprü Dersleri</span><h1>Köprü: HA ve felaket kurtarma seçimi</h1><p class="st-l">Always On, FCI, log shipping, replikasyon: hangi sorunu çözerler, neyi çözmezler. Kurulum yok, karar var.</p>
-<div class="st-c"><a class="st-p" href="../../#ders-kopru-hadr">Uygulamada aç, 4 alıştırmayı çöz</a><span>Ücretsiz, hesap gerekmez, kurulum yok.</span></div>
+<div class="st-c"><a class="st-p" href="../../#ders-kopru-hadr">Uygulamada aç, 7 alıştırmayı çöz</a><span>Ücretsiz, hesap gerekmez, kurulum yok.</span></div>
 <p class="st-not">Bu sayfa dersin okuma sürümüdür. Metin bir kutuyu çalıştırmanı ya da adıma geçmeni söylüyorsa dersi uygulamada aç.</p>
 <article class="panel theory"><div class="note"><b>Bu bir köprü dersi</b>Tarayıcıda küme kurulamaz, failover denenemez. Bu ders mülakatta ve toplantıda doğru kelimeyi kullanmana yeter, kurmayı öğretmez. Devamı: Microsoft Learn "Always On availability groups" bölümü ve bir deneme ortamı.</div>
 <p>Temel tablo <b>Yüksek erişilebilirlik ve ölçekleme</b> dersinde. Burada karar soruları var.</p>
@@ -18,6 +18,6 @@
 <p>Eşzamanlı işlemede birincil, ikincilin günlüğü yazmasını bekler: veri kaybı yok, işlem biraz yavaş, aynı veri merkezinde mantıklı. Eşzamansızda beklemez: uzak bölge için uygun, devralmada veri kaybı olabilir. Otomatik devralma eşzamanlı ikincil ister.</p>
 <h2>HA yedek değildir</h2>
 <p><code>DELETE</code> hatası saniyeler içinde bütün ikincillere gider. Yanlış silmeye karşı koruma yedektir. <b>Test edilmemiş devralma planı plan değildir</b>: düzenli deneme, izleme (<code>sys.dm_hadr_*</code> görünümleri) ve login ile Agent işlerinin eşitlenmesi işin parçası.</p></article>
-<div class="st-c"><a class="st-p" href="../../#ders-kopru-hadr/1">Alıştırmalara geç (4)</a></div>
+<div class="st-c"><a class="st-p" href="../../#ders-kopru-hadr/1">Alıştırmalara geç (7)</a></div>
 <nav class="st-n" aria-label="Ders sırası"><a href="../dba-yetki/">← Yetki denetimi: bu kullanıcı gerçekte ne yapabilir?</a><a href="../kopru-plsql/">Köprü: T-SQL bilenler için Oracle PL/SQL →</a></nav></main>
 <footer class="st-f">Kesit ücretsiz bir eğitim ve portföy projesidir. Veri setleri hayalidir. <a href="/">Kesit ana sayfası</a> · <a href="/vaka/">Nasıl yapıldı</a></footer></body></html>
