@@ -97,7 +97,7 @@ FROM k
 ORDER BY gun;</pre>
 <p><code>COUNT(sütun)</code> boşları saymadığı için grup numarası yalnızca dolu satırlarda artar. Bu yöntem tabloyu bir kez tarar ve her SQL türünde çalışır.</p>
 <h2>Yol 3: IGNORE NULLS</h2>
-<p>Oracle, BigQuery, Snowflake ve SQL Server 2022 şu kısa yazımı destekler: <code>LAST_VALUE(try_rate IGNORE NULLS) OVER (ORDER BY gun)</code>. PostgreSQL ve MySQL'de yoktur; orada 2. yol kullanılır.</p>
+<p>Oracle, BigQuery, Snowflake, SQL Server 2022 ve PostgreSQL 19 (Kasım 2026) şu kısa yazımı destekler: <code>LAST_VALUE(try_rate IGNORE NULLS) OVER (ORDER BY gun)</code>. PostgreSQL 19 standart yazımı kullanır: <code>LAST_VALUE(try_rate) IGNORE NULLS OVER (...)</code>. PostgreSQL 18 ve öncesinde ve MySQL'de yoktur; orada 2. yol kullanılır.</p>
 <div class="note"><b>Dikkat</b>Dizinin <b>başında</b> boşluk varsa (ilk gün hafta sonuysa) doldurulacak bir önceki değer yoktur; sorgu NULL döndürür. Takvimi bir gün geriden başlatmak ya da ilk değeri bilinçli olarak seçmek gerekir.</div>
 `,
   ex: [

@@ -27,6 +27,7 @@ FROM olaylar;</pre>
 FROM customers
 ORDER BY customer_id
 LIMIT 3;</pre>
+<div class="note"><b>Sunucuya göre değişir: JSON çıktısının biçimi</b>Aynı JSON sorgusu sunucuya göre farklı metin üretir. MySQL nesnenin anahtarlarını yeniden sıralar (önce kısa anahtarlar) ve virgülden sonra boşluk koyar; PostgreSQL <code>json_agg</code> çıktısında da boşluk vardır. Dizi içindeki sıra: PostgreSQL'de <code>json_agg(ad ORDER BY id)</code> ile verilir; MySQL'in <code>JSON_ARRAYAGG</code>'ı alt sorgudaki <code>ORDER BY</code>'ı dikkate almaz. JSON'u metin olarak karşılaştırma; değerleri çıkarıp karşılaştır.</div>
 <h2>Derinleş: JSON ile çalışırken SQL türleri arası farklar</h2>
 <p>JSON fonksiyonlarının adları SQL türüne göre değişir, ama asıl farklar daha derindedir: <b>saklama tipi</b>, <b>dönen değerin tipi</b> ve <b>dizileri satırlara açma</b> yöntemi.</p>
 <table><tr><th>SQL türü</th><th>Saklama</th><th>Not</th></tr>

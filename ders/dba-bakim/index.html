@@ -4,7 +4,7 @@
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/vendor/fonts.css"><link rel="stylesheet" href="../statik.css"><script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Bakım: indeks parçalanması, istatistikler, DBCC ve Agent işleri","description":"Veritabanını sağlıklı tutan düzenli işler ve zamanlanması.","inLanguage":"tr","isAccessibleForFree":true,"learningResourceType":"Ders","educationalLevel":"İleri","url":"https://ysfdurak.github.io/kesit-sql/ders/dba-bakim/","isPartOf":{"@type":"Course","name":"Kesit SQL","url":"https://ysfdurak.github.io/kesit-sql/","provider":{"@type":"Person","name":"Yusuf Durak"}}}</script></head>
 <body class="st"><a class="st-skip" href="#icerik">Ana içeriğe geç</a><header class="st-h"><a class="st-b" href="../../">Kesit SQL</a><nav aria-label="Konum"><a href="../">Tüm dersler</a></nav></header>
 <main id="icerik" class="st-m"><span class="st-e">İleri · Veritabanı Yönetimi (DBA)</span><h1>Bakım: indeks parçalanması, istatistikler, DBCC ve Agent işleri</h1><p class="st-l">Veritabanını sağlıklı tutan düzenli işler ve zamanlanması.</p>
-<div class="st-c"><a class="st-p" href="../../#ders-dba-bakim">Uygulamada aç, 4 alıştırmayı çöz</a><span>Ücretsiz, hesap gerekmez, kurulum yok.</span></div>
+<div class="st-c"><a class="st-p" href="../../#ders-dba-bakim">Uygulamada aç, 7 alıştırmayı çöz</a><span>Ücretsiz, hesap gerekmez, kurulum yok.</span></div>
 <p class="st-not">Bu sayfa dersin okuma sürümüdür. Metin bir kutuyu çalıştırmanı ya da adıma geçmeni söylüyorsa dersi uygulamada aç.</p>
 <article class="panel theory">
 <h2>Düzenli bakım işleri</h2>
@@ -44,7 +44,9 @@ DBCC CHECKDB (anadolu) WITH NO_INFOMSGS;</pre>
 <tr><td>MySQL</td><td><code>OPTIMIZE TABLE</code>, <code>ANALYZE TABLE</code>; zamanlama için Event Scheduler</td></tr>
 <tr><td>Oracle</td><td>Otomatik istatistik toplama (DBMS_STATS), DBMS_SCHEDULER</td></tr>
 </table>
+
+<div class="note"><b>PostgreSQL 19: REPACK</b>PostgreSQL 19'daki <code>REPACK</code> komutu <code>VACUUM FULL</code> ve <code>CLUSTER</code>'ın yerini alıyor: tabloyu yeniden yazıp alanı geri verir. <code>REPACK (CONCURRENTLY)</code> bunu tabloyu kilitlemeden yapar. Sıradan bakım için <code>VACUUM</code> ve autovacuum yine yeterlidir; REPACK şişmiş tabloyu küçültmek içindir.</div>
 </article>
-<div class="st-c"><a class="st-p" href="../../#ders-dba-bakim/1">Alıştırmalara geç (4)</a></div>
+<div class="st-c"><a class="st-p" href="../../#ders-dba-bakim/1">Alıştırmalara geç (7)</a></div>
 <nav class="st-n" aria-label="Ders sırası"><a href="../dba-yedek/">← Yedekleme ve geri yükleme: recovery model, RPO ve RTO</a><a href="../dba-izleme/">İzleme: DMV'ler, bekleme istatistikleri, engelleme ve deadlock →</a></nav></main>
 <footer class="st-f">Kesit ücretsiz bir eğitim ve portföy projesidir. Veri setleri hayalidir. <a href="/">Kesit ana sayfası</a> · <a href="/vaka/">Nasıl yapıldı</a></footer></body></html>

@@ -26,7 +26,9 @@ SELECT * FROM departments ORDER BY dept_id;</pre>
 WHERE stock &lt; 10
 RETURNING product_id, name, stock;</pre>
 <div class="note"><b>Özet</b>PostgreSQL ve SQLite <code>RETURNING</code>, SQL Server <code>OUTPUT inserted.* / deleted.*</code> kullanır. OUTPUT, DELETE'te silinen satırları, UPDATE'te hem eski (<code>deleted</code>) hem yeni (<code>inserted</code>) değerleri verebilir.</div>
-<h2>Derinleş: upsert ne zaman gerekir?</h2><p>Bir kaynaktan gelen verinin bir kısmı hedefte zaten varsa ve tekrar çalıştırmanın aynı sonucu vermesi (idempotency) isteniyorsa upsert kullanılır. Yazımlar:</p><p>ON CONFLICT için çakışmanın bakılacağı sütunda birincil anahtar ya da benzersiz kısıt olmalıdır.</p></article>
+<h2>Derinleş: upsert ne zaman gerekir?</h2><p>Bir kaynaktan gelen verinin bir kısmı hedefte zaten varsa ve tekrar çalıştırmanın aynı sonucu vermesi (idempotency) isteniyorsa upsert kullanılır. Yazımlar:</p><p>ON CONFLICT için çakışmanın bakılacağı sütunda birincil anahtar ya da benzersiz kısıt olmalıdır.</p>
+<div class="note"><b>PostgreSQL 19: bul ya da oluştur</b>PostgreSQL 19 üçüncü bir eylem ekledi: <code>ON CONFLICT (anahtar) DO SELECT ... RETURNING</code>. Çakışma varsa satırı güncellemeden mevcut hâlini döndürür. "Müşteri varsa kimliğini getir, yoksa ekle" işi tek ifadeye iner; ayrıntı <a href="#ders-pg-ozel">PostgreSQL'e özgü</a> dersinde.</div>
+</article>
 <div class="st-c"><a class="st-p" href="../../#ders-upsert/1">Alıştırmalara geç (5)</a></div>
 <nav class="st-n" aria-label="Ders sırası"><a href="../rollup/">← ROLLUP, CUBE ve GROUPING SETS: ara toplamlar</a><a href="../alter-drop/">ALTER TABLE, DROP ve TRUNCATE →</a></nav></main>
 <footer class="st-f">Kesit ücretsiz bir eğitim ve portföy projesidir. Veri setleri hayalidir. <a href="/">Kesit ana sayfası</a> · <a href="/vaka/">Nasıl yapıldı</a></footer></body></html>

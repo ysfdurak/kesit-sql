@@ -16,7 +16,7 @@ GROUP BY category;</pre>
 <p>SELECT listesindeki her sütun ya <b>GROUP BY'da yer almalı</b> ya da bir <b>toplama fonksiyonunun içinde</b> olmalıdır.</p>
 <pre class="code" data-err>-- Hatalı: name gruplanmamış
 SELECT category, name, COUNT(*) FROM products GROUP BY category;</pre>
-<p>PostgreSQL, SQL Server, MySQL, Oracle ve BigQuery bu sorguyu reddeder; bu uygulamada da o türleri seçince aynı hatayı alırsın. Yalnız SQLite çalıştırır ve rastgele bir <code>name</code> döndürür. Doğru alışkanlık: kuralı her zaman uygula.</p>
+<p>PostgreSQL, SQL Server, MySQL, Oracle ve BigQuery bu sorguyu reddeder; bu uygulamada da SQL Server, PostgreSQL, MySQL ya da Oracle seçince aynı hatayı alırsın. Yalnız SQLite çalıştırır ve rastgele bir <code>name</code> döndürür. Doğru alışkanlık: kuralı her zaman uygula.</p>
 <h2>Birden fazla sütunla gruplama</h2>
 <pre class="code">SELECT status, channel, COUNT(*) AS adet
 FROM orders

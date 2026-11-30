@@ -4,7 +4,7 @@
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/vendor/fonts.css"><link rel="stylesheet" href="../statik.css"><script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Köprü: T-SQL bilenler için Oracle PL/SQL","description":"Prosedür, IN OUT, açık imleç, BULK COLLECT, FORALL, EXECUTE IMMEDIATE, koleksiyon: okuma düzeyi.","inLanguage":"tr","isAccessibleForFree":true,"learningResourceType":"Ders","educationalLevel":"Orta","url":"https://ysfdurak.github.io/kesit-sql/ders/kopru-plsql/","isPartOf":{"@type":"Course","name":"Kesit SQL","url":"https://ysfdurak.github.io/kesit-sql/","provider":{"@type":"Person","name":"Yusuf Durak"}}}</script></head>
 <body class="st"><a class="st-skip" href="#icerik">Ana içeriğe geç</a><header class="st-h"><a class="st-b" href="../../">Kesit SQL</a><nav aria-label="Konum"><a href="../">Tüm dersler</a></nav></header>
 <main id="icerik" class="st-m"><span class="st-e">Orta · Köprü Dersleri</span><h1>Köprü: T-SQL bilenler için Oracle PL/SQL</h1><p class="st-l">Prosedür, IN OUT, açık imleç, BULK COLLECT, FORALL, EXECUTE IMMEDIATE, koleksiyon: okuma düzeyi.</p>
-<div class="st-c"><a class="st-p" href="../../#ders-kopru-plsql">Uygulamada aç, 6 alıştırmayı çöz</a><span>Ücretsiz, hesap gerekmez, kurulum yok.</span></div>
+<div class="st-c"><a class="st-p" href="../../#ders-kopru-plsql">Uygulamada aç, 9 alıştırmayı çöz</a><span>Ücretsiz, hesap gerekmez, kurulum yok.</span></div>
 <p class="st-not">Bu sayfa dersin okuma sürümüdür. Metin bir kutuyu çalıştırmanı ya da adıma geçmeni söylüyorsa dersi uygulamada aç.</p>
 <article class="panel theory"><div class="note"><b>Bu bir köprü dersi</b>Tarayıcıda PL/SQL yorumlayıcısı yok; bu kodlar çalışmaz, denetlenmez. Hedef, ilanda ya da mevcut kodda gördüğünde okuyabilmek. Yazmayı öğrenmek için ücretsiz Oracle ortamı gerekir. Blok, tip ve basit imleç için <b>Oracle PL/SQL ile programlama</b> dersine bak. Yazımlar genel bilgiye dayanır, Oracle belgesi bu dersi yazarken açılamadı.</div>
 <table><tr><th>İş</th><th>T-SQL</th><th>PL/SQL</th></tr>
@@ -47,6 +47,6 @@ END;
 /
 -- Dinamik SQL, bağlı değişkenle
 EXECUTE IMMEDIATE 'UPDATE products SET stock = 0 WHERE product_id = :1' USING v_id;</pre></article>
-<div class="st-c"><a class="st-p" href="../../#ders-kopru-plsql/1">Alıştırmalara geç (6)</a></div>
+<div class="st-c"><a class="st-p" href="../../#ders-kopru-plsql/1">Alıştırmalara geç (9)</a></div>
 <nav class="st-n" aria-label="Ders sırası"><a href="../kopru-hadr/">← Köprü: HA ve felaket kurtarma seçimi</a><a href="../kopru-ssis-adf/">Köprü: SSIS ve Azure Data Factory, SQL gözüyle →</a></nav></main>
 <footer class="st-f">Kesit ücretsiz bir eğitim ve portföy projesidir. Veri setleri hayalidir. <a href="/">Kesit ana sayfası</a> · <a href="/vaka/">Nasıl yapıldı</a></footer></body></html>

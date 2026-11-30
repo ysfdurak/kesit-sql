@@ -29,6 +29,7 @@ FROM products;</pre>
 FROM orders
 WHERE status = 'cancelled';</pre>
 <div class="warn"><b>AVG ve NULL</b>AVG, NULL değerleri paydaya katmaz. NULL'ları 0 saymak istiyorsan <code>AVG(COALESCE(x, 0))</code> kullanmalısın. Bu fark raporlarda büyük sapmalara yol açabilir.</div>
+<div class="note"><b>Sunucuya göre değişir: tam sayı sütunun ortalaması</b><code>AVG</code> tam sayı bir sütunda her sunucuda aynı sonucu vermez. SQL Server sonucu da tam sayı yapar ve küsuratı atar (3,8 yerine 3). PostgreSQL ve Oracle tam duyarlıkla, MySQL 4 ondalık basamakla döner. Taşınabilir yazım: <code>AVG(1.0 * sutun)</code> ya da <code>AVG(CAST(sutun AS DECIMAL(10,2)))</code>. Bu uygulamada SQL Server seçiliyken kesme davranışını görürsün.</div>
 <h2>Derinleş: toplama fonksiyonlarını birlikte kullanmak</h2><p>Tek satırda hem sayıyı hem toplamı hem ortalamayı görmek, verinin genel resmini hızla verir. Lezzet Kurye'nin teslim siparişleri:</p><pre class="code">SELECT COUNT(*)               AS siparis,
        SUM(tip)               AS toplam_bahsis,
        ROUND(AVG(tip), 2)     AS ort_bahsis,
