@@ -12,4 +12,5 @@ jobs:
           node-version: '26'
       - run: node tests/recovery.cjs recovery.js
       - run: node tests/artifact.cjs
+      - run: node tests/tohum-ozeti.cjs
       - run: node tests/vaka-depo.cjs

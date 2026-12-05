@@ -1,6 +1,9 @@
 /* Kesit SQL — Kanat Havayolları örnek veritabanı (hayali; deterministik üretim)
    Eylül–Aralık 2024 uçuşları. Tüm zamanlar Türkiye saatiyle (UTC+3) tutulur. */
 (function (root) {
+  /* SQL tohum metni ilk okunduğunda üretilir (açılışta ana iş parçacığını bekletmesin). Bkz. db.js SQLP_SEED_HASH_HAZIR */
+  const tembel = root.SQLP_TEMBEL || (root.SQLP_TEMBEL = function (uret) { let p = null; const bir = () => (p === null ? (p = uret()) : p); const d = Object.getOwnPropertyDescriptor(root, 'SQLP_SEED'); let g = d && d.get && d.get.parcalar ? d.get : null; if (!g) { const once = d && 'value' in d && d.value != null ? String(d.value) : ''; const parcalar = once ? [() => once] : []; let hazir = null; g = function () { if (hazir === null) hazir = parcalar.map(f => f()).join(''); return hazir; }; g.parcalar = parcalar; g.sifirla = () => { hazir = null; }; Object.defineProperty(root, 'SQLP_SEED', { configurable: true, enumerable: true, get: g, set(v) { Object.defineProperty(root, 'SQLP_SEED', { configurable: true, enumerable: true, writable: true, value: v }); } }); } g.parcalar.push(bir); g.sifirla(); });
+  tembel(function () {
   function rng(seed) { return function () { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const R = rng(20240901);
   const bi = (a, b) => a + Math.floor(R() * (b - a + 1));
@@ -243,7 +246,8 @@ CREATE TABLE hv_bookings (
   sql += ins('hv_bookings', ['booking_id', 'passenger_id', 'flight_id', 'booked_at', 'fare_class', 'price', 'status', 'bags', 'seat'], bookings);
 
   sql += '\nCREATE INDEX ix_hv_flights_route ON hv_flights (route_id);\nCREATE INDEX ix_hv_bookings_flight ON hv_bookings (flight_id);\nCREATE INDEX ix_hv_bookings_pax ON hv_bookings (passenger_id);\n';
-  root.SQLP_SEED = (root.SQLP_SEED || '') + sql;
+  return sql;
+  });
   Object.assign(root.SQLP_SCHEMA_NOTES = root.SQLP_SCHEMA_NOTES || {}, {
     hv_airports: 'Kanat Havayolları\'nın uçtuğu havalimanları (19); tz_offset UTC farkı (saat, kış saati)',
     hv_aircraft: 'Filo (15 uçak); seats koltuk sayısı',

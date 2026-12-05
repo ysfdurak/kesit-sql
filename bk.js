@@ -5,6 +5,9 @@
    sahil istasyonları çekici; bazı yolculuklar kapanmamış.
    Bisiklet ataması, kamyonet dengelemesi ve bakım kayıtları araclar/denetim/veri_atama_bk.py ile olay benzetiminden gelir, veri_gom.js buraya gömer. */
 (function (root) {
+  /* SQL tohum metni ilk okunduğunda üretilir (açılışta ana iş parçacığını bekletmesin). Bkz. db.js SQLP_SEED_HASH_HAZIR */
+  const tembel = root.SQLP_TEMBEL || (root.SQLP_TEMBEL = function (uret) { let p = null; const bir = () => (p === null ? (p = uret()) : p); const d = Object.getOwnPropertyDescriptor(root, 'SQLP_SEED'); let g = d && d.get && d.get.parcalar ? d.get : null; if (!g) { const once = d && 'value' in d && d.value != null ? String(d.value) : ''; const parcalar = once ? [() => once] : []; let hazir = null; g = function () { if (hazir === null) hazir = parcalar.map(f => f()).join(''); return hazir; }; g.parcalar = parcalar; g.sifirla = () => { hazir = null; }; Object.defineProperty(root, 'SQLP_SEED', { configurable: true, enumerable: true, get: g, set(v) { Object.defineProperty(root, 'SQLP_SEED', { configurable: true, enumerable: true, writable: true, value: v }); } }); } g.parcalar.push(bir); g.sifirla(); });
+  tembel(function () {
   function rng(seed) { return function () { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const R = rng(20240601);
   const q = v => v === null || v === undefined ? 'NULL' : typeof v === 'number' ? String(v) : "'" + String(v).replace(/'/g, "''") + "'";
@@ -120,7 +123,8 @@ CREATE INDEX bk_trips_user ON bk_trips (user_id);
     sql += ins('bk_maintenance', ['ticket_id', 'bike_id', 'opened_at', 'closed_at', 'issue'], BKA.bakim.map((m, i) => [i + 1, m[0], dk2t(m[1]), m[2] === null ? null : dk2t(m[2]), kod[m[3]]]));
     const d = []; BKA.dengeleme.forEach(g => g[3].forEach(b => d.push([d.length + 1, b, g[1], g[2], dk2t(g[0])])));
     sql += ins('bk_rebalancing', ['rebalance_id', 'bike_id', 'from_station', 'to_station', 'moved_at'], d); }
-  root.SQLP_SEED = (root.SQLP_SEED || '') + sql;
+  return sql;
+  });
   Object.assign(root.SQLP_SCHEMA_NOTES = root.SQLP_SCHEMA_NOTES || {}, {
     bk_stations: 'Pedal İzmir istasyonları (62); is_coastal sahil istasyonu (1/0), capacity yuva sayısı',
     bk_bikes: 'Bisikletler (700); model klasik / elektrikli',
