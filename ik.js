@@ -3,6 +3,9 @@
    İçine gerçekçi örüntüler yerleştirilmiştir: ilk yılda yüksek ayrılma, bant altı maaş ve zayıf yönetici puanıyla artan
    gönüllü ayrılma, seviye karışımından doğan ham ücret farkı, Pazartesi hastalık izni yığılması, referans kaynağının kalitesi. */
 (function (root) {
+  /* SQL tohum metni ilk okunduğunda üretilir (açılışta ana iş parçacığını bekletmesin). Bkz. db.js SQLP_SEED_HASH_HAZIR */
+  const tembel = root.SQLP_TEMBEL || (root.SQLP_TEMBEL = function (uret) { let p = null; const bir = () => (p === null ? (p = uret()) : p); const d = Object.getOwnPropertyDescriptor(root, 'SQLP_SEED'); let g = d && d.get && d.get.parcalar ? d.get : null; if (!g) { const once = d && 'value' in d && d.value != null ? String(d.value) : ''; const parcalar = once ? [() => once] : []; let hazir = null; g = function () { if (hazir === null) hazir = parcalar.map(f => f()).join(''); return hazir; }; g.parcalar = parcalar; g.sifirla = () => { hazir = null; }; Object.defineProperty(root, 'SQLP_SEED', { configurable: true, enumerable: true, get: g, set(v) { Object.defineProperty(root, 'SQLP_SEED', { configurable: true, enumerable: true, writable: true, value: v }); } }); } g.parcalar.push(bir); g.sifirla(); });
+  tembel(function () {
   function rng(seed) { return function () { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const R = rng(20190101);
   const bi = (a, b) => a + Math.floor(R() * (b - a + 1));
@@ -189,7 +192,8 @@ CREATE TABLE ik_training (emp_id INTEGER NOT NULL REFERENCES ik_employees(emp_id
   sql += ins('ik_training', ['emp_id', 'course', 'completed_date', 'hours'], tr);
 
   sql += '\nCREATE INDEX ik_leaves_emp ON ik_leaves (emp_id);\nCREATE INDEX ik_training_emp ON ik_training (emp_id);\nCREATE INDEX ik_cand_req ON ik_candidates (req_id);\nCREATE INDEX ik_emp_mgr ON ik_employees (manager_id);\nCREATE INDEX ik_emp_pos ON ik_employees (position_id);\n';
-  root.SQLP_SEED = (root.SQLP_SEED || '') + sql;
+  return sql;
+  });
   Object.assign(root.SQLP_SCHEMA_NOTES = root.SQLP_SCHEMA_NOTES || {}, {
     ik_departments: 'Pusula A.Ş. bölümleri (12); parent_id üst bölüm (hiyerarşi)',
     ik_positions: 'Pozisyonlar: bölüm ve seviye (1 Uzman Yardımcısı … 6 Direktör); band_min / band_max 2024 maaş bandı (aylık brüt, TL)',

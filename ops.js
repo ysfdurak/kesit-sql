@@ -4,6 +4,9 @@
    Bilerek konan örüntüler: Salı sabahı sürüm sonrası yeni pahalı sorgu, plan değişimiyle kötüleşen rapor, parola deneme, ardışık kayıt taraması,
    arama kutusunda enjeksiyon denemesi. Yanıltıcı olsun diye konanlar: kapalı hesabın sürekli başarısız girişi, gece ETL'in ardışık okuması, yazım hatası yapan analist. */
 (function (root) {
+  /* SQL tohum metni ilk okunduğunda üretilir (açılışta ana iş parçacığını bekletmesin). Bkz. db.js SQLP_SEED_HASH_HAZIR */
+  const tembel = root.SQLP_TEMBEL || (root.SQLP_TEMBEL = function (uret) { let p = null; const bir = () => (p === null ? (p = uret()) : p); const d = Object.getOwnPropertyDescriptor(root, 'SQLP_SEED'); let g = d && d.get && d.get.parcalar ? d.get : null; if (!g) { const once = d && 'value' in d && d.value != null ? String(d.value) : ''; const parcalar = once ? [() => once] : []; let hazir = null; g = function () { if (hazir === null) hazir = parcalar.map(f => f()).join(''); return hazir; }; g.parcalar = parcalar; g.sifirla = () => { hazir = null; }; Object.defineProperty(root, 'SQLP_SEED', { configurable: true, enumerable: true, get: g, set(v) { Object.defineProperty(root, 'SQLP_SEED', { configurable: true, enumerable: true, writable: true, value: v }); } }); } g.parcalar.push(bir); g.sifirla(); });
+  tembel(function () {
   function rng(seed) { return function () { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const R = rng(20241112);
   const bi = (a, b) => a + Math.floor(R() * (b - a + 1));
@@ -90,7 +93,8 @@ CREATE TABLE ops_plan_stats (query_id INTEGER NOT NULL, query_name TEXT NOT NULL
   sql += ins('ops_query_log', ['log_id', 'logged_at', 'login_name', 'client_ip', 'query_text', 'duration_ms', 'logical_reads', 'row_count', 'status'], ql);
   sql += ins('ops_access_log', ['event_id', 'event_at', 'login_name', 'client_ip', 'event_type', 'resource', 'record_id'], al);
   sql += ins('ops_plan_stats', ['query_id', 'query_name', 'plan_id', 'window_start', 'exec_count', 'avg_ms', 'avg_reads'], ps);
-  root.SQLP_SEED = (root.SQLP_SEED || '') + sql;
+  return sql;
+  });
   Object.assign(root.SQLP_SCHEMA_NOTES = root.SQLP_SCHEMA_NOTES || {}, {
     ops_logins: 'KURGU. Hayali portalın veritabanı hesapları. off_hours_ok: mesai dışında çalışması beklenen hesap (1/0). Denemelerde geçen sa ve admin bu tabloda yoktur',
     ops_query_log: 'KURGU. Sorgu günlüğü (4-12 Kasım 2024). query_text sabit değerleri açık hâliyle tutar; süre ve okuma üreteçten gelir, gerçek ölçüm değildir. Yalnız birincil anahtar var, indeks görevleri içindir',

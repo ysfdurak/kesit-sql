@@ -1,5 +1,9 @@
 /* Kesit SQL — örnek veritabanı üreteci (deterministik) */
 (function (root) {
+  /* SQL tohum metni ilk okunduğunda üretilir (açılışta ana iş parçacığını bekletmesin). Bkz. db.js SQLP_SEED_HASH_HAZIR */
+  const tembel = root.SQLP_TEMBEL || (root.SQLP_TEMBEL = function (uret) { let p = null; const bir = () => (p === null ? (p = uret()) : p); const d = Object.getOwnPropertyDescriptor(root, 'SQLP_SEED'); let g = d && d.get && d.get.parcalar ? d.get : null; if (!g) { const once = d && 'value' in d && d.value != null ? String(d.value) : ''; const parcalar = once ? [() => once] : []; let hazir = null; g = function () { if (hazir === null) hazir = parcalar.map(f => f()).join(''); return hazir; }; g.parcalar = parcalar; g.sifirla = () => { hazir = null; }; Object.defineProperty(root, 'SQLP_SEED', { configurable: true, enumerable: true, get: g, set(v) { Object.defineProperty(root, 'SQLP_SEED', { configurable: true, enumerable: true, writable: true, value: v }); } }); } g.parcalar.push(bir); g.sifirla(); });
+  try { delete root.SQLP_SEED; } catch (e) { /* db.js tohumu baştan kurar (eski davranış: atama) */ }
+  tembel(function () {
   function rng(seed) {
     return function () {
       seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
@@ -405,7 +409,8 @@ CREATE INDEX ix_bank_txns_account ON bank_txns (account_id);
     sql += ins('bank_fx', ['rate_date','currency','try_rate'], fx);
   }
 
-  root.SQLP_SEED = sql;
+  return sql;
+  });
 
   root.SQLP_SCHEMA_NOTES = {
     departments: 'Departmanlar (7 kayıt, Hukuk departmanında çalışan yok)',
@@ -473,5 +478,8 @@ CREATE INDEX ix_bank_txns_account ON bank_txns (account_id);
   /* Büyük tohum metnini parça parça çalıştır (tek seferde çok büyük exec, asm.js motorunda çok yavaşlıyor) */
   root.SQLP_EXEC_SEED = function (db, opt) { const parts = String(root.SQLP_SEED).replace(/\/\*BK_N\*\/\d+/g, opt && opt.small ? '13200' : '132000').split(/;\n(?=INSERT INTO |CREATE |DROP |UPDATE |ALTER |\n|$)/); let buf = ''; for (const p of parts) { buf += p + ';\n'; if (buf.length > 300000) { db.exec(buf); buf = ''; } } if (buf.trim()) db.exec(buf); };
   /* Tohum metninin özeti: önceden kurulmuş veritabanı dosyasının adı bu özete göre seçilir (eski dosya kullanılmaz) */
+  /* Yayındaki tohumun özeti: tarayıcı hazır veritabanı dosyasını üretimi çalıştırmadan bununla seçer.
+     araclar/denetim/make_base.js günceller; tests/tohum-ozeti.cjs hesaplanan özetle aynı olduğunu sınar. */
+  root.SQLP_SEED_HASH_HAZIR = '165fb75e-7y749';
   root.SQLP_SEED_HASH = function () { const t = String(root.SQLP_SEED); let h = 0x811c9dc5; for (let i = 0; i < t.length; i += 3) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return (h >>> 0).toString(16) + '-' + t.length.toString(36); };
 })(typeof window !== 'undefined' ? window : globalThis);
