@@ -2,6 +2,9 @@
    Bir yemek siparişi ve teslimat platformunun Ekim–Aralık 2024 verisi: İstanbul, Ankara ve İzmir.
    Zamanlar Türkiye saatiyle tutulur. İçinde Arena'daki dedektif vakasının izleri de vardır. */
 (function (root) {
+  /* SQL tohum metni ilk okunduğunda üretilir (açılışta ana iş parçacığını bekletmesin). Bkz. db.js SQLP_SEED_HASH_HAZIR */
+  const tembel = root.SQLP_TEMBEL || (root.SQLP_TEMBEL = function (uret) { let p = null; const bir = () => (p === null ? (p = uret()) : p); const d = Object.getOwnPropertyDescriptor(root, 'SQLP_SEED'); let g = d && d.get && d.get.parcalar ? d.get : null; if (!g) { const once = d && 'value' in d && d.value != null ? String(d.value) : ''; const parcalar = once ? [() => once] : []; let hazir = null; g = function () { if (hazir === null) hazir = parcalar.map(f => f()).join(''); return hazir; }; g.parcalar = parcalar; g.sifirla = () => { hazir = null; }; Object.defineProperty(root, 'SQLP_SEED', { configurable: true, enumerable: true, get: g, set(v) { Object.defineProperty(root, 'SQLP_SEED', { configurable: true, enumerable: true, writable: true, value: v }); } }); } g.parcalar.push(bir); g.sifirla(); });
+  tembel(function () {
   function rng(seed) { return function () { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const R = rng(20241001);
   const bi = (a, b) => a + Math.floor(R() * (b - a + 1));
@@ -263,7 +266,8 @@ CREATE TABLE lk_ratings (
   sql += ins('lk_ratings', ['order_id', 'food_score', 'courier_score', 'comment'], rat);
 
   sql += '\nCREATE INDEX ix_lk_orders_customer ON lk_orders (customer_id);\nCREATE INDEX ix_lk_orders_restaurant ON lk_orders (restaurant_id);\nCREATE INDEX ix_lk_orders_courier ON lk_orders (courier_id);\nCREATE INDEX ix_lk_lines_order ON lk_order_lines (order_id);\n';
-  root.SQLP_SEED = (root.SQLP_SEED || '') + sql;
+  return sql;
+  });
   Object.assign(root.SQLP_SCHEMA_NOTES = root.SQLP_SCHEMA_NOTES || {}, {
     lk_restaurants: 'Platformdaki restoranlar (30); commission_pct platformun aldığı komisyon (%), is_active 0 kapanmış demektir, bu veride kapanmış restoran yok',
     lk_menu_items: 'Restoran menüleri; price güncel fiyat (TL), is_vegetarian 1/0',

@@ -695,7 +695,7 @@ function boot(){
     SQL=S; let ok=false;
     try{
       if(location.protocol!=='file:'){
-        const r=await fetch('base-'+window.SQLP_SEED_HASH()+'.b64.txt');
+        const r=await fetch('base-'+(window.SQLP_SEED_HASH_HAZIR||window.SQLP_SEED_HASH())+'.b64.txt');
         if(r.ok){ const txt=(await r.text()).trim(); const bin=atob(txt); let buf=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) buf[i]=bin.charCodeAt(i);
           if(buf[0]===0x1f && buf[1]===0x8b && typeof DecompressionStream==='function'){ const ds=new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip')); buf=new Uint8Array(await new Response(ds).arrayBuffer()); }
           const t=new S.Database(buf); t.exec('SELECT 1 FROM bk_trips LIMIT 1'); t.close(); BASE=buf; ok=true; }
