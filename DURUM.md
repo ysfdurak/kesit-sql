@@ -6,7 +6,7 @@ Bu dosya `kaynak` dalında tutulur (`main` derlenmiş sitedir). `tools/durum-kon
 | Alan | Değer |
 |---|---|
 | **Sürüm** | sürüm numarası yok, yayın tarihi `release-manifest.json` içinde |
-| **Son doğrulama** | 2026-12-01 · GitHub proje denetim kaydı (GH-001…038) gözden geçirmesi, CI yeşil |
+| **Son doğrulama** | 2026-12-08 · CSP'de satır içi betik 'unsafe-inline' yerine SHA-256 özetiyle izinli (tools/csp-ozet.mjs, CI denetler); belge yazdırma ve 'İçeriğe geç' satır içi işleyicisiz; sorgu editörü ve 7 ekran tarayıcıda konsol hatasız · önceki: 2026-12-01 · GitHub proje denetim kaydı (GH-001…038) gözden geçirmesi, CI yeşil |
 | **Test** | `sql-kontrol.yml` (çözümlerin SQLite'ta denetimi), `progress-quality.yml` (ilerleme kurtarma), `oracle-denetim.yml` |
 | **Demo** | https://ysfdurak.github.io/kesit-sql/ |
 | **Yayın** | `kaynak` dalı düzenlenir; derlenen site `main` dalına alınır, GitHub Pages yayınlar |
