@@ -135,8 +135,11 @@
     const cv = document.getElementById('certCanvas'); if (!cv) return;
     const url = cv.toDataURL('image/png'); const w = window.open('', '_blank');
     if (!w) { if (app()) app().toast('Açılır pencere engellendi; görsel olarak indirip yazdırabilirsin'); return; }
-    w.document.write('<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Kesit SQL · Tamamlama belgesi</title><style>@page{size:A4 landscape;margin:0}html,body{margin:0;background:#fff}img{width:100vw;height:auto;display:block}@media screen{body{padding:24px;background:#EEF1F4}img{max-width:1100px;margin:0 auto;box-shadow:0 8px 30px rgba(0,0,0,.15)}}</style></head><body><img src="' + url + '" alt="Tamamlama belgesi" onload="setTimeout(function(){window.print()},300)"></body></html>');
+    w.document.write('<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Kesit SQL · Tamamlama belgesi</title><style>@page{size:A4 landscape;margin:0}html,body{margin:0;background:#fff}img{width:100vw;height:auto;display:block}@media screen{body{padding:24px;background:#EEF1F4}img{max-width:1100px;margin:0 auto;box-shadow:0 8px 30px rgba(0,0,0,.15)}}</style></head><body><img src="' + url + '" alt="Tamamlama belgesi"></body></html>');
     w.document.close();
+    // Satır içi onload yerine: açılan pencere sayfanın CSP'sini devralır ('unsafe-inline' yok)
+    const im = w.document.querySelector('img'); const bas = () => setTimeout(() => w.print(), 300);
+    if (im && !im.complete) im.addEventListener('load', bas); else bas();
   }
   function linkedIn(pid, kind) {
     const o = opts(pid); const site = o.url || 'https://github.com';
