@@ -10,6 +10,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '26'
+      - run: node tools/csp-ozet.mjs index.html
       - run: node tests/recovery.cjs recovery.js
       - run: node tests/artifact.cjs
       - run: node tests/tohum-ozeti.cjs
