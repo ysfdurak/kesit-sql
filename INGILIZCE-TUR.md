@@ -6,8 +6,8 @@ Bu uygulama Türkçe konuşanlar için yazıldı ve **çevrilmedi**. İngilizce 
 
 | Adres | Sonuç |
 | --- | --- |
-| `https://ysfdurak.github.io/kesit-sql/?lang=en` | Tur açılır ve aynı sekmede gezerken açık kalır (`sessionStorage` anahtarı `kesit_lang`); ana sayfada açılan tur uygulamalara geçince de sürer. Yeni bir ziyarette uygulamalar yine Türkçe açılır. |
-| `https://ysfdurak.github.io/kesit-sql/?lang=tr` | Tur kapanır. Paneldeki **Turn off** bağlantısı da aynı işi yapar. |
+| `https://kesit.ysfdurak.com/sql/?lang=en` | Tur açılır ve aynı sekmede gezerken açık kalır (`sessionStorage` anahtarı `kesit_lang`); ana sayfada açılan tur uygulamalara geçince de sürer. Yeni bir ziyarette uygulamalar yine Türkçe açılır. |
+| `https://kesit.ysfdurak.com/sql/?lang=tr` | Tur kapanır. Paneldeki **Turn off** bağlantısı da aynı işi yapar. |
 
 Tur açıkken sağ altta **English guide** paneli bulunulan bölümün ne işe yaradığını anlatır; menü, kart ve başlıkların altında küçük İngilizce karşılıklar görünür. Türkçe metin yerinde kalır. Kullanıcı bir alana yazmaya başlayınca panel küçülür; yazdırırken görünmez. Tur kapalıyken uygulamada hiçbir şey değişmez.
 
