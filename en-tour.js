@@ -100,7 +100,7 @@
       },
       "home": {
         "t": "Kesit SQL",
-        "p": "296 lessons, 2,006 exercises and 602 practice tasks, from the first SELECT to window functions, query optimisation and data warehousing. A real SQLite database runs in the browser (sql.js); every query is checked instantly. Each lesson has a downloadable task sheet, and 7 dataset packs install the same data in your own SQL Server, PostgreSQL, MySQL or Oracle.",
+        "p": "296 lessons, 2,009 exercises and 602 practice tasks, from the first SELECT to window functions, query optimisation and data warehousing. A real SQLite database runs in the browser (sql.js); every query is checked instantly. Each lesson has a downloadable task sheet, and 7 dataset packs install the same data in your own SQL Server, PostgreSQL, MySQL or Oracle.",
         "try": "Open “Dersler” (Lessons) and start “1 dakikada ilk sorgun” — your first query in one minute."
       },
       "curr": {
