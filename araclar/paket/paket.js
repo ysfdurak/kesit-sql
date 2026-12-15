@@ -74,7 +74,7 @@ function lit(v, tip, d) {
     for (const D of DL) {
       const d = D.id, out = [];
       const yaz = s => out.push(s);
-      yaz(`-- Kesit SQL · ${S.ad} · ${D.ad} kurulum betiği\n-- Boş bir veritabanında çalıştır. Tablolar: ${tablolar.join(', ')}\n-- Kaynak: https://ysfdurak.github.io/kesit-sql/ · Veri ve içerik CC BY-NC 4.0 (bkz. LICENSE-ICERIK.md)\n`);
+      yaz(`-- Kesit SQL · ${S.ad} · ${D.ad} kurulum betiği\n-- Boş bir veritabanında çalıştır. Tablolar: ${tablolar.join(', ')}\n-- Kaynak: https://kesit.ysfdurak.com/sql/ · Veri ve içerik CC BY-NC 4.0 (bkz. LICENSE-ICERIK.md)\n`);
       if (d === 'tsql') yaz('SET NOCOUNT ON;\nGO');
       if (d === 'mysql') yaz('SET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS = 0;');
       if (d === 'oracle') yaz('SET DEFINE OFF\nALTER SESSION SET NLS_LENGTH_SEMANTICS = CHAR;');
@@ -164,7 +164,7 @@ Uygulamada her dersin konu sayfasında **Kendi veritabanında çalış** bölüm
 ${oraAyr.length ? '- Oracle\'da ayrılmış sözcük olan sütunlar (sorguda "BÜYÜK" harf ve çift tırnakla yaz): ' + oraAyr.map(x => '`' + x + '`').join(', ') + '\n' : ''}- Yabancı anahtar olarak kurulmayan ilişkiler:
 ${fkMetin}
 
-Kaynak: [Kesit SQL](https://ysfdurak.github.io/kesit-sql/) · Yusuf Durak. Veri ve içerik CC BY-NC 4.0, kod PolyForm Shield 1.0.0.
+Kaynak: [Kesit SQL](https://kesit.ysfdurak.com/sql/) · Yusuf Durak. Veri ve içerik CC BY-NC 4.0, kod PolyForm Shield 1.0.0.
 `);
     for (const f of ['LICENSE-ICERIK.md']) { const p = path.join(ROOT, f); if (fs.existsSync(p)) fs.copyFileSync(p, path.join(kok, f)); }
     const zip = path.join(OUT, 'kesit-sql-' + S.id + '.zip');
