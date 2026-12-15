@@ -10,7 +10,7 @@ Yaşayan hâkimiyet dokümanı: projeyi açıp anlatabilmen ve bir mülakatta ka
 | Kimin için | İlk sorgusunu yazacak olandan DBA, veri mühendisi ve sertifika adayına kadar |
 | Canlı | https://ysfdurak.github.io/kesit-sql/ |
 | Depo | `ysfdurak/kesit-sql`; `kaynak` = site + araçlar, `main` = yalnız site dosyaları |
-| Sayılar (Kasım 2026 sonu) | 296 ders, 2.006 ders içi alıştırma (1.514 SQL, 492 seçmeli), 602 pratik görevi, 21 öğrenme yolu, 6 veri seti + operasyon günlüğü |
+| Sayılar (Kasım 2026 sonu) | 296 ders, 2.009 ders içi alıştırma, 602 pratik görevi, 21 öğrenme yolu, 6 veri seti + operasyon günlüğü |
 | Sunucu | Yok. sql.js (SQLite'ın asm.js derlemesi) tarayıcıda çalışır; ilerleme `localStorage` (`sqlpatika.v1`) |
 | Lisans | Kod PolyForm Shield 1.0.0, içerik ve veri CC BY-NC 4.0 |
 
