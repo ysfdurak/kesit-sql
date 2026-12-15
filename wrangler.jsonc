@@ -1,0 +1,14 @@
+// Kesit SQL · Cloudflare Workers yayın ayarları (kesit.ysfdurak.com/sql/).
+// "name", Cloudflare'deki proje adıyla aynı olmalı; farklıysa otomatik derleme çalışmaz.
+// Site dosyaları tools/cloudflare-paket.mjs ile dist/sql/ altına kopyalanır. Kök adres (kesit.ysfdurak.com) merkez
+// sayfanın Worker'ındadır (ysfdurak.github.io deposu); aşağıdaki yol ondan önce gelir.
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "kesit-sql",
+  "compatibility_date": "2026-11-01",
+  "build": { "command": "node tools/cloudflare-paket.mjs" },
+  "assets": { "directory": "./dist" },
+  "routes": [{ "pattern": "kesit.ysfdurak.com/sql/*", "zone_name": "ysfdurak.com" }],
+  // PR önizlemeleri (Workers Builds) bu bölümü ister; statik proje olduğu için boş.
+  "previews": {}
+}
