@@ -7,7 +7,7 @@
 ![Alıştırma ekranı](ekran/alistirma.png)
 
 ## Neler var?
-- **296 ders, 2.006 alıştırma, 602 pratik görevi.** İlk sorgudan pencere fonksiyonlarına, sorgu optimizasyonuna, veri ambarına ve mülakat kalıplarına kadar.
+- **296 ders, 2.009 alıştırma, 602 pratik görevi.** İlk sorgudan pencere fonksiyonlarına, sorgu optimizasyonuna, veri ambarına ve mülakat kalıplarına kadar.
 - **Beş SQL türü ve BigQuery modülü:** SQL Server, PostgreSQL, MySQL, Oracle ve SQLite. Her sorgu seçtiğin türün yazımıyla gösterilir, alıştırmalar o türün kurallarına göre (harmanlama dahil) denetlenir. BigQuery kendi modülünde ve Google Data Analytics hazırlığında alıştırılır; diğer derslerde yazılışı okunmak için gösterilir.
 - **Altı hayali veri seti:** e-ticaret, banka, havayolu, yemek teslimatı, insan kaynakları ve 116.517 yolculukluk bisiklet paylaşımı. Ayrıca operasyon ve güvenlik dersleri için kurgusal bir sorgu ve erişim günlüğü.
 - **Kendi veritabanında çalış:** her veri seti SQL Server, PostgreSQL, MySQL ve Oracle kurulum betiği ile hazır SQLite dosyası olarak indirilir (`veri/`). Her dersin konu sayfasında o dersin görev kâğıdı (beklenen sonuç tablolarıyla) seçtiğin SQL türünde iner.
@@ -48,7 +48,7 @@ Dört Kesit uygulaması tek bir iş sorusunda birleşir: Anadolu Market Gebze de
 
 
 ## Kardeş projeler
-Aynı mantıkla hazırlanmış diğer eğitimler: **[Kesit Power BI](https://kesit.ysfdurak.com/powerbi/)**, **[Kesit Python](https://kesit.ysfdurak.com/python/)** ve **[Kesit İstatistik](https://kesit.ysfdurak.com/istatistik/)**. Kesit İstatistik aynı veri setleriyle istatistik vakaları içerir.
+Aynı mantıkla hazırlanmış diğer eğitimler: **[Kesit Power BI](https://kesit.ysfdurak.com/powerbi/)**, **[Kesit Python](https://kesit.ysfdurak.com/python/)**, **[Kesit İstatistik](https://kesit.ysfdurak.com/istatistik/)** ve **[Kesit Excel](https://kesit.ysfdurak.com/excel/)**. Kesit İstatistik aynı veri setleriyle istatistik vakaları içerir.
 
 ## Sorumluluk notu
 Ücretsiz, ticari olmayan bir eğitim ve portföy projesidir; içerik “olduğu gibi” sunulur. Veri setlerindeki tüm şirketler, kişiler ve kayıtlar hayalidir. Sertifika denemeleri ilgili kurumların resmî sınavları değildir.

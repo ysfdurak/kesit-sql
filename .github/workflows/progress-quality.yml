@@ -13,5 +13,6 @@ jobs:
       - run: node tools/csp-ozet.mjs index.html
       - run: node tests/recovery.cjs recovery.js
       - run: node tests/artifact.cjs
+      - run: node tests/sayilar.cjs # yazılan ders/alıştırma sayısı = içerik
       - run: node tests/tohum-ozeti.cjs
       - run: node tests/vaka-depo.cjs
