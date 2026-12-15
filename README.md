@@ -2,7 +2,7 @@
 
 **Sıfırdan ileri seviyeye Türkçe SQL eğitimi. Kurulum yok, hesap yok.** Tarayıcında çalışan bir SQL veritabanıyla öğrenirsin; yazdığın her sorgu anında denetlenir.
 
-**Dene:** https://ysfdurak.github.io/kesit-sql/
+**Dene:** https://kesit.ysfdurak.com/sql/
 
 ![Alıştırma ekranı](ekran/alistirma.png)
 
@@ -43,12 +43,12 @@ Her dersin başlığında **Geri bildirim** bağlantısı var; bu deponun [Issue
 ## Uçtan uca vaka: depo toplama süresi
 Dört Kesit uygulaması tek bir iş sorusunda birleşir: Anadolu Market Gebze deposunda raf düzeni değişti; toplama süresi kısaldı mı, kısaldıysa yaymaya yeter mi? SQL → Python → Power BI → İstatistik. Her adım öncekinin beklenen çıktısıyla başlar ve sonrakini açar; ilerleme tarayıcıda `kesit.vaka.depo` anahtarında ortaktır.
 
-- Bu uygulamadaki adım: [/kesit-sql/vaka/depo/](https://ysfdurak.github.io/kesit-sql/vaka/depo/). 1. adım: ham el terminali kayıtlarını `toplama_temiz` görünümüne indir ve düzene göre özetle. Sayfa sitedeki sql.js ile çalışır; çözüm `tests/vaka-depo.cjs` ile CI'da denetlenir.
+- Bu uygulamadaki adım: [/sql/vaka/depo/](https://kesit.ysfdurak.com/sql/vaka/depo/). 1. adım: ham el terminali kayıtlarını `toplama_temiz` görünümüne indir ve düzene göre özetle. Sayfa sitedeki sql.js ile çalışır; çözüm `tests/vaka-depo.cjs` ile CI'da denetlenir.
 - Veri ve sayfa üreteci: [ysfdurak.github.io › vaka/depo-kaynak](https://github.com/ysfdurak/ysfdurak.github.io/tree/main/vaka/depo-kaynak). Sayfayı elle düzenleme; üreteçte değiştirip dört depoya yeniden yaz.
 
 
 ## Kardeş projeler
-Aynı mantıkla hazırlanmış diğer eğitimler: **[Kesit Power BI](https://ysfdurak.github.io/kesit-powerbi/)**, **[Kesit Python](https://ysfdurak.github.io/kesit-python/)** ve **[Kesit İstatistik](https://ysfdurak.github.io/kesit-istatistik/)**. Kesit İstatistik aynı veri setleriyle istatistik vakaları içerir.
+Aynı mantıkla hazırlanmış diğer eğitimler: **[Kesit Power BI](https://kesit.ysfdurak.com/powerbi/)**, **[Kesit Python](https://kesit.ysfdurak.com/python/)** ve **[Kesit İstatistik](https://kesit.ysfdurak.com/istatistik/)**. Kesit İstatistik aynı veri setleriyle istatistik vakaları içerir.
 
 ## Sorumluluk notu
 Ücretsiz, ticari olmayan bir eğitim ve portföy projesidir; içerik “olduğu gibi” sunulur. Veri setlerindeki tüm şirketler, kişiler ve kayıtlar hayalidir. Sertifika denemeleri ilgili kurumların resmî sınavları değildir.

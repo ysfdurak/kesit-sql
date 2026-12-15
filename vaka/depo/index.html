@@ -1,8 +1,8 @@
-<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-TVCjPWWvEsMtIXi2IZJn2bDKNKme3l8Qzlu030qS9WE=' 'sha256-SA3bMsvZnNICiHlTYah3XjXP64T9VphwNBx57bUFnwo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gwNUwmJ57xB4h5l8vn4ONQTDeyFg6liSyqx8t1u6G20=' 'sha256-SA3bMsvZnNICiHlTYah3XjXP64T9VphwNBx57bUFnwo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><script src="../../tasima.js"></script><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>1. adım · SQL ile veriyi hazırla | Depo vakası | Kesit</title>
 <meta name="description" content="Depo toplama vakası, 1. adım: el terminali kayıtlarını SQL ile temizle ve özetle.">
-<link rel="canonical" href="https://ysfdurak.github.io/kesit-sql/vaka/depo/">
-<meta property="og:type" content="article"><meta property="og:locale" content="tr_TR"><meta property="og:site_name" content="Kesit"><meta property="og:title" content="Depo vakası · 1. adım: SQL ile veriyi hazırla"><meta property="og:description" content="Depo toplama vakası, 1. adım: el terminali kayıtlarını SQL ile temizle ve özetle."><meta property="og:image" content="https://ysfdurak.github.io/og.png">
+<link rel="canonical" href="https://kesit.ysfdurak.com/sql/vaka/depo/">
+<meta property="og:type" content="article"><meta property="og:locale" content="tr_TR"><meta property="og:site_name" content="Kesit"><meta property="og:title" content="Depo vakası · 1. adım: SQL ile veriyi hazırla"><meta property="og:description" content="Depo toplama vakası, 1. adım: el terminali kayıtlarını SQL ile temizle ve özetle."><meta property="og:image" content="https://kesit.ysfdurak.com/og.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/vendor/fonts.css">
 <style>
 :root{--bg:#F1F0EC;--surface:#fff;--surface-2:#F7F6F2;--ink:#1B1A16;--muted:#5A574E;--line:#DEDBD2;--ok:#136B49;--bad:#B3261E;--warn:#7A5600;--f-d:'Bricolage Grotesque',system-ui,sans-serif;--f-b:'IBM Plex Sans',system-ui,sans-serif;--f-m:'JetBrains Mono',ui-monospace,monospace}
@@ -74,10 +74,10 @@ footer.vk-f{border-top:1px solid var(--line);margin-top:28px;padding-top:14px;fo
 @media (max-width:760px){.vk-adim{grid-template-columns:repeat(2,minmax(0,1fr))}.vk-iki{grid-template-columns:minmax(0,1fr)}.vk-kart{grid-template-columns:repeat(2,minmax(0,1fr))}.vk-w{padding:0 14px 40px}}
 </style><script src="../../vendor/sql-asm.js"></script>
 </head><body style="--c:#B3261E;--pc:#B3261E"><a class="vk-skip" href="#icerik">İçeriğe geç</a>
-<div class="vk-w"><header class="vk-h"><a class="vk-b" href="/"><img src="/favicon.svg" width="24" height="24" alt="">Kesit</a><nav aria-label="Vaka"><a href="/#vaka">Vaka tanıtımı</a><a href="/kesit-sql/">Kesit SQL</a></nav></header>
+<div class="vk-w"><header class="vk-h"><a class="vk-b" href="/"><img src="/favicon.svg" width="24" height="24" alt="">Kesit</a><nav aria-label="Vaka"><a href="/#vaka">Vaka tanıtımı</a><a href="/sql/">Kesit SQL</a></nav></header>
 <main id="icerik"><span class="vk-e">Uçtan uca vaka · 1/4 · Kesit SQL</span>
 <h1>SQL ile veriyi hazırla</h1>
-<ol class="vk-adim" aria-label="Vaka adımları"><li><a href="/kesit-sql/vaka/depo/" data-adim="sql" style="--ac:#B3261E" aria-current="step"><b>SQL</b>Veriyi hazırla<span class="durum ok"></span></a></li><li><a href="/kesit-python/vaka/depo/" data-adim="python" style="--ac:#2A56B5"><b>Python</b>Veriyi denetle<span class="durum ok"></span></a></li><li><a href="/kesit-powerbi/vaka/depo/" data-adim="pbi" style="--ac:#7A5600"><b>Power BI</b>Panoda göster<span class="durum ok"></span></a></li><li><a href="/kesit-istatistik/vaka/depo/" data-adim="istatistik" style="--ac:#136B49"><b>İstatistik</b>Karar sınırını açıkla<span class="durum ok"></span></a></li></ol>
+<ol class="vk-adim" aria-label="Vaka adımları"><li><a href="/sql/vaka/depo/" data-adim="sql" style="--ac:#B3261E" aria-current="step"><b>SQL</b>Veriyi hazırla<span class="durum ok"></span></a></li><li><a href="/python/vaka/depo/" data-adim="python" style="--ac:#2A56B5"><b>Python</b>Veriyi denetle<span class="durum ok"></span></a></li><li><a href="/powerbi/vaka/depo/" data-adim="pbi" style="--ac:#7A5600"><b>Power BI</b>Panoda göster<span class="durum ok"></span></a></li><li><a href="/istatistik/vaka/depo/" data-adim="istatistik" style="--ac:#136B49"><b>İstatistik</b>Karar sınırını açıkla<span class="durum ok"></span></a></li></ol>
 <p class="vk-l">Anadolu Market Gebze deposunda Ekim'de raf düzeni değişti: hızlı dönen ürünler toplama hattının başına alındı. Operasyon müdürü yeni düzeni diğer depolara yaymadan önce şunu soruyor: <b>Satır başına toplama süresi gerçekten kısaldı mı, kısaldıysa yaymaya değecek kadar mı?</b> Dört adımda cevaplayacaksın. Bu adımda el terminali kayıtlarını analiz edilebilir hâle getiriyorsun.</p>
 <section class="vk-k c" aria-labelledby="gorev"><h2 id="gorev">İlk görev: ham kayıtları temizle</h2>
 <p>El terminalinden 2.425 satır geldi. Kaçının, hangi nedenle analiz dışı kaldığını kendin bul; beklenen sonuç sayfanın sonunda kapalı duruyor.</p>
@@ -122,7 +122,7 @@ ORDER BY duzen;
 <div class="vk-tw"><table><thead><tr><th>duzen</th><th class="n">satir</th><th class="n">ort_sure</th></tr></thead><tbody><tr><td>eski</td><td class="n">1.179</td><td class="n">42,44</td></tr><tr><td>yeni</td><td class="n">1.183</td><td class="n">41,17</td></tr></tbody></table></div>
 </details>
 <p class="vk-not">Bu adımı çözünce <code>toplama_temiz</code> tablon bu tarayıcıda saklanır. 2. adımda “Kendi çıktımla devam et” ya da “Örnek veriyle dene” seçeneğinden birini seçersin; hangi veriyle çalıştığın orada yazar.</p>
-<div class="vk-son"><button id="indir">toplama_temiz.csv indir</button><a class="vk-go" href="/kesit-python/vaka/depo/">2. adım: Python ile denetle →</a></div></section>
+<div class="vk-son"><button id="indir">toplama_temiz.csv indir</button><a class="vk-go" href="/python/vaka/depo/">2. adım: Python ile denetle →</a></div></section>
 </main>
 <footer class="vk-f"><p>Anadolu Market ve Gebze deposu hayalidir; veri tohumlu bir üreteçle oluşturuldu. Beklenen sonuçlar SQLite, pandas ve SciPy ile ayrıca hesaplanıp bu sayfadaki motorla karşılaştırıldı. İlerlemen yalnız bu tarayıcıda saklanır.</p></footer></div>
 <script>
@@ -151,8 +151,8 @@ function vkKaynak(el,ornek,degisti){
       +'<p class="vk-kay '+sec+'" role="status"><b>Kullanılan veri:</b> '+(sec==='kendi'
         ?'senin 1. adım (SQL) çıktın · '+vkSay(n)+' satır · '+vkEsc(new Date(kendi.at).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short'}))+' kaydı.'
         :'örnek veri, yani 1. adımın beklenen çıktısı · '+vkSay(n)+' satır. Bu adımda göreceğin sonuçlar senin SQL çalışmana ait değil.')+'</p>'
-      +(!kendi?'<p class="vk-not">Kendi çıktınla devam etmek için önce <a href="/kesit-sql/vaka/depo/">1. adımı</a> çöz; temiz tablon bu tarayıcıda saklanır.</p>'
-        :eksik.length?'<p class="vk-not'+(uyar?' vk-uyar':'')+'" id="kaynakEksik"'+(uyar?' role="alert"':'')+'>Kaydedilen SQL çıktında şu sütunlar yok: <b>'+eksik.map(vkEsc).join(', ')+'</b>. Bu adım bu sütunlarla çalışır; bu yüzden örnek veri seçili. <a href="/kesit-sql/vaka/depo/">1. adıma dön ve görünüme bu sütunları ekle →</a></p>':'');
+      +(!kendi?'<p class="vk-not">Kendi çıktınla devam etmek için önce <a href="/sql/vaka/depo/">1. adımı</a> çöz; temiz tablon bu tarayıcıda saklanır.</p>'
+        :eksik.length?'<p class="vk-not'+(uyar?' vk-uyar':'')+'" id="kaynakEksik"'+(uyar?' role="alert"':'')+'>Kaydedilen SQL çıktında şu sütunlar yok: <b>'+eksik.map(vkEsc).join(', ')+'</b>. Bu adım bu sütunlarla çalışır; bu yüzden örnek veri seçili. <a href="/sql/vaka/depo/">1. adıma dön ve görünüme bu sütunları ekle →</a></p>':'');
     el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{if(b.disabled)return;
       // Eksik sütunlu çıktı seçilemez: neden ve SQL adımına dönüş bağlantısı vurgulanır.
       if(b.dataset.k==='kendi'&&eksik.length){uyar=true;ciz();const n=el.querySelector('#kaynakEksik a');if(n)n.focus();return;}
