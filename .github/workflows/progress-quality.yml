@@ -16,6 +16,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
+      - run: node tools/csp-ozet.mjs index.html # satır içi betik değiştiyse CSP özeti de yenilenmiş mi (eskiyse uygulama açılmaz)
       - run: node tests/recovery.cjs recovery.js
       - run: node tests/artifact.cjs
       - run: node tests/sayilar.cjs # yazılan ders/alıştırma sayısı = içerik
