@@ -42,7 +42,7 @@ function sayfa(app,l,i,L,idler,css){
 <article class="panel theory">${govde(l.body,app,idler)}</article>
 <div class="st-c"><a class="st-p" href="${ex&&app.exHash?`../../${app.exHash(l.id)}`:ac}">${ex?`Alıştırmalara geç (${ex})`:'Uygulamada devam et'}</a></div>
 <nav class="st-n" aria-label="Ders sırası">${on?`<a href="../${on.id}/">← ${esc(on.title)}</a>`:'<span></span>'}${son?`<a href="../${son.id}/">${esc(son.title)} →</a>`:'<span></span>'}</nav></main>
-<footer class="st-f">Kesit ücretsiz bir eğitim ve portföy projesidir. Veri setleri hayalidir. <a href="/">Kesit ana sayfası</a> · <a href="/vaka/">Nasıl yapıldı</a></footer></body></html>`;
+<footer class="st-f">Kesit ücretsiz bir eğitim ve portföy projesidir. Veri setleri hayalidir. <a href="/">Kesit ana sayfası</a></footer></body></html>`;
 }
 function dizin(app,L){
  const url=`${SITE}/${yol(app)}/ders/`, baslik=`${app.konu} dersleri`;
@@ -76,7 +76,7 @@ for(const app of APPS){
  fs.writeFileSync(`${ST}/${app.dir}/sitemap.xml`,`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u=>`<url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n`);
  hat.push(`${app.dir}/sitemap.xml`);console.log(app.dir,v.L.length,'ders',Math.round(fs.readdirSync(D).length));
 }
-fs.writeFileSync(`${ST}/sitemap-ana.xml`,`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/','/vaka/','/projeler/teslimat/'].map(u=>`<url><loc>${SITE}${u}</loc></url>`).join('\n')}\n</urlset>\n`);
+fs.writeFileSync(`${ST}/sitemap-ana.xml`,`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/','/projeler/teslimat/'].map(u=>`<url><loc>${SITE}${u}</loc></url>`).join('\n')}\n</urlset>\n`);
 const dil=fs.existsSync(`${ST}/dilkusu/sitemap.xml`)?['dilkusu/sitemap.xml']:[];
 fs.writeFileSync(`${ST}/sitemap.xml`,`<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['sitemap-ana.xml',...hat,...dil].map(u=>`<sitemap><loc>${SITE}/${u}</loc></sitemap>`).join('\n')}\n</sitemapindex>\n`);
 await b.close();})().catch(e=>{console.error(e);process.exit(1)});
