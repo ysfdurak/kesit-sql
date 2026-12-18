@@ -188,7 +188,7 @@ PA.bilimci.lessons.splice(PA.bilimci.lessons.indexOf('correlated') + 1, 0, 'set-
   PL.push({ lv: 'A2', topic: 'INNER JOIN', ls: ['inner-join'], q: '<p>Her siparişin yanında müşterisinin adını göstermek için <code>orders</code> ile <code>customers</code> nasıl birleştirilir?</p>', o: ['<code>FROM orders o JOIN customers c ON c.customer_id = o.customer_id</code>', '<code>FROM orders UNION customers</code>', '<code>FROM orders GROUP BY customers</code>', '<code>FROM orders WHERE customers</code>'], a: 0 }); }
 
 /* ---------- Yöntem kuralları: görev yöntemi istiyorsa sonuç tek başına yetmez ---------- */
-{ const TX = { re: '\\b(BEGIN|START\\s+TRANSACTION)\\b', msg: 'Görev işlem (transaction) içinde istiyor. BEGIN ile başla, COMMIT ile bitir.', d: ['pg', 'mysql', 'sqlite', 'tsql', 'bq'] };
+{ const TX = { re: '\\b(BEGIN|START\\s+TRANSACTION)\\b', msg: 'Görev işlem (transaction) içinde istiyor: BEGIN ile başla; görevin istediğine göre COMMIT ya da ROLLBACK ile bitir.', d: ['pg', 'mysql', 'sqlite', 'tsql', 'bq'] };
   const R = (id, i, re, msg, d) => { const e = EX(id, i); (e.must = e.must || []).push(d ? { re, msg, d } : { re, msg }); };
   const NO = (id, i, re, msg) => { const e = EX(id, i); (e.mustNot = e.mustNot || []).push({ re, msg }); };
   for (const [id, i] of [['transaction', 0], ['transaction', 1], ['transaction', 3], ['transaction', 4], ['hv-veri', 1], ['z071-dml-tcl', 4]]) { EX(id, i).must = (EX(id, i).must || []).concat([TX]); }

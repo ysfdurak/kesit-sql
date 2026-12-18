@@ -1,4 +1,4 @@
-<!doctype html><html lang="tr"><head><meta charset=utf8><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Yes05g20ey0YBWdboRmlA/L16ua1+8jYX572r4ljzs8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><script src="tasima.js"></script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!doctype html><html lang="tr"><head><meta charset=utf8><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ak0b2LBL0+KjohPrcEGkH6fqNrIFvqjAGiZzFCNHHEY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><script src="tasima.js"></script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Kesit SQL: sıfırdan ileri seviyeye ücretsiz, Türkçe SQL eğitimi. Kurulum ve hesap yok; tarayıcında çalışan bir SQL veritabanıyla 296 ders, 2.009 otomatik denetlenen alıştırma, 5 SQL türü ve BigQuery modülü.">
 <meta name="theme-color" content="#D3352C">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -444,7 +444,7 @@ button.chip[aria-pressed="true"]{background:var(--ink); border-color:var(--ink);
 @media (max-width: 980px){
   .hero{grid-template-columns:1fr}
   .ex-grid{grid-template-columns:1fr}
-  .pg{grid-template-columns:1fr}
+  .pg{grid-template-columns:minmax(0,1fr)}
   .pg > .panel{order:2}
   .stop:nth-child(n){min-height:0}
 }
@@ -2178,7 +2178,7 @@ document.addEventListener('click', ev=>{
   else if(a==='pilot-copy'){ const ozet=pilotOzet(); const kutu=$('#pilotJson'); if(kutu) kutu.textContent=ozet; copyText(ozet,'Özet kopyalandı.'); }
   else if(a==='reset-ask'){ $('#resetBox').innerHTML='<span class="muted" style="font-size:.85rem">Tüm XP ve ilerleme silinecek.</span><button class="btn sm pri" data-act="reset-yes">Sil</button><button class="btn sm" data-act="reset-no">Vazgeç</button>'; }
   else if(a==='reset-no'){ $('#resetBox').innerHTML='<button class="btn sm ghost" data-act="reset-ask">İlerlemeyi sıfırla</button>'; }
-  else if(a==='reset-yes'){ const d=P.dialect, th=P.theme; P=Object.assign(DEFAULTS(), {dialect:d, dialectChosen:true, goalChosen:true, theme:th}); save(); render(); toast('İlerleme sıfırlandı'); }
+  else if(a==='reset-yes'){ const d=P.dialect, th=P.theme; P=Object.assign(DEFAULTS(), {dialect:d, dialectChosen:true, goalChosen:true, theme:th, sifirlandi:Date.now()}); save(); render(); toast('İlerleme sıfırlandı'); }
   else if(a==='install'){ if(installEvt){ installEvt.prompt(); installEvt.userChoice.finally(()=>{ installEvt=null; renderStats(); }); } }
   else if(a==='rv-next'){ const due=dueList(); if(due.length) openReview(due[0]); else { go('review'); toast('Bugünlük tekrar kalmadı'); } }
   else if(a==='fmt'){ if(ED){ const v=fmtSQL(ED.get()); ED.set(v); ED.onChange&&ED.onChange(v); } }
@@ -2216,6 +2216,15 @@ function importProgress(txt){
   const r=checkBackup(txt); if(r.err){ toast(r.err); const b=$('#ioBox'); if(b) b.insertAdjacentHTML('afterbegin','<div class="msg err" style="margin-bottom:8px">'+esc(r.err)+'</div>'); return false; }
   const pl=pilotBirlestir(P.pilot, r.data.pilot); P=Object.assign(DEFAULTS(), mergeP(P, r.data)); P.pilot=pl; save(); applyTheme(); render(); renderStats(); toast('İlerleme yüklendi ve bu cihazdakiyle birleştirildi'); return true;
 }
+/* Aynı tarayıcıda iki sekme: öbür sekmenin kaydı bu sekmenin belleğine birleştirilir (hiçbir şey silinmez). Yoksa son yazan
+   sekme, öbür sekmede çözülen alıştırmaları silerdi. Burada yazılmaz; bu sekmenin sonraki kaydı birleşmiş hâli yazar.
+   Öbür sekmede ilerleme sıfırlandıysa (sifirlandi daha yeni) sıfırlama benimsenir, eski ilerleme geri gelmez. */
+window.addEventListener('storage', ev=>{
+  if(ev.key!==KEY||!ev.newValue||KESIT_STORAGE.isBlocked()) return;
+  let o; try{ o=JSON.parse(ev.newValue); }catch(e){ return; } if(!o||typeof o!=='object'||Array.isArray(o)) return;
+  if((+o.sifirlandi||0)>(+P.sifirlandi||0)){ P=Object.assign(DEFAULTS(), o); P.pilot=pilotNorm(P.pilot); applyTheme(); render(); renderStats(); return; }
+  const pl=pilotBirlestir(P.pilot, o.pilot); P=Object.assign(DEFAULTS(), mergeP(P, o)); P.pilot=pl; renderStats();
+});
 function giscusOn(){ const g=(window.KESIT_CONFIG||{}).giscus||{}; return !!(g.repo&&g.repoId&&g.category&&g.categoryId); }
 function mountGiscus(term){
   const box=$('#gsBox'); if(!box||!giscusOn()) return; const g=window.KESIT_CONFIG.giscus; box.innerHTML='';
