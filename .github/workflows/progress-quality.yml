@@ -22,3 +22,10 @@ jobs:
       - run: node tests/sayilar.cjs # yazılan ders/alıştırma sayısı = içerik
       - run: node tests/tohum-ozeti.cjs
       - run: node tests/vaka-depo.cjs
+      - run: node tests/ozyineleme.cjs # durma koşulu olmayan özyineleme sekmeyi dondurmasın (ön test 18 Aralık 2026)
+  tarayici-on-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install playwright==1.* && python3 -m playwright install --with-deps chromium
+      - run: python3 tests/tarayici_on_test.py # iki sekmede ilerleme kaybolmasın, Sıfırla geri alınabilsin

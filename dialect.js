@@ -2446,15 +2446,56 @@ function updSnapshot(q) {
   const out = T.map((t, i) => { if (Dp[i] > 0 && (t.k === 'w' || t.k === 'q') && t.u.replace(/"/g, '') === tn && isW(T[pv(T, i)], 'FROM', 'JOIN')) { hit = true; return 'temp.__kx_snap'; } return tv(t); }).join('');
   return hit ? { pre: 'CREATE TEMP TABLE __kx_snap AS SELECT * FROM "' + (m[1] || m[2]) + '"', sql: out } : null;
 }
+/* Özyinelemeli CTE koruması: sql.js sayfanın ana iş parçacığında çalışır ve SQLite'ın kesme (progress) işlevi dışa açık
+   değildir; durma koşulu unutulmuş bir özyineleme sekmeyi kalıcı olarak dondurur. Her özyinelemeli CTE'nin son (özyinelemeli)
+   üyesine ozy_tur_() koşulu eklenir; OZY_SINIR satırı aşınca anlaşılır bir hata döner. Kullanıcıya gösterilen çeviri değişmez. */
+const OZY_SINIR = 1000000, SATIR_SINIR = 2000000; let OZY_N = 0;
+const ozyAd = t => String(t.v).replace(/^["\[`]|["\]`]$/g, '').toUpperCase();
+function ozyUye(T, o, c, ad, ek) {
+  let d = 0, sonUnion = -1;
+  for (let i = o + 1; i < c; i++) { if (isP(T[i], '(')) d++; else if (isP(T[i], ')')) d--; else if (d === 0 && isW(T[i], 'UNION')) sonUnion = i; }
+  if (sonUnion < 0) return;
+  let s = nx(T, sonUnion); if (isW(T[s], 'ALL', 'DISTINCT')) s = nx(T, s);
+  if (!isW(T[s], 'SELECT')) return;
+  const ozne = ozyAd(ad);
+  if (!T.slice(s, c).some(t => (t.k === 'w' || t.k === 'q') && ozyAd(t) === ozne)) return;
+  d = 0; let where = -1, son = c;
+  for (let i = s + 1; i < c; i++) {
+    if (isP(T[i], '(')) d++; else if (isP(T[i], ')')) d--;
+    else if (d === 0) { if (isW(T[i], 'WHERE') && where < 0) where = i; else if (isW(T[i], 'GROUP', 'ORDER', 'LIMIT', 'WINDOW')) { son = i; break; } }
+  }
+  if (where >= 0) { ek.push([where + 1, ' ozy_tur_() AND (']); ek.push([son, ') ']); }
+  else ek.push([son, ' WHERE ozy_tur_() ']);
+}
+function ozyKoru(sql) {
+  if (!/\bWITH\b/i.test(sql) || !/\bUNION\b/i.test(sql)) return sql;
+  const T = tokenize(sql), ek = [];
+  for (let i = 0; i < T.length; i++) {
+    if (!isW(T[i], 'WITH')) continue;
+    let j = nx(T, i); if (isW(T[j], 'RECURSIVE')) j = nx(T, j);
+    for (let g = 0; g < 200; g++) {
+      const ad = T[j]; if (!ad || !(ad.k === 'w' || ad.k === 'q')) break;
+      let k = nx(T, j); if (isP(T[k], '(')) k = nx(T, closeP(T, k));
+      if (!isW(T[k], 'AS')) break; k = nx(T, k);
+      if (isW(T[k], 'NOT')) k = nx(T, k); if (isW(T[k], 'MATERIALIZED')) k = nx(T, k);
+      if (!isP(T[k], '(')) break; const kap = closeP(T, k);
+      ozyUye(T, k, kap, ad, ek);
+      j = nx(T, kap); if (!isP(T[j], ',')) break; j = nx(T, j);
+    }
+  }
+  if (!ek.length) return sql;
+  const parca = T.map(tv); ek.sort((a, b) => b[0] - a[0]).forEach(([at, s]) => parca.splice(at, 0, s));
+  return parca.join('');
+}
 function execOne(db, sql) {
-  lastFnError = null;
+  lastFnError = null; OZY_N = 0; sql = ozyKoru(sql);
   /* JS fonksiyonları indeks ifadesinde kullanılamaz; UPPER/LOWER indeksleri düz sütun indeksi olarak kurulur (sonucu etkilemez) */
   if (/^\s*CREATE\s+(UNIQUE\s+)?INDEX\b/i.test(sql)) sql = sql.replace(/\b(UPPER|LOWER|ora_upper_|ora_lower_)\s*\(\s*([\w."]+)\s*\)/gi, '$2');
   let st;
   try { st = db.prepare(sql); } catch (e) { if (lastFnError) throw new DErr(lastFnError); throw e; }
   try {
     const cols = st.getColumnNames(); const rows = [];
-    while (st.step()) rows.push(st.get());
+    while (st.step()) { rows.push(st.get()); if (rows.length > SATIR_SINIR) throw new DErr('Sonuç 2.000.000 satırı aştı; sorgu durduruldu.', 'Birleştirme koşulunu (JOIN ... ON) ve filtreleri kontrol et; çapraz birleştirme satırları çarpar.'); }
     return cols.length ? { columns: cols, values: rows } : null;
   } catch (e) { if (lastFnError) throw new DErr(lastFnError); throw e; }
   finally { st.free(); }
@@ -3812,6 +3853,7 @@ function register(db) {
   const F = (name, fn, variadic) => { if (variadic) Object.defineProperty(fn, 'length', { value: -1 }); db.create_function(name, fn); };
   /* SQLite'ın UPPER ve LOWER'ı yalnız ASCII dönüştürür; Türkçe metinler bozulmasın diye yerine yazılır. E-posta içeren metinlerde i/I İngilizce kurala göre çevrilir. */
   F('upper', s => trUpper(s)); F('lower', s => trLower(s));
+  F('ozy_tur_', () => (++OZY_N > OZY_SINIR ? fnErr('Özyinelemeli sorgu 1.000.000 satırı aştı ve durduruldu. Özyinelemeli bölümde durma koşulu eksik olabilir (ör. WHERE n < 100).') : 1));
   F('ascii_upper_', s => s === null || s === undefined ? null : String(s).toUpperCase());
   F('dateadd_', (pt, n, v) => dateadd(part(pt), n, v));
   /* Oracle DATE + kesirli gün: 0.5 = 12 saat (saat kısmı oluşursa yazılır) */
