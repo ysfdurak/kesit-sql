@@ -9,11 +9,11 @@
     "Chromium ilk görev / ilk ekran axe kontrolü"
   ],
   "files": {
-    ".github/workflows/progress-quality.yml": "82dac915f900b5b05ebd334db4b07ceeb686487f8e583772346f1b0e6b7be9c0",
+    ".github/workflows/progress-quality.yml": "caf3b7ad26f6361bdf05adc65c9c349302b7bfdfacf6258768f06976be8df562",
     "recovery.js": "ef7fc7a695802e75e55d83e101a2e0ab472c88126607c28229c9cea0ea60f870",
     "tests/artifact.cjs": "1ab82740817f37d2934e90f25997c4a6e7d07d50138d538c70de82f27fa0ddfc",
     "tests/recovery.cjs": "9990ef25ded436773fef0d4659d287bdbb3a3caa94817eb768a0b4ac129a31f8",
-    "index.html": "0ee3928f0dfeec9179418c7614c6c52fd898b1f61eb56ddc382c39e2677914fb",
+    "index.html": "f5b0b465a024fa74ae0e3a9f7df649792c23dd584de9ee949c5490ddd160052d",
     "sw.js": "4532c05130098a9cca0c0d10ad93c012f7404b78994fbcee0defa9b994d4c5f3",
     "en-tour.js": "5a723173a4817a76ae2c2e1faeb6a7ab9b4927fc33e7dbbb8dab08d5926a0135",
     "vaka/depo/index.html": "e6427219634b0ff452fcf737207088eb4ef5ab183d37b9b434bceab357089e33",

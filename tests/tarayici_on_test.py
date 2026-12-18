@@ -1,6 +1,8 @@
-"""İki sekme testi (ön test 18 Aralık 2026): aynı tarayıcıda iki sekme açıkken bir sekmenin kaydı öbüründe çözülen
-alıştırmayı silmemeli. Eskiden her sekme kendi bellekteki kopyasını yazıyordu: son yazan kazanıyor, öbürünün ilerlemesi
-kayboluyordu. Çalıştırma: python3 tests/iki_sekme.py (Playwright Chromium ister)."""
+"""Tarayıcı ön test denetimleri (ön test 18 Aralık 2026). Çalıştırma: python3 tests/tarayici_on_test.py (Playwright Chromium ister).
+1) İki sekme: aynı tarayıcıda iki sekme açıkken bir sekmenin kaydı öbüründe çözülen alıştırmayı silmemeli. Eskiden her sekme
+   kendi bellekteki kopyasını yazıyordu: son yazan kazanıyor, öbürünün ilerlemesi kayboluyordu.
+2) Sıfırla: alıştırmada yazılan kod "Sıfırla" ile sorulmadan siliniyordu; artık "Geri al" ile geri gelir (hata defteri:
+   kullanıcının yazdığını değiştiren düğme sorar ya da geri alınabilir)."""
 import functools, http.server, json, os, sys, threading
 from playwright.sync_api import sync_playwright
 
@@ -33,6 +35,16 @@ def main():
         b.fill('#sqlEditor', 'SELECT 42 AS iki_sekme'); b.wait_for_timeout(800)
         b.locator('#sqlEditor').press('Control+Enter'); b.wait_for_timeout(1200)
         son = json.loads(a.evaluate('(k) => localStorage.getItem(k)', ANAHTAR) or '{}')
+        # Sıfırla geri alınabilir mi
+        c = ctx.new_page(); c.on('pageerror', lambda e: hatalar.append(str(e)))
+        c.goto(adres + '#ders-ds-olasilik/1'); c.wait_for_selector('#sqlEditor', timeout=120000)
+        yazilan = 'SELECT channel, 123 AS emek FROM orders'
+        c.fill('#sqlEditor', yazilan); c.wait_for_timeout(300)
+        c.get_by_role('button', name='Sıfırla').click(); c.wait_for_timeout(300)
+        geri = c.get_by_role('button', name='Geri al')
+        sifirla_sonuc = None
+        if geri.count():
+            geri.first.click(); c.wait_for_timeout(300); sifirla_sonuc = c.input_value('#sqlEditor')
         tarayici.close()
     srv.shutdown()
     sorun = []
@@ -42,11 +54,13 @@ def main():
         sorun.append('B sekmesinin kendi taslağı kaydedilmedi (test B tarafında kayıt tetikleyemedi)')
     if (son.get('xp') or 0) < 10:
         sorun.append(f"XP düştü: {son.get('xp')}")
+    if sifirla_sonuc != yazilan:
+        sorun.append(f"Sıfırla yazılan kodu geri alınamaz biçimde sildi (Geri al sonrası: {sifirla_sonuc!r})")
     if hatalar:
         sorun.append('sayfa hatası: ' + hatalar[0][:200])
     if sorun:
-        print('İKİ SEKME: KIRMIZI\n- ' + '\n- '.join(sorun)); sys.exit(1)
-    print('İKİ SEKME: TEMİZ (öbür sekmenin ilerlemesi korunuyor)')
+        print('TARAYICI ÖN TEST: KIRMIZI\n- ' + '\n- '.join(sorun)); sys.exit(1)
+    print('TARAYICI ÖN TEST: TEMİZ (iki sekmede ilerleme korunuyor, Sıfırla geri alınabiliyor)')
 
 
 if __name__ == '__main__':
