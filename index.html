@@ -1,4 +1,4 @@
-<!doctype html><html lang="tr"><head><meta charset=utf8><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-P0Mha12iaasC6CCTfA9lGl4eRmKUniAwhVL49DOvYMA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><script src="tasima.js"></script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!doctype html><html lang="tr"><head><meta charset=utf8><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Oom3g0ATZwKPRxbQoGbds6Z0o1k61x1gt9bev1iHkYw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><script src="tasima.js"></script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Kesit SQL: sıfırdan ileri seviyeye ücretsiz, Türkçe SQL eğitimi. Kurulum ve hesap yok; tarayıcında çalışan bir SQL veritabanıyla 296 ders, 2.009 otomatik denetlenen alıştırma, 5 SQL türü ve BigQuery modülü.">
 <meta name="theme-color" content="#D3352C">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -661,7 +661,11 @@ let saveT=null;
 let persistAsked=false;
 function askPersist(){ if(persistAsked) return; persistAsked=true; try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persisted().then(ok=>ok||navigator.storage.persist()).catch(()=>{}); }catch(e){} }
 let quotaWarned=false;
-function save(){ if (KESIT_STORAGE.isBlocked()) return; askPersist(); clearTimeout(saveT); saveT=setTimeout(()=>{ try{ KESIT_STORAGE.setItem(KEY, JSON.stringify(P)); }catch(e){ if(!quotaWarned){ quotaWarned=true; try{ toast('İlerleme kaydedilemedi: tarayıcı depolaması dolu. Profil sayfasından dosyaya yedek al.'); }catch(er){} } } writeSummary(); },150); }
+/* Kayıt yazılamazsa (tur 2, 19 Aralık 2026): çok uzun taslak (MB'larca yapıştırılan metin) depolamayı doldurup bundan sonraki bütün
+   ilerlemeyi sessizce kaydedilmez yapıyordu. TASLAK_SINIR'ı aşan taslak kayda yazılmaz (ekranda durur); hata iletisi gerçek nedeni söyler. */
+const TASLAK_SINIR=100000; let taslakUyarildi=false;
+function kayitMetni(){ return JSON.stringify(P,(k,v)=>{ if(k!=='drafts'||!v||typeof v!=='object') return v; const o={}; for(const x in v){ if(typeof v[x]==='string'&&v[x].length>TASLAK_SINIR){ if(!taslakUyarildi){ taslakUyarildi=true; try{ toast('Bu taslak çok uzun ('+v[x].length.toLocaleString('tr-TR')+' karakter), kaydedilmiyor. İlerlemen kaydedilmeye devam ediyor.'); }catch(er){} } continue; } o[x]=v[x]; } return o; }); }
+function save(){ if (KESIT_STORAGE.isBlocked()) return; askPersist(); clearTimeout(saveT); saveT=setTimeout(()=>{ try{ KESIT_STORAGE.setItem(KEY, kayitMetni()); }catch(e){ if(!quotaWarned){ quotaWarned=true; const dolu=e&&(e.name==='QuotaExceededError'||e.code===22); try{ toast(dolu?'İlerleme kaydedilemedi: tarayıcı depolaması dolu. Profil sayfasından dosyaya yedek al.':'İlerleme kaydedilemedi: kayıtta okunamayan bir alan var ('+String(e&&e.message||e).slice(0,60)+'). Profil sayfasından dosyaya yedek al.'); }catch(er){} } } writeSummary(); },150); }
 function writeSummary(){ try{ KESIT_STORAGE.setItem('kesit.ozet.sql', JSON.stringify({bitti:Object.keys(P.done).filter(k=>LMAP[k]).length, toplam:LESSONS.length, alistirma:Object.keys(P.ex).filter(k=>exByKey(k)).length})); }catch(e){} }
 const ymd = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today = () => ymd(new Date());
@@ -2211,6 +2215,12 @@ function checkBackup(txt){
   if(o.app && o.app!=='kesit-sql') return {err:'Bu dosya bir Kesit SQL ilerleme dosyası değil ('+String(o.app).slice(0,30)+'). Hiçbir şey değiştirilmedi.'};
   const d=o.ilerleme||o.data||o; if(!d||typeof d!=='object'||!('done' in d)||!('xp' in d)) return {err:'Bu dosya bir Kesit SQL ilerleme dosyası değil.'};
   const ids=Object.keys(d.done||{}); if(!o.app && ids.length){ const ok=ids.filter(id=>LMAP[id]).length; if(ok<ids.length/2) return {err:'Bu dosya bir Kesit SQL ilerleme dosyası değil; ders kimliklerinin çoğu bu uygulamada yok. Hiçbir şey değiştirilmedi.'}; }
+  /* Tur 2: tek alanı bozuk yedek "yüklendi" deniyor, ardından her kayıt reddediliyordu (oturumdaki bütün ilerleme kayboluyordu).
+     Birleşmiş sonuç kurtarma katmanının kurallarından geçmiyorsa hiçbir şey değiştirilmez. */
+  const aday=Object.assign(DEFAULTS(), mergeP(P, d)), ms=((window.KESIT_RECOVERY_KEYS||{})[KEY]||{}).maps||[];
+  const bozuk=ms.filter(k=>aday[k]!==undefined&&(aday[k]===null||typeof aday[k]!=='object'||Array.isArray(aday[k])));
+  if(typeof aday.xp!=='number'||!Number.isFinite(aday.xp)||aday.xp<0) bozuk.push('xp');
+  if(bozuk.length) return {err:'Bu yedekte okunamayan alan var ('+bozuk.join(', ')+'). Hiçbir şey değiştirilmedi.'};
   return {data:d};
 }
 function importProgress(txt){

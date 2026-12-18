@@ -245,7 +245,7 @@ add('ts-gecici',
 add('ts-pivot',
   ts('PIVOT ile her kanal için durumlara göre sipariş sayılarını sütunlara çevir: <code>channel</code>, <code>delivered</code>, <code>shipped</code>, <code>cancelled</code>, <code>returned</code> (bu sırayla).',
     'SELECT channel, [delivered], [shipped], [cancelled], [returned] FROM (SELECT channel, status, order_id FROM orders) AS k PIVOT (COUNT(order_id) FOR status IN ([delivered], [shipped], [cancelled], [returned])) AS p;',
-    { hint: 'Kaynak alt sorguda yalnızca channel, status ve sayılacak sütun (order_id) olsun.' }),
+    { hint: 'Kaynak alt sorguda yalnızca channel, status ve sayılacak sütun (order_id) olsun.', must: [{ re: '\\bPIVOT\\b', msg: 'Bu görevde sütunları PIVOT ile çevirmen gerekiyor; CASE ile koşullu toplam da aynı sonucu verir ama bu dersin konusu PIVOT.' }] }),
   ts('UNPIVOT ile Kitap kategorisindeki ürünlerin <code>price</code> ve <code>cost</code> sütunlarını satırlara çevir: <code>name</code>, <code>tur</code> (sütun adı), <code>deger</code>. Ada, sonra türe göre sırala.',
     "SELECT name, tur, deger FROM (SELECT name, price, cost FROM products WHERE category = N'Kitap') AS k UNPIVOT (deger FOR tur IN (price, cost)) AS u ORDER BY name, tur;",
     { ord: true, hint: 'UNPIVOT (değer_sütunu FOR ad_sütunu IN (sütun1, sütun2)).' }));
