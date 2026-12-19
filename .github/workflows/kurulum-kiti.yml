@@ -1,8 +1,11 @@
-# Kurum kurulum kiti: GitHub → Actions → "Kurulum kiti" → Run workflow. Sürüm DURUM.md'den okunur; Release oluşturur.
+# Kurum kurulum kiti: GitHub → Actions → "Kurulum kiti" → Run workflow; DURUM.md'de sürüm artınca kendiliğinden. Sürüm DURUM.md'den okunur; Release oluşturur.
 # Ortak iş akışı: ysfdurak/ysfdurak.com/.github/workflows/statik-kurulum-kiti.yml · belge: KURULUM.md
 name: Kurulum kiti
 on:
   workflow_dispatch:
+  push:   # sürüm artınca kendiliğinden yayın; sürüm aynıysa ortak iş akışı sessizce geçer (19 Aralık 2026)
+    branches: [main]
+    paths: [DURUM.md]
 permissions:
   contents: write
 jobs:
