@@ -47,7 +47,7 @@ UZUN_YAZ = """([h, v]) => { let n = 0;
   for (const e of document.querySelectorAll('input, textarea')) {
     if (!/^(text|search|email|url|tel|)$/.test(e.getAttribute('type') || '') && e.tagName === 'INPUT' || e.disabled || e.readOnly || (h && e.closest(h))) continue;
     const st = getComputedStyle(e);
-    if (!(e.checkVisibility ? e.checkVisibility() : e.offsetParent) || /rect\(0/.test(st.clip) || /inset\(50%|circle\(0/.test(st.clipPath)) continue;
+    if (!(e.checkVisibility ? e.checkVisibility() : e.offsetParent) || /rect\\(0/.test(st.clip) || /inset\\(50%|circle\\(0/.test(st.clipPath)) continue;
     Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), 'value').set.call(e, e.maxLength > 0 ? v.slice(0, e.maxLength) : v);
     for (const o of ['input', 'change']) e.dispatchEvent(new Event(o, {bubbles: true}));
     n++ }
@@ -64,7 +64,7 @@ ARTIK = re.compile("(?-i:" + SIZINTI.pattern + r")|\[(doğrulanacak|yapılacak|t
 # ve üç noktayla kısaltılanlar (text-overflow: ellipsis, title ile) sayılmaz.
 TASMA = """h => {
   // Ekran okuyucuya ayrılmış (sr-only: clip ya da clip-path ile görünmez kırpılmış) öğe gözle görülmez, sayılmaz (19 Aralık 2026, Kesit Python)
-  const kirpik = e => { const s = getComputedStyle(e); return /rect\(0/.test(s.clip) || /inset\(50%|circle\(0/.test(s.clipPath) };
+  const kirpik = e => { const s = getComputedStyle(e); return /rect\\(0/.test(s.clip) || /inset\\(50%|circle\\(0/.test(s.clipPath) };
   const gor = e => (e.checkVisibility ? e.checkVisibility({visibilityProperty: true, opacityProperty: true}) : e.offsetParent) && !kirpik(e);
   const kayar = e => { for (let x = e.parentElement; x && x !== document.body; x = x.parentElement) if (/auto|scroll/.test(getComputedStyle(x).overflowX) && x.scrollWidth > x.clientWidth) return true; return false };
   const ad = e => (e.id ? '#' + e.id : e.tagName.toLowerCase() + (e.classList[0] ? '.' + e.classList[0] : '')) + ' "' + (e.innerText || e.value || '').trim().replace(/\\s+/g, ' ').slice(0, 30) + '"';
@@ -99,6 +99,8 @@ ORTEN = """h => { const sabit = e => { for (let x = e; x && x !== document.body;
   const bul = new Set();
   for (const e of document.querySelectorAll('button, a[href], input, select, textarea, label, p, td, li')) {
     if (sabit(e) || (h && e.closest(h)) || e.closest('[inert], [aria-hidden=true]')) continue;
+    // Kapalı <details> içindeki öğe çizilmez ama konumu vardır; örtülmüş sayılmaz (19 Aralık 2026, Kesit SQL Yolum'da yanlış alarm)
+    if (e.checkVisibility && !e.checkVisibility({contentVisibilityAuto: true, visibilityProperty: true})) continue;
     const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
     if (r.width < 2 || r.height < 2 || x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
     if (!e.matches('button, input, select, textarea') && !(e.innerText || '').trim()) continue;
