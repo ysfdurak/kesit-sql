@@ -136,7 +136,9 @@
   },
   {
    "ad": "Serbest çalışma",
-   "sayfa": "#serbest"
+   "sayfa": "#serbest",
+   "haric": ".ed",
+   "_haric_neden": "Editörün renklendirme katmanı (pre, overflow hidden) yazılanı bilerek kırpar; yazı alanı kendi içinde kayar."
   },
   {
    "ad": "Veri setleri",
