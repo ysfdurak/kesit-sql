@@ -597,7 +597,7 @@ UNPIVOT (adet FOR durum IN (teslim, iptal)) AS u
 ORDER BY channel, durum;`)}
 `,
   ex: [
-    ex({ q: '<p>PIVOT ile her <b>segment</b> için kanallara göre sipariş sayılarını sütunlara çevir: <code>segment</code>, <code>mobile</code>, <code>store</code>, <code>web</code>.</p>', sol: 'SELECT segment, [mobile], [store], [web]\nFROM (\n    SELECT c.segment, o.channel, o.order_id\n    FROM orders o JOIN customers c ON c.customer_id = o.customer_id\n) AS k\nPIVOT (COUNT(order_id) FOR channel IN ([mobile], [store], [web])) AS p;', hint: 'Kaynak: segment, channel, order_id. PIVOT (COUNT(order_id) FOR channel IN ([mobile], [store], [web]))' })
+    ex({ q: '<p>PIVOT ile her <b>segment</b> için kanallara göre sipariş sayılarını sütunlara çevir: <code>segment</code>, <code>mobile</code>, <code>store</code>, <code>web</code>.</p>', sol: 'SELECT segment, [mobile], [store], [web]\nFROM (\n    SELECT c.segment, o.channel, o.order_id\n    FROM orders o JOIN customers c ON c.customer_id = o.customer_id\n) AS k\nPIVOT (COUNT(order_id) FOR channel IN ([mobile], [store], [web])) AS p;', hint: 'Kaynak: segment, channel, order_id. PIVOT (COUNT(order_id) FOR channel IN ([mobile], [store], [web]))', must: [{ re: '\\bPIVOT\\b', msg: 'Bu görevde sütunları PIVOT ile çevirmen gerekiyor; CASE ile koşullu toplam da aynı sonucu verir ama bu dersin konusu PIVOT.' }] })
   ]
 });
 
