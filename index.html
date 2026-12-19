@@ -197,8 +197,8 @@ button.chip[aria-pressed="true"]{background:var(--ink); border-color:var(--ink);
 .litem b{font-weight:600; display:block}
 .litem small{color:var(--muted); display:block; font-size:.82rem; line-height:1.4}
 /* Telefonda uzun SQL adı (COUNT(*) / COUNT(sütun)…) kutusundan taşmasın; yıldızlar sığsın (ekran testi, 19 Aralık 2026) */
-.litem>*{min-width:0}
 .litem b,.litem small,details summary{overflow-wrap:anywhere;word-break:break-word}
+@media (max-width:400px){.litem{grid-template-columns:24px minmax(0,1fr)!important}.litem>.row{grid-column:2;flex-wrap:wrap!important}}
 @media (max-width:400px){.litem{gap:8px; padding:12px 10px}}
 .check{width:22px; height:22px; border-radius:50%; border:2px solid var(--line); display:grid; place-items:center}
 .check.done{border:0; background:var(--ok); color:var(--ok-ink)}
