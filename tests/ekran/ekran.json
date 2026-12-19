@@ -1,0 +1,166 @@
+{
+ "_aciklama": "Kesit SQL ortak ekran testi (ysfdurak.com/sablonlar/ekran-testleri). Yerelde: python3 -m http.server 8765 & python3 tests/ekran/ekran_testleri.py --adres http://127.0.0.1:8765/ --ayar tests/ekran/ekran.json",
+ "diller": {
+  "tr": ""
+ },
+ "gorunum": [
+  390,
+  844
+ ],
+ "bekle_ms": 2500,
+ "sure_asimi_ms": 120000,
+ "ortak_oturum": true,
+ "hazirla": [
+  {
+   "js": "async () => { for (let i = 0; i < 100 && (!window.SQLP_LESSONS || /yükleniyor/i.test(document.body.innerText)); i++) await new Promise(r => setTimeout(r, 300)); if (!window.SQLP_LESSONS || /yükleniyor/i.test(document.body.innerText)) throw new Error('Kesit SQL açılmadı: içerik yüklenmedi (CSP ya da betik hatası)') }"
+  }
+ ],
+ "yok": {
+  "dil": "Kesit Türkçe bir eğitimdir; ?lang=en yalnız İngilizce tanıtım paneli ekler, sayılar ve içerik aynı sayfadır.",
+  "gecersiz": "Sayı ya da tarih girilen form alanı yok; editöre yazılan her metin SQL motorunun hata iletisiyle döner (bos ve duzen bunu sınar).",
+  "rastgele": "İlerleme kuralları (iki sekme, bozuk yedek, dev taslak, Sıfırla) tests/tarayici_on_test.py'de; ekran testinin iki_sekme bölümü de aynı kaydı sınar.",
+  "dosya": "İndirilen dosyalar JSON yedek, SQL betiği ve veri paketi (zip); sayı biçimi denetlenecek Excel/CSV çıktısı yok."
+ },
+ "esit": [
+  {
+   "ad": "Ders sayısı: ana sayfa = içerik",
+   "kaynaklar": [
+    {
+     "ad": "ana sayfa",
+     "sayfa": "",
+     "desen": "([\\d.]+) ders"
+    },
+    {
+     "ad": "içerik",
+     "sayfa": "",
+     "js": "() => SQLP_LESSONS.length"
+    }
+   ]
+  },
+  {
+   "ad": "Pratik görev sayısı: ana sayfa = Pratik sekmeleri",
+   "kaynaklar": [
+    {
+     "ad": "ana sayfa",
+     "sayfa": "",
+     "desen": "([\\d.]+) görev"
+    },
+    {
+     "ad": "Pratik",
+     "sayfa": "#pratik",
+     "js": "() => (document.querySelector('main').innerText.match(/[\\d.]+ görev/g) || []).reduce((t, x) => t + parseInt(x.replace('.', '')), 0)"
+    }
+   ]
+  }
+ ],
+ "taslak": [
+  {
+   "ad": "Alıştırma editörü",
+   "sayfa": "#ders-select/1",
+   "alan": "#sqlEditor",
+   "deger": "SELECT city FROM customers -- taslak",
+   "olaylar": [
+    "yenile"
+   ]
+  }
+ ],
+ "bos": [
+  {
+   "ad": "Dokunulmamış alıştırma",
+   "sayfa": "#ders-select/1",
+   "gonder": "[data-act=submit]",
+   "degismez": "() => JSON.stringify((JSON.parse(localStorage.getItem('sqlpatika.v1') || '{}').ex) || {})",
+   "bekle": 2500,
+   "uyari": "beklenen|yanlış|eksik|hata|sütun|satır|boş|yaz"
+  }
+ ],
+ "iki_sekme": [
+  {
+   "ad": "İki sekmede çözülen alıştırmalar",
+   "sayfa": "#ders-select/1",
+   "hazirla_b": [
+    {
+     "git": "#ders-where/1"
+    },
+    {
+     "bekle": 2500
+    }
+   ],
+   "a": [
+    {
+     "js": "() => { const e = document.querySelector('#sqlEditor'); e.value = SQLP_LESSONS.find(l => l.id === 'select').ex[0].sol; e.dispatchEvent(new Event('input', {bubbles: true})) }"
+    },
+    {
+     "tikla": "[data-act=submit]"
+    },
+    {
+     "bekle": 1500
+    }
+   ],
+   "b": [
+    {
+     "js": "() => { const e = document.querySelector('#sqlEditor'); e.value = SQLP_LESSONS.find(l => l.id === 'where').ex[0].sol; e.dispatchEvent(new Event('input', {bubbles: true})) }"
+    },
+    {
+     "tikla": "[data-act=submit]"
+    },
+    {
+     "bekle": 1500
+    }
+   ],
+   "kontrol": "() => { const o = JSON.parse(localStorage.getItem('sqlpatika.v1') || '{}').ex || {}; return 'select:0' in o && 'where:0' in o || 'kayıtta: ' + Object.keys(o).join(', ') }"
+  }
+ ],
+ "duzen": [
+  {
+   "ad": "Ana sayfa",
+   "sayfa": ""
+  },
+  {
+   "ad": "Yolum",
+   "sayfa": "#paths"
+  },
+  {
+   "ad": "Dersler",
+   "sayfa": "#curr"
+  },
+  {
+   "ad": "Pratik",
+   "sayfa": "#pratik"
+  },
+  {
+   "ad": "Ders",
+   "sayfa": "#ders-select/1",
+   "haric": ".ed",
+   "_haric_neden": "Editörün renklendirme katmanı (pre, overflow hidden) yazılanı bilerek kırpar; yazı alanı kendi içinde kayar. Uyarı ve sonuç alanları denetlenir."
+  },
+  {
+   "ad": "Serbest çalışma",
+   "sayfa": "#serbest"
+  },
+  {
+   "ad": "Veri setleri",
+   "sayfa": "#data"
+  },
+  {
+   "ad": "Sözlük",
+   "sayfa": "#dict"
+  },
+  {
+   "ad": "İlerlemem",
+   "sayfa": "#profile"
+  },
+  {
+   "ad": "Sınavlar",
+   "sayfa": "#sinav"
+  },
+  {
+   "ad": "Menü",
+   "sayfa": "#menu"
+  },
+  {
+   "ad": "Hakkında",
+   "sayfa": "#hakkinda"
+  }
+ ]
+}

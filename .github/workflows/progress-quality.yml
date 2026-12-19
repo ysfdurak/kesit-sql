@@ -17,9 +17,25 @@ jobs:
       - run: node tests/tohum-ozeti.cjs
       - run: node tests/vaka-depo.cjs
       - run: node tests/ozyineleme.cjs # durma koşulu olmayan özyineleme sekmeyi dondurmasın (ön test 18 Aralık 2026)
+      - run: node tests/ortak-sozluk.cjs # beş Kesit'te aynı düğme ve ileti adları (karar 19 Aralık 2026)
+      - run: npm ci --prefix araclar/denetim --no-audit --no-fund
+      - run: node tests/yontem-sarti.cjs # "X ile yap" diyen görev X'siz cevabı kabul etmez (karar 19 Aralık 2026)
+      - run: node tests/sinir-verisi.cjs # 45000/80000 maaş, 20 gün izin, artan son fiyat yanlış cevabı ayırır
   tarayici-on-test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: pip install playwright==1.* && python3 -m playwright install --with-deps chromium
       - run: python3 tests/tarayici_on_test.py # iki sekmede ilerleme kaybolmasın, Sıfırla geri alınabilsin
+  ekran:
+    # Ortak ekran testi (ysfdurak.com/sablonlar/ekran-testleri): 12 ekran telefonda ve bilgisayarda, sayı eşitliği, taslak,
+    # boş alıştırma, iki sekmede ilerleme (karar 19 Aralık 2026)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install playwright==1.* && python3 -m playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /dev/null 2>&1 &
+          sleep 1
+          python3 tests/ekran/ekran_testleri.py --adres http://127.0.0.1:8765/ --ayar tests/ekran/ekran.json

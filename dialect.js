@@ -4036,12 +4036,50 @@ function literalResultOnly(code) {
   }
   return selected;
 }
+/* Yöntem şartı (19 Aralık 2026, kullanıcı kararı): görev metni "X ile" ya da "X kullanarak" diyorsa ve anahtar çözüm X'i kullanıyorsa,
+   cevap da X'i kullanmalı. Önce yalnız PIVOT'ta elle yazılmıştı; CROSS APPLY, DENSE_RANK, CTE gibi yöntem adı geçen 150'yi aşkın
+   görevde aynı sonucu başka yöntemle veren cevap "Doğru" alıyordu, öğrenci konuyu öğrenmeden geçiyordu. Görevin kendi `must`
+   şartları önce gelir; `yontemSerbest: true` olan görev muaftır. */
+const YONTEM_DESEN = /(?:^|[\s(,;:'"“])((?:[A-Z][A-Z_]{1,}(?:\s+[A-Z][A-Z_]{1,}){0,2})(?:\s*\(\))?|pencere (?:fonksiyonu|işlevi)|alt ?sorgu|özyinelemeli CTE)['"”]?\s+(?:ile|kullanarak)\b(?!\s+(?:değil|yapma|yazma|de|da|taşınabilir)\b)/g;
+const YONTEM_OZEL = { 'CTE': '\\bWITH\\b', 'özyinelemeli CTE': '\\bWITH\\b', 'alt sorgu': '\\(\\s*SELECT\\b', 'altsorgu': '\\(\\s*SELECT\\b', 'pencere fonksiyonu': '\\bOVER\\s*\\(', 'pencere işlevi': '\\bOVER\\s*\\(' };
+const yontemCache = new WeakMap();
+function yontemSartlari(e) {
+  if (!e || typeof e !== 'object') return [];
+  if (yontemCache.has(e)) return yontemCache.get(e);
+  const sonuc = [];
+  if (!e.yontemSerbest && e.sol) {
+    const metin = String(e.q || '').replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, ' ');
+    const sol = tokenize(e.sol).filter(t => t.k !== 'com' && t.k !== 's').map(t => t.v).join('');
+    const gorulen = new Set();
+    for (const m of metin.matchAll(YONTEM_DESEN)) {
+      const ad = m[1].replace(/\s*\(\)$/, '').trim();
+      const tek = x => YONTEM_OZEL[x] || '\\b' + x.split(/\s+/).join('\\s+') + '\\b';
+      // "ALL veya MAX ile": ikisinden biri yeter; "ROW_NUMBER ve COUNT ile": ikisi de gerekir
+      const once = metin.slice(0, m.index + 1).match(/([A-Z][A-Z_]{1,})\s+(veya|ya da|ve)\s*$/);
+      if (once && once[2] === 've' && new RegExp(tek(once[1]), 'i').test(sol) && !gorulen.has(tek(once[1]))) {
+        gorulen.add(tek(once[1])); sonuc.push({ re: tek(once[1]), msg: `Bu görev ${once[1]} ile yapılmasını istiyor; aynı sonucu veren başka bir yöntem bu alıştırmada sayılmaz.`, turetildi: true });
+      }
+      const re = once && once[2] !== 've' ? tek(once[1]) + '|' + tek(ad) : tek(ad);
+      if (gorulen.has(re) || !new RegExp(re, 'i').test(sol)) continue;   // anahtar çözüm kullanmıyorsa şart koşulmaz
+      gorulen.add(re);
+      sonuc.push({ re, msg: `Bu görev ${ad} ile yapılmasını istiyor; aynı sonucu veren başka bir yöntem bu alıştırmada sayılmaz.`, turetildi: true });
+    }
+  }
+  yontemCache.set(e, sonuc);
+  return sonuc;
+}
 function mustFail(e, code, d) {
   const bareOf = s => tokenize(s).filter(t => t.k !== 'com' && t.k !== 's').map(t => t.v).join('');
   const bare = bareOf(code);
   if (e.noLiteralResult && literalResultOnly(code)) return 'Bu görevde sonucu tablolardan hesaplamalısın; tabloyu FROM içinde anıp sonuç değerlerini sabit yazmak yeterli değil.';
   if (e.explainResult) { const statements = splitSemis(code).map(x => tokenize(x).filter(sigk)).filter(x => x.length); const last = statements[statements.length - 1] || []; if (!isW(last[0], 'EXPLAIN') || !isW(last[1], 'QUERY') || !isW(last[2], 'PLAN')) return 'Bu görevde son sonuç gerçek EXPLAIN QUERY PLAN komutundan gelmeli.'; }
   if (e.must) for (const m of e.must) { if (m.d && !m.d.includes(d)) continue; if (!new RegExp(m.re, 'i').test(bare)) return m.msg; }
+  const taban = e.base || 'sqlite';
+  for (const m of yontemSartlari(e)) {
+    // Başka diyalektte o yöntemin karşılığı yoksa (IFNULL → COALESCE) şart o diyalektte aranmaz: çevrilmiş anahtar çözüme bakılır.
+    if (d && d !== taban) { let ceviri = null; try { ceviri = (e.v && e.v[d]) || (taban === 'sqlite' ? forward(e.sol, d) : null); } catch (er) { ceviri = null; } if (!ceviri || !new RegExp(m.re, 'i').test(bareOf(ceviri))) continue; }
+    if (!new RegExp(m.re, 'i').test(bare)) return m.msg;
+  }
   if (e.mustNot) for (const m of e.mustNot) { if (m.d && !m.d.includes(d)) continue; if (new RegExp(m.re, 'i').test(bare)) return m.msg; }
   /* Çözüm tablodan okuyorsa (FROM metin sabitinde değil, kodda) cevap da okumalı. Dinamik SQL'de FROM metnin içindedir, kural uygulanmaz. */
   if (!e.check && e.sol && /\bFROM\b/i.test(bareOf(e.sol))) { const adlar = s => { const T = tokenize(s).filter(sigk); const out = new Set(), cte = new Set(); T.forEach((t, i) => { if (isW(t, 'WITH') || isP(t, ',')) { const a = T[i + 1], b = T[i + 2]; if (a && a.k === 'w' && (isW(b, 'AS') || isP(b, '('))) cte.add(a.u); } if (isW(t, 'FROM', 'JOIN')) { let j = i + 1; if (!T[j] || !(T[j].k === 'w' || T[j].k === 'q')) return; while (isP(T[j + 1], '.') && T[j + 2]) j += 2; out.add(String(T[j].u || T[j].v).replace(/["`\[\]]/g, '').toUpperCase()); } }); return [...out].filter(x => !cte.has(x)); }; const istenen = adlar(e.sol); if (istenen.length) { const kod = new Set(tokenize(code).filter(sigk).map(t => String(t.u || t.v).replace(/["`\[\]]/g, '').toUpperCase())); if (!istenen.some(x => kod.has(x))) return 'Bu görevde sonucu görevin tablolarından hesaplaman gerekiyor; sabit değer yazmak sayılmaz.'; } }
@@ -4109,7 +4147,7 @@ function planFail(e, db, res) {
   if (p.not && new RegExp(p.not, 'i').test(det)) return { msg, plan: det };
   return null;
 }
-root.SQLP_DIALECT = { DIALECTS, DNAME, mustFail, varyantFail, planFail, planOf, tokenize, forward, reverse, lint, runDialect, register, splitSemis, execOne, friendly,
+root.SQLP_DIALECT = { DIALECTS, DNAME, mustFail, yontemSartlari, varyantFail, planFail, planOf, tokenize, forward, reverse, lint, runDialect, register, splitSemis, execOne, friendly,
   convert, isProcedural, forwardCanon,
   setOraTrHarf(b) { ORA_TR_HARF = !!b; },
   setCollation(c, d) { if (!d || d === 'tsql') TSQL_COLL = c || null; else COLL_D[d] = c || null; ckCache.clear(); }, getCollation(d) { return !d || d === 'tsql' ? TSQL_COLL : COLL_D[d]; }, COLLATIONS: COLL_LIST, collKey, collateSql,
