@@ -179,6 +179,10 @@ CREATE INDEX ix_bank_txns_account ON bank_txns (account_id);
     let sal = int(38, 72) * 1000; if (/Kıdemli|Veri Bilimci|Mühendis/.test(ttl)) sal += 15000;
     emps.push([eid++, f, l, d, mgrs[d], ttl, sal, dstr(addDays(new Date(Date.UTC(2018,0,1)), int(0, 2400))), R() < .9 ? asciiTr(f) + '.' + asciiTr(l) + '@anadolumarket.com' : null]);
   }
+  /* Sınır verisi (19 Aralık 2026, kullanıcı kararı): CASE dersi 45000 ve 80000'i sınır anlatıyor; sınırda satır yoksa `>` ile `>=`
+     farkı sonuç vermiyor ve yanlış cevap kabul ediliyordu. Rastgele sayı çekmeden sona eklenir: öteki tabloların verisi değişmez. */
+  emps.push([eid++, 'Derya', 'Kılınç', 3, mgrs[3], 'Veri Analisti', 45000, '2023-04-03', 'derya.kilinc@anadolumarket.com']);
+  emps.push([eid++, 'Burak', 'Tunç', 4, mgrs[4], 'Kıdemli Geliştirici', 80000, '2021-09-13', 'burak.tunc@anadolumarket.com']);
   sql += ins('employees', ['emp_id','first_name','last_name','dept_id','manager_id','title','salary','hire_date','email'], emps);
 
   // products
@@ -342,6 +346,12 @@ CREATE INDEX ix_bank_txns_account ON bank_txns (account_id);
     const p = pick(prodRows);
     pu.push([p[0], Math.round(p[3] * (0.85 + R() * 0.35)), tstr(new Date(Date.UTC(2024, 9, 1) + int(0, 80 * 86400) * 1000))]);
   }
+  /* "En son fiyat" ile "en düşük fiyat"ı ayıran satır (19 Aralık 2026): birden çok güncellemesi olan ürünlerin hepsinde fiyat düşüyordu,
+     MIN(new_price) yanlış cevabı da "Doğru" alıyordu. İlk çok güncellemeli ürüne, en yüksek fiyatının üstünde, en son tarihli bir
+     güncelleme eklenir. Rastgele sayı çekilmez. */
+  { const say = {}; pu.forEach(r => { say[r[0]] = (say[r[0]] || 0) + 1; });
+    const urun = pu.map(r => r[0]).find(id => say[id] > 1), onceki = pu.filter(r => r[0] === urun);
+    pu.push([urun, Math.max(...onceki.map(r => r[1])) + 250, '2024-12-28 10:00:00']); }
   sql += ins('price_updates', ['product_id','new_price','updated_at'], pu);
 
 
@@ -480,6 +490,6 @@ CREATE INDEX ix_bank_txns_account ON bank_txns (account_id);
   /* Tohum metninin özeti: önceden kurulmuş veritabanı dosyasının adı bu özete göre seçilir (eski dosya kullanılmaz) */
   /* Yayındaki tohumun özeti: tarayıcı hazır veritabanı dosyasını üretimi çalıştırmadan bununla seçer.
      araclar/denetim/make_base.js günceller; tests/tohum-ozeti.cjs hesaplanan özetle aynı olduğunu sınar. */
-  root.SQLP_SEED_HASH_HAZIR = '165fb75e-7y749';
+  root.SQLP_SEED_HASH_HAZIR = '9642450a-7y7bk';
   root.SQLP_SEED_HASH = function () { const t = String(root.SQLP_SEED); let h = 0x811c9dc5; for (let i = 0; i < t.length; i += 3) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return (h >>> 0).toString(16) + '-' + t.length.toString(36); };
 })(typeof window !== 'undefined' ? window : globalThis);
