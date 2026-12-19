@@ -29,7 +29,7 @@
       "Sık hatalar": "Common mistakes",
       "Sık hatalar ve ipuçları": "Common mistakes and tips",
       "Sözlük": "Glossary",
-      "Profil": "Profile",
+      "İlerlemem": "My progress",
       "Hakkında": "About",
       "Menü": "Menu",
       "Nereden başlayalım?": "Where shall we start?",
@@ -67,7 +67,7 @@
         "p": "A short test that marks the levels you already know, so the “next lesson” skips them. Skipped lessons are not counted as completed."
       },
       "profile": {
-        "t": "Profile",
+        "t": "My progress",
         "p": "Progress, streaks and settings. Progress lives only in this browser; it can be exported to a file and loaded on another device. No personal data is collected."
       },
       "hakkinda": {

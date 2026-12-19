@@ -164,6 +164,12 @@ CREATE TABLE ik_training (emp_id INTEGER NOT NULL REFERENCES ik_employees(emp_id
   lv.sort((a, b) => a[3] < b[3] ? -1 : a[3] > b[3] ? 1 : a[1] - b[1]); lv.forEach((r, i) => r[0] = i + 1);
   /* Ayrılıştan sonra başlayan hastalık izni olmaz: haftanın aynı gününde öne alınır, izin numarası değişmez */
   lv.forEach(r => { const e = E[r[1]]; if (e.term && r[3] > ds(e.term)) { let t = Date.parse(r[3] + 'T00:00:00Z'); while (t > e.term) t -= 7 * DAY; r[3] = ds(t); } });
+  /* Sınır verisi (19 Aralık 2026): "2024'te en az 20 gün hastalık izni" görevinde tam 20 gün kullanan kimse yoktu; `> 20` yanlış cevabı
+     kabul ediliyordu. 2024 boyunca çalışan ve o yıl hiç hastalık izni olmayan ilk kişiye tek parça 20 iş günü hastalık izni eklenir. */
+  { const y24 = Date.UTC(2024, 0, 1), hastalik24 = new Set(lv.filter(r => r[2] === 'hastalık' && r[3] >= '2024-01-01').map(r => r[1]));
+    const mart = new Set(lv.filter(r => r[3] >= '2024-02-01' && r[3] < '2024-05-01').map(r => r[1]));   // izin üstüne izin binmesin
+    const e = emps.find(x => x !== gm && !x.isMgr && x.hire < y24 && !x.term && !hastalik24.has(x.id) && !mart.has(x.id));
+    lv.push([lv.length + 1, e.id, 'hastalık', ds(nextWork(Date.UTC(2024, 2, 4))), 20]); }
   sql += ins('ik_leaves', ['leave_id', 'emp_id', 'leave_type', 'start_date', 'days'], lv);
   /* İşe alım: her 2022–2024 alımı için bir kadro talebi ve aday hunisi; ayrıca açık ve iptal talepler */
   const reqs = [], cands = []; let rq = 0, cd = 0;
