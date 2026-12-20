@@ -164,5 +164,6 @@
    "ad": "Hakkında",
    "sayfa": "#hakkinda"
   }
- ]
+ ],
+ "kayma": {"bekle": "#main > .wrap"}
 }
