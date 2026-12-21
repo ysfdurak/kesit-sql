@@ -31,5 +31,9 @@ window.KESIT_CONFIG = {
 
   /* Ziyaret sayacı (GoatCounter, çerezsiz). goatcounter.com'da açtığın kod: örn. 'kesitsql' → https://kesitsql.goatcounter.com
      Boş kalırsa sayaç yüklenmez. */
-  goatcounter: ''
+  goatcounter: '',
+
+  /* Anonim kullanım ölçümü (ysfdurak.com ortak ölçüm servisi): proje adı. Yalnız kesit.ysfdurak.com'da yüklenir.
+     Ders, süre ve gelinen site sayılır; sorgu, cevap ve ilerleme gitmez. Boş bırakırsan ölçüm yüklenmez. */
+  olcum: 'kesit-sql'
 };
