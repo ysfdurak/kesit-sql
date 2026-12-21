@@ -29,5 +29,8 @@ initSqlJs().then(SQL => {
   const r = DX.runDialect(db, "SELECT LEVENSHTEIN('a', 'b');", 'tsql', { env: { procs: {}, funcs: {}, tvfs: {}, tran: 0, nocount: false } });
   assert.ok(r.error, 'T-SQL LEVENSHTEIN hata vermeli');
   assert.match(DX.lint("SELECT LEVENSHTEIN('a', 'b')", 'tsql').hint, /EDIT_DISTANCE/, 'ipucu SQL Server karşılığını söylemeli');
+  // İki fonksiyon tek iletiyi paylaşıyordu: REGEXP( ipucu "yerleşik Levenshtein yok" diyordu (kesit-sql#54 öncesi)
+  const rx = DX.lint("SELECT REGEXP('abc', 'a.c')", 'tsql').hint;
+  assert.match(rx, /REGEXP_LIKE/, 'REGEXP ipucu REGEXP_LIKE karşılığını söylemeli'); assert.doesNotMatch(rx, /Levenshtein|EDIT_DISTANCE/i, 'REGEXP ipucu Levenshtein demez');
   console.log(`Bulanık eşleme: ${ornek.length + 5} Microsoft örneği ve lehçe farkı tuttu.`);
 });
