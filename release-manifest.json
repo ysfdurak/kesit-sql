@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "date": "2026-12-19",
+  "date": "2026-12-21",
   "baseCommit": "b055ed31df7837f12ae6e83cf5ff1be79e73f4d2",
   "scope": "Bu iyileştirme paketinde değişen dosyalar; tüm ürün için uzman onayı değildir.",
   "checks": [
@@ -13,13 +13,13 @@
     "recovery.js": "ef7fc7a695802e75e55d83e101a2e0ab472c88126607c28229c9cea0ea60f870",
     "tests/artifact.cjs": "1ab82740817f37d2934e90f25997c4a6e7d07d50138d538c70de82f27fa0ddfc",
     "tests/recovery.cjs": "9990ef25ded436773fef0d4659d287bdbb3a3caa94817eb768a0b4ac129a31f8",
-    "index.html": "d43be524cc852da8bc128adf3dc5c35746ec17594bec8d191998eb65abb0fe5a",
-    "sw.js": "0d3e44789a4b079fbd2abd9750794a6c546262e258b6dcbad2764591c8c92827",
-    "en-tour.js": "af6cfb6521f3222ee280f53fd33764060ba2828e4236a20dd5ad0e7ca6a94095",
+    "index.html": "52d938bd105ffe82b9a3fd5fdaba13601eddce4880371dc4e0ffb54cfa781615",
+    "sw.js": "0d8a98a6f2a951b6a53a0f419f120286d46f38887c5110abb395103a0544dcbe",
+    "en-tour.js": "139fd488e23c257ecda3c802ec901853f83aba2a31c3c4b513106d308675d6ae",
     "vaka/depo/index.html": "e6427219634b0ff452fcf737207088eb4ef5ab183d37b9b434bceab357089e33",
     "vaka/depo/beklenen.json": "491c33107a7dc22aaa897c1b219a012510b2e224e889e257b2be7a6342a426f3",
     "tests/vaka-depo.cjs": "d877a3e8e06272e9f1c640ed5454540cd60a5cb93b2b0693d2958f36df309aeb",
-    "sitemap.xml": "49dc94a83139885a8558404f56c095229756c8d96d53e8d8a54530131c6a9ee1",
+    "sitemap.xml": "6353937982674e8e117a90774d635d00fc7823834300e2499ea23fdc231cea3d",
     "c44.js": "cfdf1dbc31ae7d4f45966c454f6c1a8cc64550cbe5b1155894c0d7c1b7e2791c"
   },
   "sourceCommit": "791e229745fce0afda26241032dee552fd196403",
@@ -130,6 +130,22 @@
         "sw.js"
       ],
       "note": "Veri üreteçleri tohum SQL'ini tembel üretir; hazır veritabanı SQLP_SEED_HASH_HAZIR ile seçilir (TBT). Kaynak: kaynak dalı performans/tembel-veri"
+    },
+    {
+      "date": "2026-12-21",
+      "files": [
+        "c6.js",
+        "c46.js",
+        "dialect.js",
+        "index.html",
+        "sw.js",
+        "en-tour.js",
+        "README.md",
+        "ipuclari.js",
+        "ders/",
+        "sitemap.xml"
+      ],
+      "note": "Güncellik radarı 21 Aralık 2026 (kaynak PR'ından). metin-benzerlik: SQL Server 2025 CU11+, Azure SQL ve Fabric SQL'de EDIT_DISTANCE / EDIT_DISTANCE_SIMILARITY / JARO_WINKLER_DISTANCE / JARO_WINKLER_SIMILARITY (GA 17 Kasım 2026), motor taklidi ve üç alıştırma. Yeni ders variant-json (DuckDB 2.0 LTS VARIANT ve tetikleyiciler), üç kod okuma sorusu. 297 ders, 2.015 alıştırma; önbellek v31. Statik ders sayfaları ve site haritası yeniden üretildi (statik.css 19 Aralık telefon düzeltmesini de aldı)."
     }
   ]
 }

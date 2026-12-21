@@ -938,7 +938,7 @@ function lint(sql, d) {
       if (isW(t, 'DUAL')) return err('dual', 'SQL Server\'da FROM olmadan SELECT yazılabilir.', 'table');
       if (isW(t, 'CREATE') && isW(T[i + 1], 'TABLE')) { let j = i + 3; if (isW(T[j], 'AS')) return err('AS', 'SQL Server\'da sorgudan tablo oluşturmak için SELECT ... INTO yeni_tablo FROM ... kullanılır.'); }
       if (isW(t, 'INTERVAL')) return err('INTERVAL', 'SQL Server\'da DATEADD(day, n, tarih) kullan.');
-      if (call(i, 'LEVENSHTEIN', 'REGEXP')) return err(t.v, 'SQL Server\'da yerleşik Levenshtein yoktur; benzerlik için SOUNDEX / DIFFERENCE kullanılabilir.', 'fn');
+      if (call(i, 'LEVENSHTEIN', 'REGEXP')) return err(t.v, u === 'LEVENSHTEIN' ? 'SQL Server\'da LEVENSHTEIN adlı fonksiyon yoktur; karşılığı EDIT_DISTANCE(a, b) (SQL Server 2025 CU11 ve sonrası, Azure SQL Database, Azure SQL Managed Instance, Fabric SQL). Eski sürümlerde SOUNDEX / DIFFERENCE kullanılabilir.' : 'SQL Server\'da REGEXP adlı fonksiyon yoktur; SQL Server 2025 ile gelen REGEXP_LIKE(metin, desen) fonksiyonunu kullan.', 'fn');
       if (isW(t, 'REGEXP', 'RLIKE')) return err(t.v, 'SQL Server\'da REGEXP operatörü yoktur; SQL Server 2025 ile gelen REGEXP_LIKE(metin, desen) fonksiyonunu kullan.');
       if (isP(t, '~') && isP(T[i - 1], '!') === false && T[i - 1] && T[i - 1].k !== 'o') return err('~', 'SQL Server\'da ~ bit düzeyinde DEĞİL işlemidir; desen eşlemek için REGEXP_LIKE kullan.');
     }
@@ -1330,7 +1330,10 @@ function revCall(N, a, A, d, ctx) {
     case 'LOGICAL_AND': return `min(${a[0]})`;
     case 'LOGICAL_OR': return `max(${a[0]})`;
     case 'GENERATE_UUID': return 'newid_()';
-    case 'EDIT_DISTANCE': return `levenshtein(${a[0]}, ${a[1]})`;
+    case 'EDIT_DISTANCE': if (d === 'tsql') return `tedit_(${a[0]}, ${a[1]}${a.length > 2 ? ', ' + a[2] : ''})`; return `levenshtein(${a[0]}, ${a[1]})`; // T-SQL: Damerau-Levenshtein (OSA); BigQuery: Levenshtein
+    case 'EDIT_DISTANCE_SIMILARITY': return d === 'tsql' && a.length === 2 ? `tedit_sim_(${a[0]}, ${a[1]})` : null;
+    case 'JARO_WINKLER_DISTANCE': return d === 'tsql' && a.length === 2 ? `tjw_dist_(${a[0]}, ${a[1]})` : null;
+    case 'JARO_WINKLER_SIMILARITY': return d === 'tsql' && a.length === 2 ? `tjw_sim_(${a[0]}, ${a[1]})` : null;
     case 'ISJSON': return `json_valid(${a[0]})`;
     case 'JSON_MODIFY': return `CASE WHEN (${a[2]}) IS NULL THEN json_remove(${a[0]}, ${a[1]}) ELSE json_set(${a[0]}, ${a[1]}, ${a[2]}) END`;
     case 'TRANSLATE': return `translate_(${a[0]}, ${a[1]}, ${a[2]}, ${d === 'tsql' ? 1 : 0})`;
@@ -3952,7 +3955,35 @@ function register(db) {
   F('regexp_extract_', function (v, p, pos, occ) { if (v === null || p === null) return null; const re = mkRe(p, '', true); const s = String(v).slice((pos || 1) - 1); let m, k = 0; while ((m = re.exec(s))) { if (++k === (occ || 1)) return m.length > 1 ? (m[1] === undefined ? null : m[1]) : m[0]; if (m[0] === '') re.lastIndex++; } return null; }, true);
   F('arr_to_str_', (a, sep) => { if (a === null) return null; let arr; try { arr = JSON.parse(a); } catch (e) { return String(a); } return Array.isArray(arr) ? arr.filter(x => x !== null).join(sep === null ? '' : sep) : String(a); });
   try { db.create_aggregate('approx_quantiles_', { init: () => ({ a: [], n: null }), step: (st, x, n) => { if (st.n === null) st.n = Number(n); if (x !== null && x !== undefined) st.a.push(x); return st; }, finalize: st => { const a = st.a.sort((x, y) => (typeof x === 'number' && typeof y === 'number') ? x - y : String(x) < String(y) ? -1 : 1); if (!a.length) return null; const n = st.n || 1; const out = []; for (let i = 0; i <= n; i++) out.push(a[Math.round(i * (a.length - 1) / n)]); return JSON.stringify(out); } }); } catch (e) { /* yok */ }
+  F('tedit_', function (a, b, mx) { if (a === null || b === null || a === undefined || b === undefined) return null; if (arguments.length > 2 && (mx === null || mx === undefined)) return null; const k = osaDistance(fuzzyChars(a), fuzzyChars(b)); return arguments.length > 2 && mx >= 0 && k > mx ? Math.trunc(mx) + 1 : k; }, true);
+  F('tedit_sim_', (a, b) => { if (a === null || b === null) return null; const x = fuzzyChars(a), y = fuzzyChars(b), n = Math.max(x.length, y.length); return n ? Math.round((1 - osaDistance(x, y) / n) * 100) : 100; });
+  F('tjw_dist_', (a, b) => a === null || b === null ? null : 1 - jaroWinkler(fuzzyChars(a), fuzzyChars(b)));
+  F('tjw_sim_', (a, b) => a === null || b === null ? null : Math.round(jaroWinkler(fuzzyChars(a), fuzzyChars(b)) * 100));
   F('levenshtein', (a, b) => { if (a === null || b === null) return null; a = String(a); b = String(b); const m = a.length, n = b.length; let prev = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; } return prev[n]; });
+}
+/* SQL Server 2025 bulanık eşleme (EDIT_DISTANCE, JARO_WINKLER_*): karakterler oturumun harmanlamasıyla karşılaştırılır
+   (Turkish_CI_AS'de büyük/küçük harf eşit, aksan ayrı). Gerçek sunucu SQL_ ile başlayan ikili olmayan harmanlamaları
+   (SQL_Latin1_General_CP1_CI_AS) desteklemez ve COLLATE ister; taklit bu kısıtı uygulamaz (NASIL.md 4e). */
+function fuzzyChars(s) { const c = collInfo(TSQL_COLL); return Array.from(String(s)).map(ch => c.bin || c.cs ? ch : collLowerCh(ch, c.tr)); }
+/* Damerau-Levenshtein, Optimal String Alignment: ekleme, silme, değiştirme ve yan yana iki karakterin yer değiştirmesi 1'er. */
+function osaDistance(a, b) {
+  const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => { const r = new Array(n + 1).fill(0); r[0] = i; return r; });
+  for (let j = 0; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) {
+    const k = a[i - 1] === b[j - 1] ? 0 : 1; d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + k);
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[m][n];
+}
+/* Jaro-Winkler benzerliği (0–1): ortak önek en çok 4 karakter, ölçek 0,1. Learn örnekleriyle aynı: Colour/Color 0,9667; DWAYNE/DUANE 0,84; CRATE/TRACE 0,7333. */
+function jaroWinkler(a, b) {
+  const m = a.length, n = b.length; if (!m && !n) return 1; if (!m || !n) return 0;
+  const w = Math.max(0, Math.floor(Math.max(m, n) / 2) - 1), ma = new Array(m).fill(false), mb = new Array(n).fill(false); let c = 0;
+  for (let i = 0; i < m; i++) for (let j = Math.max(0, i - w); j < Math.min(n, i + w + 1); j++) if (!mb[j] && a[i] === b[j]) { ma[i] = mb[j] = true; c++; break; }
+  if (!c) return 0;
+  let t = 0, k = 0; for (let i = 0; i < m; i++) if (ma[i]) { while (!mb[k]) k++; if (a[i] !== b[k]) t++; k++; }
+  const jaro = (c / m + c / n + (c - t / 2) / c) / 3; let p = 0; while (p < Math.min(4, m, n) && a[p] === b[p]) p++;
+  return jaro + p * 0.1 * (1 - jaro);
 }
 const MON_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 function bqFormat(f, v) {
