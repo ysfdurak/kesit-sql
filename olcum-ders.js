@@ -1,0 +1,56 @@
+/* Kesit ortak ölçüm bağlayıcısı (21 Aralık 2026).
+   Tek kaynak: ysfdurak.com deposu, sablonlar/olcum-ders/ (kopyalar uret.mjs ile yazılır, elle değiştirilmez).
+   Yalnız kesit.ysfdurak.com'da çalışır; kurum kurulumunda ve yerel kopyada hiçbir şey yapmaz.
+   Ortak ölçüm betiğini (olcum.ysfdurak.com/olcum.js) yükler ve görülen ekranı adlandırır:
+     - ders okuma sayfası (/ders/<ders>/): "sayfa:<ders>"; Google'dan gelen çoğunlukla buraya iner.
+       "Uygulamada aç" tıklaması "uygulamaya-gecti" olayıdır.
+     - uygulama (data-uygulama): adresin # kısmından, ders ekranı "ders:<ders>", diğerleri ekranın adı (ör. "pratik").
+       Başka bir Kesit uygulamasına giden bağlantı "gecis:<uygulama>" olayıdır (ör. ana sayfadan Kesit SQL'e).
+   Giden: ekran adı, ekranda geçen etkin süre, gelinen site. Yazılan kod, cevap, ilerleme, kimlik gitmez.
+   ?olcum=kapat, Do Not Track ve Global Privacy Control ölçümü kapatır. */
+(function () {
+  'use strict';
+  var b = document.currentScript, proje = b && b.getAttribute('data-proje');
+  if (!proje || location.hostname !== 'kesit.ysfdurak.com') return;
+  var temiz = function (s) { return String(s).toLowerCase().replace(/[^a-z0-9_:-]/g, '-').slice(0, 48); };
+  var kuyruk = function (c) { (window.olcumKuyruk = window.olcumKuyruk || []).push(c); };
+  var s = document.createElement('script');
+  s.src = 'https://olcum.ysfdurak.com/olcum.js'; s.defer = true;
+  s.setAttribute('data-proje', proje); s.setAttribute('data-dugme', 'yok');
+  document.head.appendChild(s);
+
+  if (b.hasAttribute('data-uygulama')) {
+    // #ders-join, #ders-join/1, #ders/x (Excel), #/lesson/x/alistirma, #lesson/x, #info/x → ders:<x>; #pratik → pratik; boş → ana
+    var ekranAdi = function () {
+      var h = decodeURIComponent(location.hash.replace(/^#\/?/, '').split('?')[0]), p = h.split('/');
+      var d = /^ders-(.+)$/.exec(p[0]);
+      if (d) return temiz('ders:' + d[1]);
+      if ((p[0] === 'lesson' || p[0] === 'info' || p[0] === 'ders') && p[1]) return temiz('ders:' + p[1]);
+      return temiz(p[0] || 'ana');
+    };
+    var son = null;
+    var izle = function () { var a = ekranAdi(); if (a !== son) { son = a; kuyruk(['ekran', a]); } };
+    addEventListener('hashchange', izle);
+    izle();
+    // Başka bir Kesit uygulamasına geçiş (ör. ana sayfadan /sql/): "gecis:<uygulama>"; panelde "uygulamaya geçiş" olarak sayılır.
+    var bolum = function (yol) { return yol.split('/')[1] || ''; };
+    document.addEventListener('click', function (e) {
+      var a = e.target && e.target.closest && e.target.closest('a[href]');
+      if (!a) return;
+      var u; try { u = new URL(a.href); } catch (_) { return; }
+      var hedef = bolum(u.pathname);
+      if (u.origin === location.origin && hedef && hedef !== bolum(location.pathname)) kuyruk(['olay', temiz('gecis:' + hedef)]);
+    }, true);
+    return;
+  }
+
+  var m = /\/ders\/([^/]+)\/?$/.exec(location.pathname);
+  kuyruk(['ekran', temiz(m ? 'sayfa:' + m[1] : 'sayfa:dersler')]);
+  // Uygulamaya geçiş: aynı kökende, ders sayfası olmayan ve # ile bir ekran açan bağlantı (ör. ../../#ders-join).
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest && e.target.closest('a[href]');
+    if (!a) return;
+    var u; try { u = new URL(a.href); } catch (_) { return; }
+    if (u.origin === location.origin && u.hash && !/\/ders\//.test(u.pathname)) kuyruk(['olay', 'uygulamaya-gecti']);
+  }, true);
+})();
