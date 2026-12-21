@@ -1,5 +1,6 @@
 {
   "metin-benzerlik#1": "SOUNDEX PostgreSQL'de fuzzystrmatch uzantısı ister; PGlite'ta yüklü değil. Sorgu uzantı kurulu sunucuda geçerlidir.",
+  "metin-benzerlik#9": "levenshtein PostgreSQL'de fuzzystrmatch uzantısı ister; PGlite'ta yüklü değil. Sorgu uzantı kurulu sunucuda geçerlidir.",
   "collation#3": "Görevin konusu UPPER'ın yerele bağlı sonucu. PGlite yereli 'istanbul' için ISTANBUL, uygulamanın Türkçe kuralı İSTANBUL verir; iki durumda da ISTANBUL ile İSTANBUL ayrı kalır.",
   "bv-istasyon#1": "Son basamak: REAL toplama ile NUMERIC yuvarlama farkı (0,1).",
   "an-kpi#1": "Son basamak: REAL toplama ile NUMERIC yuvarlama farkı (0,1).",

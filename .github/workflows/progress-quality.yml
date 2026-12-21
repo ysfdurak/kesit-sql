@@ -20,6 +20,7 @@ jobs:
       - run: node tests/ortak-sozluk.cjs # beş Kesit'te aynı düğme ve ileti adları (karar 19 Aralık 2026)
       - run: npm ci --prefix araclar/denetim --no-audit --no-fund
       - run: node tests/yontem-sarti.cjs # "X ile yap" diyen görev X'siz cevabı kabul etmez (karar 19 Aralık 2026)
+      - run: node tests/bulanik-eslesme.cjs # SQL Server EDIT_DISTANCE / JARO_WINKLER taklidi Microsoft örnekleriyle aynı (radar 21 Aralık 2026)
       - run: node tests/sinir-verisi.cjs # 45000/80000 maaş, 20 gün izin, artan son fiyat yanlış cevabı ayırır
   tarayici-on-test:
     runs-on: ubuntu-latest
