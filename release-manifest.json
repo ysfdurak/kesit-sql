@@ -13,7 +13,7 @@
     "recovery.js": "ef7fc7a695802e75e55d83e101a2e0ab472c88126607c28229c9cea0ea60f870",
     "tests/artifact.cjs": "1ab82740817f37d2934e90f25997c4a6e7d07d50138d538c70de82f27fa0ddfc",
     "tests/recovery.cjs": "9990ef25ded436773fef0d4659d287bdbb3a3caa94817eb768a0b4ac129a31f8",
-    "index.html": "52d938bd105ffe82b9a3fd5fdaba13601eddce4880371dc4e0ffb54cfa781615",
+    "index.html": "0fd7c3ac69c73880da4bddad0e788b83540c0d70d44d810c0f380825a9ec9f63",
     "sw.js": "0d8a98a6f2a951b6a53a0f419f120286d46f38887c5110abb395103a0544dcbe",
     "en-tour.js": "139fd488e23c257ecda3c802ec901853f83aba2a31c3c4b513106d308675d6ae",
     "vaka/depo/index.html": "e6427219634b0ff452fcf737207088eb4ef5ab183d37b9b434bceab357089e33",
@@ -115,6 +115,14 @@
         ".github/workflows/progress-quality.yml"
       ],
       "note": "Güncellik radarı 21 Aralık 2026. metin-benzerlik: SQL Server 2025 (CU11+), Azure SQL Database/Managed Instance ve Fabric SQL'de EDIT_DISTANCE, EDIT_DISTANCE_SIMILARITY, JARO_WINKLER_DISTANCE, JARO_WINKLER_SIMILARITY yerleşik (GA 17 Kasım 2026, PREVIEW_FEATURES gerekmez); MySQL satırı yerleşik değil kaldı. Motor dört fonksiyonu T-SQL'de taklit eder (OSA, Jaro-Winkler; tests/bulanik-eslesme.cjs Microsoft örnekleriyle). Üç alıştırma (EDIT_DISTANCE ile olası mükerrer, JARO_WINKLER_SIMILARITY ile tedarikçi eşleştirme ve eşik, PostgreSQL levenshtein). Yeni ders variant-json (DuckDB 2.0 LTS: VARIANT, tetikleyiciyle denetim tablosu; 1.4 LTS desteği 17 Kasım 2026'da bitti), üç kod okuma sorusu. 297 ders, 2.015 alıştırma; önbellek v31."
+    },
+    {
+      "date": "2026-12-21",
+      "files": [
+        "index.html",
+        "config.js"
+      ],
+      "note": "Anonim kullanım ölçümü (ysfdurak.com ortak ölçüm servisi, proje kesit-sql): yalnız kesit.ysfdurak.com'da yüklenir; ekran adı (ders:<kimlik>, yol:<kimlik>, pratik:, arena:), etkin süre, işlem adı (ders bitti, seviye testi) ve gelinen site gider; sorgu, cevap ve ilerleme gitmez. CSP script-src ve connect-src'ye olcum.ysfdurak.com eklendi; Hakkında › Gizlilik metni güncellendi."
     }
   ]
 }
