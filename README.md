@@ -7,7 +7,7 @@
 ![Alıştırma ekranı](ekran/alistirma.png)
 
 ## Neler var?
-- **296 ders, 2.009 alıştırma, 602 pratik görevi.** İlk sorgudan pencere fonksiyonlarına, sorgu optimizasyonuna, veri ambarına ve mülakat kalıplarına kadar.
+- **297 ders, 2.015 alıştırma, 602 pratik görevi.** İlk sorgudan pencere fonksiyonlarına, sorgu optimizasyonuna, veri ambarına ve mülakat kalıplarına kadar.
 - **Beş SQL türü ve BigQuery modülü:** SQL Server, PostgreSQL, MySQL, Oracle ve SQLite. Her sorgu seçtiğin türün yazımıyla gösterilir, alıştırmalar o türün kurallarına göre (harmanlama dahil) denetlenir. BigQuery kendi modülünde ve Google Data Analytics hazırlığında alıştırılır; diğer derslerde yazılışı okunmak için gösterilir.
 - **Altı hayali veri seti:** e-ticaret, banka, havayolu, yemek teslimatı, insan kaynakları ve 116.517 yolculukluk bisiklet paylaşımı. Ayrıca operasyon ve güvenlik dersleri için kurgusal bir sorgu ve erişim günlüğü.
 - **Kendi veritabanında çalış:** her veri seti SQL Server, PostgreSQL, MySQL ve Oracle kurulum betiği ile hazır SQLite dosyası olarak indirilir (`veri/`). Her dersin konu sayfasında o dersin görev kâğıdı (beklenen sonuç tablolarıyla) seçtiğin SQL türünde iner.
