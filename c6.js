@@ -210,9 +210,28 @@ ${TS("SELECT SOUNDEX('Mehmet') AS a,\n       SOUNDEX('Mehmed') AS b,\n       DIF
 <tr><th>SQL türü</th><th>Fonksiyon</th></tr>
 <tr><td>PostgreSQL</td><td><code>levenshtein(a, b)</code> (fuzzystrmatch eklentisi)</td></tr>
 <tr><td>Oracle</td><td><code>UTL_MATCH.EDIT_DISTANCE(a, b)</code></td></tr>
-<tr><td>SQL Server, MySQL</td><td>Yerleşik değil; kullanıcı tanımlı fonksiyon veya uygulama tarafında hesaplanır</td></tr>
+<tr><td>SQL Server 2025 (CU11 ve sonrası), Azure SQL Database, Azure SQL Managed Instance, Fabric SQL</td><td><code>EDIT_DISTANCE(a, b)</code> yerleşik; yanında <code>EDIT_DISTANCE_SIMILARITY</code>, <code>JARO_WINKLER_DISTANCE</code>, <code>JARO_WINKLER_SIMILARITY</code>. 17 Kasım 2026'dan beri genel kullanımda (GA); <code>PREVIEW_FEATURES</code> ayarı gerekmez. SQL Server 2022 ve öncesinde yok.</td></tr>
+<tr><td>MySQL</td><td>Yerleşik değil; kullanıcı tanımlı fonksiyon veya uygulama tarafında hesaplanır</td></tr>
 </table>
 ${CODE("SELECT levenshtein('Ankara', 'Ankra') AS mesafe;", null, { base: 'pg' })}
+<h3>SQL Server'da dört bulanık eşleme fonksiyonu</h3>
+<p>SQL Server 2025'in 11. toplu güncellemesiyle (CU11) ve Azure SQL'de dört fonksiyon genel kullanıma açıldı. İkisi <b>mesafe</b> (küçük daha yakın), ikisi <b>benzerlik</b> (büyük daha yakın) verir:</p>
+<table>
+<tr><th>Fonksiyon</th><th>Algoritma</th><th>Dönen değer</th></tr>
+<tr><td><code>EDIT_DISTANCE(a, b [, en_çok])</code></td><td>Damerau-Levenshtein (OSA)</td><td><code>int</code>: düzenleme sayısı</td></tr>
+<tr><td><code>EDIT_DISTANCE_SIMILARITY(a, b)</code></td><td>Damerau-Levenshtein (OSA)</td><td><code>int</code>, 0–100: <code>(1 − mesafe / uzun olanın uzunluğu) × 100</code></td></tr>
+<tr><td><code>JARO_WINKLER_DISTANCE(a, b)</code></td><td>Jaro-Winkler</td><td><code>float</code>, 0–1 (küçük daha yakın)</td></tr>
+<tr><td><code>JARO_WINKLER_SIMILARITY(a, b)</code></td><td>Jaro-Winkler</td><td><code>int</code>, 0–100</td></tr>
+</table>
+${TS("SELECT EDIT_DISTANCE('Ankara', 'Ankra') AS mesafe,\n       EDIT_DISTANCE_SIMILARITY('Ankara', 'Ankra') AS benzerlik,\n       JARO_WINKLER_SIMILARITY('Ankara', 'Ankra') AS jw;", { pg: "-- PostgreSQL'de yalnız mesafe: fuzzystrmatch eklentisi\nSELECT levenshtein('Ankara', 'Ankra') AS mesafe;" })}
+<ul>
+<li><b>Yer değiştirme bir adımdır.</b> <code>EDIT_DISTANCE</code>, yan yana iki harfin yer değiştirmesini (FORM → FROM) tek düzenleme sayar; PostgreSQL'in <code>levenshtein</code>'i bunu iki sayar. Aynı veride iki sistemin sonucu bu yüzden ayrılabilir.</li>
+<li><b>Üçüncü argüman eşiktir.</b> <code>EDIT_DISTANCE(a, b, 2)</code> mesafe 2'yi aşınca hesabı bırakır ve <b>3</b> döndürür. "En çok 2 mi?" sorusu için hızlıdır; 3 burada "tam 3 düzenleme" değil "eşiğin üstünde" demektir.</li>
+<li><b>Jaro-Winkler ortak başlangıcı ödüllendirir.</b> Ad ve firma adı sıralamak için iyidir ama aynı kelimeyle başlayan farklı firmalara da yüksek puan verir. Puan bir olasılık değildir; eşiği kendi verinde dener, adayı e-posta ya da vergi no gibi ikinci bir bilgiyle doğrularsın.</li>
+<li><b>Harmanlama.</b> Karşılaştırma girdinin harmanlamasına göre yapılır: Turkish_CI_AS'de büyük/küçük harf fark etmez. <code>SQL_</code> ile başlayan harmanlamalar (ör. SQL_Latin1_General_CP1_CI_AS) desteklenmez; girdiye <code>COLLATE Latin1_General_100_CI_AS_SC</code> gibi bir Windows harmanlaması verilir. <code>varchar(max)</code> / <code>nvarchar(max)</code> girdi kabul edilmez.</li>
+</ul>
+<div class="note"><b>Bu uygulamada</b>Dört fonksiyon SQL Server türünde çalışır; karakterler seçili harmanlamayla karşılaştırılır. SQL_Latin1 harmanlamasındaki "desteklenmiyor" hatası taklit edilmez.</div>
+<p><b>Her müşteriyi herkesle karşılaştırma.</b> Çift sayısı satır sayısının karesiyle büyür. Önce güvendiğin bir alanla (şehir, posta kodu, tedarikçi no) grupla, eşleştirmeyi grup içinde yap; her çifti bir kez almak için <code>a.id &lt; b.id</code> yaz.</p>
 `,
   ex: [
     { t: 'sql', base: 'tsql', q: '<p><code>raw_signups</code>\'taki şehirleri anahtar biçimine (kırpılmış, Türkçe karaktersiz, büyük harf) çevir ve her anahtar için kayıt sayısını getir: <code>anahtar</code>, <code>kayit</code>. Şehri boş olanları dışla.</p>', sol: "SELECT UPPER(TRANSLATE(TRIM(city), 'İıŞşĞğÜüÖöÇç', 'IiSsGgUuOoCc')) AS anahtar, COUNT(*) AS kayit FROM raw_signups WHERE LEN(TRIM(city)) > 0 GROUP BY UPPER(TRANSLATE(TRIM(city), 'İıŞşĞğÜüÖöÇç', 'IiSsGgUuOoCc'));", solv: { pg: "SELECT UPPER(TRANSLATE(TRIM(city), 'İıŞşĞğÜüÖöÇç', 'IiSsGgUuOoCc')) AS anahtar, COUNT(*) AS kayit FROM raw_signups WHERE LENGTH(TRIM(city)) > 0 GROUP BY 1;", oracle: "SELECT UPPER(TRANSLATE(TRIM(city), 'İıŞşĞğÜüÖöÇç', 'IiSsGgUuOoCc')) AS anahtar, COUNT(*) AS kayit FROM raw_signups WHERE LENGTH(TRIM(city)) > 0 GROUP BY UPPER(TRANSLATE(TRIM(city), 'İıŞşĞğÜüÖöÇç', 'IiSsGgUuOoCc'));", mysql: "SELECT UPPER(" + nestRep('TRIM(city)') + ") AS anahtar, COUNT(*) AS kayit FROM raw_signups WHERE CHAR_LENGTH(TRIM(city)) > 0 GROUP BY anahtar;", sqlite: "SELECT UPPER(" + nestRep('TRIM(city)') + ") AS anahtar, COUNT(*) AS kayit FROM raw_signups WHERE LENGTH(TRIM(city)) > 0 GROUP BY anahtar;" }, hint: 'Önce TRIM, sonra TRANSLATE (MySQL/SQLite\'ta iç içe REPLACE), en son UPPER. GROUP BY\'da aynı ifadeyi tekrar yaz.' },
