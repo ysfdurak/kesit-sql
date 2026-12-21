@@ -154,6 +154,14 @@
         "config.js"
       ],
       "note": "Anonim kullanım ölçümü (ysfdurak.com ortak ölçüm servisi, proje kesit-sql): yalnız kesit.ysfdurak.com'da yüklenir; ekran adı (ders:<kimlik>, yol:<kimlik>, pratik:, arena:), etkin süre, işlem adı (ders bitti, seviye testi) ve gelinen site gider; sorgu, cevap ve ilerleme gitmez. CSP script-src ve connect-src'ye olcum.ysfdurak.com eklendi; Hakkında › Gizlilik metni güncellendi."
+    },
+    {
+      "date": "2026-12-21",
+      "files": [
+        "olcum-ders.js",
+        "ders/*"
+      ],
+      "note": "Ders okuma sayfaları ortak ölçüme bağlandı (kaynak PR'ıyla aynı): yalnız kesit.ysfdurak.com'da olcum-ders.js yüklenir, sayfa sayfa:<ders> adıyla, etkin süre, gelinen site ve \"Uygulamada aç\" tıklaması (uygulamaya-gecti) sayılır. CSP'ye olcum.ysfdurak.com eklendi; alt bilgiye gizlilik bağlantısı."
     }
   ]
 }
