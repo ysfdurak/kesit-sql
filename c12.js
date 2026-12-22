@@ -154,7 +154,7 @@ ${NR("df_sonuc.to_sql(\"kampanya_skorlari\", engine, schema=\"analiz\", if_exist
 `,
   ex: [
     sq('pandas\'a aktarılacak özet sorguyu yaz: 2024 için ay ve kanal kırılımında teslim edilen net ciro (tam sayı) — <code>ay</code> (YYYY-AA), <code>channel</code>, <code>ciro</code>. Aya ve kanala göre sırala.', "SELECT strftime('%Y-%m', o.order_date) AS ay, o.channel, ROUND(SUM(oi.quantity * oi.unit_price * (1 - oi.discount)), 0) AS ciro FROM orders o JOIN order_items oi ON oi.order_id = o.order_id WHERE o.status = 'delivered' AND o.order_date >= '2024-01-01' AND o.order_date < '2025-01-01' GROUP BY strftime('%Y-%m', o.order_date), o.channel ORDER BY ay, o.channel;", { ord: true }),
-    mc('<p>Kullanıcıdan gelen şehir adıyla sorgu çalıştırırken doğru yöntem?</p>', ['f-string ile sorguya eklemek', 'Parametreli sorgu (params) kullanmak', 'Tırnakları silip eklemek', 'Sorguyu Python\'da filtrelemek için tüm tabloyu çekmek'], 1),
+    mc('<p>Kullanıcıdan gelen şehir adıyla sorgu çalıştırırken doğru yöntem?</p>', ['Şehri sorguya f-string ile eklemek', 'Şehri sorguya parametre olarak vermek', 'Şehirdeki tırnakları silip eklemek', 'Tabloyu çekip şehri Python\'da süzmek'], 1),
     mc('<p>50 milyon satırlık tablodan aylık toplam gerekiyor. En verimli yol?</p>', ['Tüm tabloyu pandas\'a çekip groupby yapmak', 'Toplamayı SQL\'de yapıp yalnızca özet satırları çekmek', 'CSV\'ye aktarıp Excel\'de açmak', 'chunksize=1 ile okumak'], 1),
     mc('<p><code>pd.read_sql(..., chunksize=50000)</code> ne sağlar?</p>', ['Sorguyu hızlandırır', 'Sonucu parçalar halinde okuyarak belleği korur', 'İlk 50.000 satırı getirir', 'İndeks oluşturur'], 1)
   ]
@@ -358,7 +358,7 @@ SELECT * FROM v_etiket;</pre>
     sq('Soft delete senaryosu: <code>urun_notu</code> tablosu oluştur (<code>not_id</code> birincil anahtar, <code>product_id</code>, <code>metin</code>, <code>deleted_at</code>), üç not ekle (biri silinmiş olsun: deleted_at = \'2024-12-01\'), aktif notları gösteren <code>v_urun_notu</code> görünümünü oluştur ve görünümdeki satır sayısını getir: <code>adet</code>.', "CREATE TABLE urun_notu (not_id INTEGER PRIMARY KEY, product_id INTEGER, metin TEXT, deleted_at TEXT); INSERT INTO urun_notu VALUES (1, 5, 'Stok az', NULL), (2, 5, 'Fiyat değişti', '2024-12-01'), (3, 9, 'Yeni baskı', NULL); CREATE VIEW v_urun_notu AS SELECT not_id, product_id, metin FROM urun_notu WHERE deleted_at IS NULL; SELECT COUNT(*) AS adet FROM v_urun_notu;", { dl: ['tsql', 'pg', 'mysql', 'oracle', 'sqlite'] }),
     mc('<p>Soft delete uygulanan tabloda e-posta tekilliğini korumanın doğru yolu?</p>', ['UNIQUE kısıtını kaldırmak', 'Yalnızca silinmemiş satırlar için filtreli/kısmi benzersiz indeks', 'E-postayı JSON\'a taşımak', 'Trigger ile her şeyi silmek'], 1),
     mc('<p>EAV tasarımının temel sorunu hangisidir?</p>', ['Az yer kaplaması', 'Tip güvenliği ve kısıt olmaması, raporların karmaşıklaşması', 'Çok hızlı olması', 'Normalizasyona fazla uyması'], 1),
-    mc('<p>Ürünlerin seyrek ve kaynağa göre değişen teknik özellikleri için makul seçim?</p>', ['Her özellik için ayrı sütun (yüzlerce)', 'Ortak alanlar sütun, değişken özellikler JSON sütunu', 'Virgülle ayrılmış metin', 'Her ürün için ayrı tablo'], 1)
+    mc('<p>Ürünlerin seyrek ve kaynağa göre değişen teknik özellikleri için makul seçim?</p>', ['Her özellik için ayrı sütun (yüzlerce)', 'Ortak alanlara sütun, değişenlere JSON', 'Özelliklere virgülle ayrılmış tek metin', 'Her ürün için ayrı tablo'], 1)
   ]
 }]);
 

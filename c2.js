@@ -217,7 +217,7 @@ SELECT customer_id FROM orders WHERE order_date LIKE '2024%';</pre>
   ex: [
     { t: 'sql', q: '<p>2023\'te sipariş verip <b>2024\'te hiç sipariş vermemiş</b> müşterilerin <code>customer_id</code> listesini <code>EXCEPT</code> ile bul.</p>', sol: "SELECT customer_id FROM orders WHERE order_date LIKE '2023%' EXCEPT SELECT customer_id FROM orders WHERE order_date LIKE '2024%';" },
     { t: 'sql', q: '<p>Müşterilerin ve çalışanların yaşadığı/çalıştığı <b>şehirlerin tekrarsız listesini</b> getir: <code>customers.city</code> ve <code>departments.city</code>. NULL değerleri hariç tut.</p>', sol: 'SELECT city FROM customers WHERE city IS NOT NULL UNION SELECT city FROM departments WHERE city IS NOT NULL;' },
-    { t: 'mc', q: '<p>UNION ile UNION ALL arasındaki fark nedir?</p>', o: ['UNION ALL sütun sayısı farklı sorguları birleştirebilir', 'UNION tekrarları atar, UNION ALL korur', 'UNION ALL sadece iki sorguyla çalışır', 'Fark yoktur'], a: 1, why: 'Tekrarları atmak sıralama/karşılaştırma gerektirdiği için UNION daha yavaştır. Tekrar olmayacağını biliyorsan UNION ALL kullan.' }
+    { t: 'mc', q: '<p>UNION ile UNION ALL arasındaki fark nedir?</p>', o: ['UNION ALL tekrarları atar, UNION korur', 'UNION tekrarları atar, UNION ALL korur', 'UNION sıralar, UNION ALL gruplar', 'Fark yoktur'], a: 1, why: 'Tekrarları atmak sıralama/karşılaştırma gerektirdiği için UNION daha yavaştır. Tekrar olmayacağını biliyorsan UNION ALL kullan.' }
   ]
 },
 {

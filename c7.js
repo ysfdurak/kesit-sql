@@ -323,7 +323,7 @@ ${NR("RESTORE DATABASE anadolu FROM DISK = N'...full.bak' WITH NORECOVERY;   -- 
 </table>
 `,
   ex: [
-    mc('<p>Şirket “en fazla 15 dakikalık veri kaybını kabul ederiz” diyor. Bu hangi hedeftir ve SQL Server\'da neyi gerektirir?</p>', ['RTO; daha hızlı disk', 'RPO; FULL recovery model ve en az 15 dakikada bir günlük yedeği', 'RPO; SIMPLE model ve gece yedeği', 'RTO; Always On'], 1),
+    mc('<p>Şirket “en fazla 15 dakikalık veri kaybını kabul ederiz” diyor. Bu hangi hedeftir ve SQL Server\'da neyi gerektirir?</p>', ['RTO; daha hızlı disk', 'RPO; FULL recovery model ve 15 dakikada bir günlük yedeği', 'RPO; SIMPLE model ve gece yedeği', 'RTO; Always On'], 1),
     mc('<p>FULL recovery modeldeki bir veritabanının .ldf dosyası sürekli büyüyor. En olası neden?</p>', ['Tam yedek alınmıyor', 'Günlük (log) yedeği alınmıyor', 'İndeksler parçalanmış', 'tempdb dolu'], 1, 'FULL modelde günlük, yalnızca günlük yedeği alındıktan sonra yeniden kullanılabilir hale gelir.'),
     mc('<p>Fark (differential) yedeği neye göre değişenleri içerir?</p>', ['Bir önceki fark yedeğine', 'Son tam yedeğe', 'Son günlük yedeğine', 'Dün geceye'], 1, 'Bu yüzden geri yüklemede yalnızca son tam ve son fark yedeği gerekir.'),
     mc('<p>Geri yükleme zincirinde son yedek hariç tüm adımlarda hangi seçenek kullanılır?</p>', ['WITH RECOVERY', 'WITH NORECOVERY', 'WITH REPLACE', 'WITH CHECKSUM'], 1)
@@ -362,7 +362,7 @@ ${NR("ALTER INDEX ix_orders_date ON dbo.orders REORGANIZE;\nALTER INDEX ALL ON d
 </table>
 `,
   ex: [
-    mc('<p>Bir indeksin parçalanması %45 ve 50.000 sayfa. Genel kurala göre ne yapılır?</p>', ['Hiçbir şey', 'REORGANIZE', 'REBUILD', 'İndeksi silmek'], 2),
+    mc('<p>Bir indeksin parçalanması %45 ve 50.000 sayfa. Genel kurala göre ne yapılır?</p>', ['İşlem yapma', 'REORGANIZE', 'REBUILD', 'İndeksi silmek'], 2),
     mc('<p>Optimizer\'ın tahmini satır sayısı ile gerçek satır sayısı arasında büyük fark var. İlk bakılacak şey?</p>', ['İstatistiklerin güncelliği', 'Disk boyutu', 'Login yetkileri', 'Yedekleme zinciri'], 0),
     mc('<p>PostgreSQL\'de UPDATE ve DELETE sonrası oluşan ölü satırları temizleyen işlem hangisidir?</p>', ['REINDEX', 'VACUUM', 'CHECKPOINT', 'TRUNCATE'], 1, 'MVCC nedeniyle eski satır sürümleri hemen silinmez; VACUUM (ve autovacuum) bu alanı geri kazanır.'),
     mc('<p>Veritabanı sayfalarında disk kaynaklı bozulma olup olmadığını hangi komut denetler?</p>', ['DBCC CHECKDB', 'UPDATE STATISTICS', 'sp_who2', 'BACKUP LOG'], 0)
@@ -484,7 +484,7 @@ GROUP BY c.customer_id, c.first_name;</pre>
 `,
   ex: [
     { t: 'sql', q: '<p>N+1 sorununu çöz: <b>Kurumsal</b> segmentteki her müşteri için <code>customer_id</code>, <code>first_name</code> ve toplam sipariş sayısını (<code>siparis_sayisi</code>, siparişi yoksa 0) tek sorguda getir.</p>', sol: "SELECT c.customer_id, c.first_name, COUNT(o.order_id) AS siparis_sayisi FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE c.segment = 'Kurumsal' GROUP BY c.customer_id, c.first_name;", hint: 'LEFT JOIN + GROUP BY; COUNT(o.order_id) siparişi olmayanlar için 0 verir.' },
-    mc('<p>Hangisi SQL injection\'a karşı <b>asıl</b> korumadır?</p>', ['Girdideki tırnakları elle silmek', 'Parametreli sorgu (prepared statement) kullanmak', 'Sorguyu büyük harfle yazmak', 'Veritabanı şifresini uzatmak'], 1),
+    mc('<p>Hangisi SQL injection\'a karşı <b>asıl</b> korumadır?</p>', ['Girdideki tırnakları elle silmek', 'Parametreli sorgu kullanmak', 'Sorguyu büyük harfle yazmak', 'Veritabanı şifresini uzatmak'], 1),
     mc('<p>Bir sayfa yüklenirken günlükte aynı biçimde 200 küçük SELECT görüyorsun (her biri farklı bir id ile). Sorunun adı ve çözümü?</p>', ['Deadlock; NOLOCK', 'N+1; JOIN veya eager loading ile tek sorgu', 'Parameter sniffing; RECOMPILE', 'Parçalanma; REBUILD'], 1)
   ]
 }, {

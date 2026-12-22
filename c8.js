@@ -65,7 +65,7 @@ ${NR("Rol: SQL Server 2022 uzmanısın.\nŞema:\n  orders(order_id INT PK, custo
 `,
   ex: [
     mc('<p>Aşağıdaki istemlerden hangisi en doğru SQL\'i üretme olasılığı en yüksek olandır?</p>', ['“Satışları göster.”', '“2024 satışlarını aylara göre ver.”', '“PostgreSQL için yaz. Tablolar: orders(order_id, order_date, status), order_items(order_id, quantity, unit_price). Yalnızca delivered siparişler. 2024 aylık ciroyu (ay, ciro) aya göre sıralı ver.”', '“SQL bilen biri gibi en iyi sorguyu yaz.”'], 2, 'SQL türü, şema, iş kuralı, soru ve çıktı biçimi birlikte verildiğinde model tahmin etmek zorunda kalmaz.'),
-    mc('<p>Şirket verisiyle çalışırken yapay zekâ aracına ne vermek <b>genellikle yeterlidir</b>?</p>', ['Müşteri tablosunun tamamı', 'Tabloların şeması (sütun adları ve tipleri) ve iş kuralları', 'Veritabanı şifresi', 'Yedek dosyası'], 1),
+    mc('<p>Şirket verisiyle çalışırken yapay zekâ aracına ne vermek <b>genellikle yeterlidir</b>?</p>', ['Müşteri tablosunun tamamı', 'Tabloların sütun adlarını ve tiplerini', 'Veritabanı şifresi', 'Yedek dosyası'], 1),
     { t: 'sql', q: '<p>Bir yapay zekâ aracına şu soruyu sordun: “Her segmentte kaç müşteri var ve bunların kaçının e-postası boş?” Doğru sorguyu sen yaz: <code>segment</code>, <code>musteri</code>, <code>email_bos</code>.</p>', sol: 'SELECT segment, COUNT(*) AS musteri, SUM(CASE WHEN email IS NULL THEN 1 ELSE 0 END) AS email_bos FROM customers GROUP BY segment;' }
   ]
 }, {
@@ -174,7 +174,7 @@ ${NR("-- BigQuery: müşteri yorumlarını tek satırlık Türkçe özetle\nSELE
 `,
   ex: [
     { t: 'sql', q: '<p>Kayıp tahmini modeli için müşteri başına bir özellik satırı üret (referans tarih 2024-12-31, yalnızca siparişi olanlar): <code>customer_id</code>, <code>siparis_sayisi</code>, <code>ort_sepet</code> (teslim edilen siparişlerin sipariş başına net tutar ortalaması, 2 basamak; teslimi yoksa NULL), <code>gun_once</code> (son siparişten bu yana gün), <code>kayip</code> (gun_once &gt; 180 ise 1, değilse 0).</p>', sol: `WITH t AS (SELECT o.order_id, SUM(${NET}) AS tutar FROM orders o JOIN order_items oi ON oi.order_id = o.order_id WHERE o.status = 'delivered' GROUP BY o.order_id), m AS (SELECT o.customer_id, COUNT(*) AS siparis_sayisi, ROUND(AVG(t.tutar), 2) AS ort_sepet, MAX(o.order_date) AS son FROM orders o LEFT JOIN t ON t.order_id = o.order_id GROUP BY o.customer_id) SELECT customer_id, siparis_sayisi, ort_sepet, CAST(julianday('2024-12-31') - julianday(son) AS INTEGER) AS gun_once, CASE WHEN julianday('2024-12-31') - julianday(son) > 180 THEN 1 ELSE 0 END AS kayip FROM m;`, hint: 'Önce teslim edilen siparişlerin tutarını CTE ile hesapla; sonra tüm siparişleri LEFT JOIN ile bağlayıp müşteri bazında topla.' },
-    mc('<p>BigQuery ML\'in temel avantajı nedir?</p>', ['Model eğitmek için Python zorunlu olması', 'Veriyi dışarı taşımadan, yalnızca SQL ile model eğitip tahmin yapabilmek', 'İndeks oluşturması', 'Ücretsiz olması'], 1),
+    mc('<p>BigQuery ML\'in temel avantajı nedir?</p>', ['Model eğitmek için Python zorunlu olması', 'Veriyi dışarı taşımadan SQL ile model eğitmek', 'İndeks oluşturması', 'Ücretsiz olması'], 1),
     mc('<p>Modelin sınıflandırma doğruluğunu görmek için hangi fonksiyon kullanılır?</p>', ['<code>ML.PREDICT</code>', '<code>ML.EVALUATE</code>', '<code>ML.GENERATE_TEXT</code>', '<code>CREATE MODEL</code>'], 1)
   ]
 }, {
@@ -480,7 +480,7 @@ ${NR("-- Uzak sunucudaki Oracle tablosunu sorgula\nSELECT * FROM OPENQUERY(ORA_M
   ex: [
     mc('<p>PostgreSQL\'de dosya <b>kendi bilgisayarındayken</b> (sunucuda değil) hangi komut kullanılır?</p>', ['<code>COPY</code>', '<code>\\copy</code> (psql)', '<code>BULK INSERT</code>', '<code>LOAD DATA INFILE</code>'], 1, 'COPY dosyayı sunucunun diskinde arar; psql\'in \\copy komutu dosyayı istemciden okur.'),
     mc('<p>SQL Server\'da başka bir sunucudaki tabloya dört parçalı adla erişmek için ne tanımlanır?</p>', ['View', 'Linked server', 'Synonym', 'Trigger'], 1),
-    mc('<p>CSV yüklerken neden önce tüm sütunları metin olan bir ara (staging) tabloya yüklenir?</p>', ['Daha az yer kapladığı için', 'Hatalı satırlar yüzünden yükleme yarıda kalmasın; dönüşüm ve temizlik SQL ile kontrollü yapılsın diye', 'İndeks gerekmediği için', 'Zorunlu olduğu için'], 1)
+    mc('<p>CSV yüklerken neden önce tüm sütunları metin olan bir ara (staging) tabloya yüklenir?</p>', ['Daha az yer kapladığı için', 'Hatalı bir satır yüklemeyi yarıda kesmesin diye', 'İndeks gerekmediği için', 'Zorunlu olduğu için'], 1)
   ]
 }, {
   id: 'azure-sql', lv: 'C2', mod: 'Veritabanı Yönetimi (DBA)', min: 13,
@@ -572,7 +572,7 @@ ${NR("CREATE OR REPLACE FUNCTION net_tutar(p_adet NUMBER, p_fiyat NUMBER, p_indi
   ex: [
     mc('<p>PL/SQL\'de bir sorgunun sonucunu değişkene atamak için hangisi yazılır?</p>', ['<code>SET v_adet = (SELECT COUNT(*) FROM orders);</code>', '<code>SELECT COUNT(*) INTO v_adet FROM orders;</code>', '<code>SELECT @v_adet = COUNT(*) FROM orders;</code>', '<code>v_adet == SELECT COUNT(*)</code>'], 1),
     mc('<p>SELECT ... INTO hiç satır döndürmezse hangi istisna oluşur?</p>', ['<code>TOO_MANY_ROWS</code>', '<code>NO_DATA_FOUND</code>', '<code>ZERO_DIVIDE</code>', '<code>VALUE_ERROR</code>'], 1),
-    mc('<p><code>customers.first_name%TYPE</code> ne işe yarar?</p>', ['Sütunun değerini döndürür', 'Değişkene, sütunla aynı veri tipini verir; sütun tipi değişince kod uyum sağlar', 'Sütunu siler', 'Sütun adını büyük harfe çevirir'], 1),
+    mc('<p><code>customers.first_name%TYPE</code> ne işe yarar?</p>', ['Sütunun değerini döndürür', 'Değişkene sütunun veri tipini verir', 'Sütunu siler', 'Sütun adını büyük harfe çevirir'], 1),
     mc('<p>PL/SQL\'de kullanıcı tanımlı bir hata fırlatmak için hangisi kullanılır?</p>', ['<code>THROW 50000, ...</code>', '<code>RAISE_APPLICATION_ERROR(-20001, \'mesaj\')</code>', '<code>PRINT ERROR</code>', '<code>SIGNAL SQLSTATE</code>'], 1)
   ]
 }, {
@@ -679,7 +679,7 @@ ${NR("-- Koşula göre farklı tablolara ekle\nINSERT ALL\n    WHEN price >= 500
   ex: [
     mc('<p>Kendi şemandaki tabloların sütunlarını listelemek için hangi görünüm sorgulanır?</p>', ['<code>DBA_USERS</code>', '<code>USER_TAB_COLUMNS</code>', '<code>V$SESSION</code>', '<code>ALL_ROLES</code>'], 1),
     mc('<p>Oracle\'da önce iki satır INSERT edip ardından <code>CREATE TABLE</code> çalıştırdın, sonra <code>ROLLBACK</code> yaptın. INSERT\'ler ne olur?</p>', ['Geri alınır', 'Kalıcı olur; DDL örtük COMMIT yaptı', 'Hata verir', 'Yarısı geri alınır'], 1),
-    mc('<p><code>INSERT FIRST</code> ile <code>INSERT ALL</code> arasındaki fark nedir?</p>', ['Fark yoktur', 'INSERT FIRST, satırı ilk tutan WHEN koşulunun tablosuna ekler ve diğer koşullara bakmaz', 'INSERT FIRST yalnızca ilk satırı ekler', 'INSERT ALL koşul kabul etmez'], 1),
+    mc('<p><code>INSERT FIRST</code> ile <code>INSERT ALL</code> arasındaki fark nedir?</p>', ['Fark yoktur', 'INSERT FIRST satırı koşulu ilk tutan tabloya ekler ve orada durur', 'INSERT FIRST yalnızca ilk satırı ekler', 'INSERT ALL koşul kabul etmez'], 1),
     mc('<p>Bir kullanıcıya verdiğin nesne ayrıcalığını onun da başkalarına verebilmesi için ne eklenir?</p>', ['<code>WITH ADMIN OPTION</code>', '<code>WITH GRANT OPTION</code>', '<code>CASCADE</code>', '<code>PUBLIC</code>'], 1),
     { t: 'sql', base: 'oracle', dl: ['oracle'], q: '<p>Oracle yazımıyla: her kategori için en pahalı ürünün fiyatını ve kategori adını getir; kategoriyi <code>DECODE</code> ile kısalt: Elektronik → ELK, Kitap → KTP, diğerleri → DGR. Sütunlar: <code>kod</code>, <code>en_pahali</code>.</p>', sol: "SELECT DECODE(category, 'Elektronik', 'ELK', 'Kitap', 'KTP', 'DGR') AS kod, MAX(price) AS en_pahali FROM products GROUP BY DECODE(category, 'Elektronik', 'ELK', 'Kitap', 'KTP', 'DGR');", hint: 'Oracle GROUP BY içinde takma adı kabul etmez; DECODE ifadesini GROUP BY\'a da yaz.' }
   ]
