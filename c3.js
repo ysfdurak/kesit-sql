@@ -168,7 +168,7 @@ SELECT * FROM accounts;  -- bakiye hâlâ 500</pre>
   ex: [
     { t: 'sql', q: '<p>Bir transaction içinde: <b>Hukuk</b> departmanını (<code>dept_id = 7</code>) sil, ardından <b>Finans</b> departmanının (<code>dept_id = 6</code>) şehrini <b>\'İstanbul\'</b> yap ve işlemi onayla.</p>', sol: "BEGIN; DELETE FROM departments WHERE dept_id = 7; UPDATE departments SET city = 'İstanbul' WHERE dept_id = 6; COMMIT;", check: 'SELECT * FROM departments ORDER BY dept_id' },
     { t: 'sql', q: '<p>Transaction başlat, <b>tüm siparişleri sil</b>, sonra fikrini değiştirip <b>geri al</b>. Sonuçta sipariş tablosu değişmemiş olmalı.</p>', sol: 'BEGIN; DELETE FROM orders; ROLLBACK;', check: 'SELECT COUNT(*) FROM orders' },
-    { t: 'mc', q: '<p>Transaction içindeki üç UPDATE\'ten ikincisi hata verdi ve ROLLBACK yapıldı. Sonuç ne olur?</p>', o: ['Sadece ilk UPDATE kalıcı olur', 'Hiçbir değişiklik kalıcı olmaz', 'Birinci ve üçüncü kalıcı olur', 'Veritabanı kilitlenir'], a: 1, why: 'Atomiklik: ya hep ya hiç.' }
+    { t: 'mc', q: '<p>Transaction içindeki üç UPDATE\'ten ikincisi hata verdi ve ROLLBACK yapıldı. Sonuç ne olur?</p>', o: ['Yalnız ilk UPDATE kalır', 'Üçü de geri alınır', 'Birinci ve üçüncü kalır', 'Yalnız ikinci geri alınır'], a: 1, why: 'Atomiklik: ya hep ya hiç.' }
   ]
 },
 {
@@ -519,7 +519,7 @@ WHERE email IS NOT NULL
 LIMIT 5;</pre>
 `,
   ex: [
-    { t: 'mc', q: '<p>SQL injection\'a karşı en etkili yöntem hangisidir?</p>', o: ['Girdideki tek tırnakları silmek', 'Parametreli sorgular (prepared statements)', 'Sorguları büyük harfle yazmak', 'Veritabanı şifresini uzun tutmak'], a: 1 },
+    { t: 'mc', q: '<p>SQL injection\'a karşı en etkili yöntem hangisidir?</p>', o: ['Girdideki tek tırnakları silen bir işlev', 'Parametreli sorgular (prepared statements)', 'Kullanıcıya yalnız SELECT izni vermek', 'Girdiyi büyük harfe çevirip denetlemek'], a: 1 },
     { t: 'sql', q: '<p>Analistlere açılacak bir view için müşteri e-postalarını maskele: Kullanıcı adının <b>ilk harfi</b>, ardından <code>***</code>, ardından <code>@</code> ve sonrası. Sütunlar: <code>customer_id</code>, <code>maskeli</code>. E-postası NULL olanları hariç tut.</p>', sol: "SELECT customer_id, substr(email, 1, 1) || '***' || substr(email, instr(email, '@')) AS maskeli FROM customers WHERE email IS NOT NULL;" }
   ]
 },
@@ -584,9 +584,9 @@ ORDER BY bas;</pre>
 <p>Doğal dilden SQL üreten araçlar yaygınlaşıyor. Bu, SQL bilmeyi gereksiz kılmıyor; tersine, üretilen sorgunun doğru olup olmadığını (yanlış JOIN, NULL tuzağı, satır çoğalması) anlayabilen insanların değerini artırıyor. Vektör aramaları (pgvector) ve SQL/PGQ graf sorguları da SQL'in kapsamını genişletiyor.</p>
 `,
   ex: [
-    { t: 'mc', q: '<p>dbt\'nin temel işlevi nedir?</p>', o: ['Veritabanı sunucusu çalıştırmak', 'SQL ile yazılmış dönüşüm modellerini sürümlemek, test etmek ve çalıştırmak', 'Dashboard çizmek', 'NoSQL veritabanını SQL\'e çevirmek'], a: 1 },
+    { t: 'mc', q: '<p>dbt\'nin temel işlevi nedir?</p>', o: ['Veritabanı sunucusu çalıştırmak', 'SQL dönüşümlerini sırayla çalıştırıp test etmek', 'Dashboard çizmek', 'NoSQL veritabanını SQL\'e çevirmek'], a: 1 },
     { t: 'mc', q: '<p>Dağıtık ölçeklenebilirliği ACID garantileri ve SQL ile birleştiren sistemlere ne ad verilir?</p>', o: ['NoSQL', 'NewSQL', 'OLAP küpü', 'Data mart'], a: 1 },
-    { t: 'mc', q: '<p>Apache Iceberg ve Delta Lake ne sağlar?</p>', o: ['Veri gölündeki dosyalar üzerinde tablo formatı, ACID ve zaman yolculuğu', 'Yeni bir programlama dili', 'Sadece anahtar-değer depolama', 'Dashboard tasarımı'], a: 0 }
+    { t: 'mc', q: '<p>Apache Iceberg ve Delta Lake ne sağlar?</p>', o: ['Dosyalar üzerinde tablo düzeni ve ACID işlemler', 'Yeni bir programlama dili', 'Sadece anahtar-değer depolama', 'Dashboard tasarımı'], a: 0 }
   ]
 }
 );
