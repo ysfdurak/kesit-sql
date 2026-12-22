@@ -440,7 +440,7 @@ WHERE email IS NOT NULL;</pre>
 <pre class="code">SELECT first_name, last_name,
        SUBSTR(first_name, 1, 1) || '.' || SUBSTR(last_name, 1, 1) || '.' AS bas_harf
 FROM employees;</pre>
-<div class="warn"><b>Türkçe karakterler</b>SQLite'ın UPPER/LOWER fonksiyonları sadece ASCII harfleri dönüştürür: <code>LOWER('İZMİR')</code> beklediğin sonucu vermez. PostgreSQL'de doğru <i>collation</i> ile Türkçe düzgün çalışır. Gerçek projelerde bu farkı test et.</div>
+<div class="warn"><b>Türkçe karakterler</b>SQLite'ın UPPER/LOWER fonksiyonları sadece ASCII harfleri dönüştürür: <code>LOWER('İZMİR')</code> beklediğin sonucu vermez (<code>İzmİr</code> döner). Bu uygulamada Türkçe metinler bozulmasın diye SQLite'ın iki fonksiyonu değiştirildi, yani burada <code>izmir</code> görürsün; kendi bilgisayarındaki SQLite'ta görmezsin. PostgreSQL'de doğru <i>collation</i> ile Türkçe düzgün çalışır. Gerçek projelerde bu farkı test et.</div>
 <div class="note"><b>Lehçe farkı</b>SQL Server'da birleştirme <code>+</code> veya <code>CONCAT()</code>, uzunluk <code>LEN()</code>, parça <code>SUBSTRING()</code>; MySQL'de <code>CONCAT()</code> kullanılır.</div>
 `,
   ex: [
