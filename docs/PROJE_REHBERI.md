@@ -114,6 +114,7 @@ Sunucu yok. `kaynak` dalında değişiklik → PR → `main`'e yalnız site dosy
 | 2026-11-21 | Gerçek SQL Server 2019 denetimi |
 | 2026-11-27 | Kendi veritabanında çalış paketleri ve görev kâğıdı; c44.js ile 57 görev ve şema tasarlama; bu rehber |
 | 2026-11-28 | Anadolu Market paketi Windows SQL Server'da (SSMS 18) kuruldu ve doğrulandı; DOGRULAMA.md'ye durum satırı (`paket.js` › `DOGRULANDI`) |
+| 2026-12-22 | Dosya tarihi cihazın gününe göre: gece 00.00–03.00 arası bir önceki gün yazılıyordu. |
 
 ## 13. Kendi veritabanında çalış ve uygulamalı görev turu (Kasım 2026)
 
