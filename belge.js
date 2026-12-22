@@ -122,7 +122,7 @@
   }
   function save(pid, name) {
     const A = app(); const P = A.getP(); P.certs = P.certs || {}; P.certName = name;
-    const old = P.certs[pid]; const date = old ? old.date : new Date().toISOString().slice(0, 10);
+    const old = P.certs[pid]; const date = old ? old.date : (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date());
     P.certs[pid] = { name, date, no: certNo(pid, name, date) }; A.save();
     if (A.event) A.event('belge/' + pid, 'Belge oluşturuldu: ' + pid);
   }
