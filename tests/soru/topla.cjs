@@ -4,7 +4,7 @@ const fs = require('node:fs'), vm = require('node:vm'), path = require('node:pat
 const SIK = ['o', 'options', 'secenekler', 'opts', 'choices', 'siklar', 'opt', 'c'];
 const DOGRU = ['a', 'correct', 'dogru', 'answer', 'ans', 'ok', 'cevap', 'c', 'correctIndex', 'right'];
 const SORU = ['q', 'soru', 'question', 'prompt', 'stem', 'text', 'kok', 's'];
-const duz = s => String(s).replace(/<[^>]*>/g, '').trim();
+function duz(s) { let y = String(s), o; do { o = y; y = y.replace(/<[^>]*>/g, ''); } while (y !== o); return y.trim(); }
 function sahteDom() { const el = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : k === 'length' ? 0 : el, apply: () => el, set: () => true }); return el; }
 function topla(dosyalar) {
   const cikti = [], gorulen = new Set();
