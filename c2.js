@@ -25,7 +25,7 @@ departments (dept_id PK) ─< employees (emp_id PK, dept_id FK, manager_id FK �
 <p><code>─&lt;</code> işareti “bire-çok” demektir. JOIN, bu okları takip ederek tabloları birleştirmektir.</p>
 `,
   ex: [
-    { t: 'mc', q: '<p><code>orders</code> ile <code>products</code> arasındaki ilişki nedir ve hangi tablo onu kurar?</p>', o: ['Bire-bir; orders', 'Bire-çok; products', 'Çoka-çok; order_items', 'İlişki yoktur'], a: 2, why: 'Bir sipariş birden çok ürün, bir ürün birden çok sipariş içerebilir. Ara tablo order_items bu ilişkiyi kurar.' },
+    { t: 'mc', q: '<p><code>orders</code> ile <code>products</code> arasındaki ilişki nedir ve hangi tablo onu kurar?</p>', o: ['Bire-bir, orders', 'Bire-çok, products', 'Çoka-çok, order_items', 'İlişki yoktur'], a: 2, why: 'Bir sipariş birden çok ürün, bir ürün birden çok sipariş içerebilir. Ara tablo order_items bu ilişkiyi kurar.' },
     { t: 'mc', q: '<p><code>employees.manager_id</code> neyi gösterir?</p>', o: ['departments tablosunu', 'Aynı tablodaki başka bir çalışanı', 'customers tablosunu', 'Hiçbir şeyi, sadece sayıdır'], a: 1, why: 'Kendine referans veren (self-referencing) yabancı anahtar. Self join dersinde kullanacağız.' }
   ]
 },
