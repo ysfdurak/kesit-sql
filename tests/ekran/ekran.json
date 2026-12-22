@@ -165,5 +165,21 @@
    "sayfa": "#hakkinda"
   }
  ],
- "kayma": {"bekle": "#main > .wrap"}
+ "kayma": {
+  "bekle": "#main > .wrap"
+ },
+ "hoyrat": {
+  "dosya": [
+   {
+    "ad": "Yedekten geri yükle",
+    "sayfa": "#profile",
+    "sec": "[data-act=imp-file]",
+    "kabul": ".json"
+   }
+  ]
+ },
+ "artik_izin": [
+  "null"
+ ],
+ "_artik_izin_neden": "İlerlemem ekranındaki pilot özeti kopyalanacak JSON metnidir; boş alan null yazılır."
 }
