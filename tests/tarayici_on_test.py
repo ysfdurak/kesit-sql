@@ -41,7 +41,7 @@ def main():
         son = json.loads(a.evaluate('(k) => localStorage.getItem(k)', ANAHTAR) or '{}')
         # Sıfırla geri alınabilir mi
         c = ctx.new_page(); c.on('pageerror', lambda e: hatalar.append(str(e)))
-        c.goto(adres + '#ders-ds-olasilik/1'); c.wait_for_selector('#sqlEditor', timeout=120000)
+        c.goto(adres + '#ders-ds-olasilik/1'); c.wait_for_selector('#sqlEditor', timeout=120000); c.wait_for_selector('[data-act=submit]:not([disabled])', timeout=120000)   # motor hazır olunca ekran yeniden çizilir, erken basılan Sıfırla'nın iletisi silinirdi
         yazilan = 'SELECT channel, 123 AS emek FROM orders'
         c.fill('#sqlEditor', yazilan); c.wait_for_timeout(300)
         c.get_by_role('button', name='Sıfırla').click(); c.wait_for_timeout(300)
