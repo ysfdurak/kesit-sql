@@ -10,7 +10,7 @@ jobs:
   kontrol:
     # Dört denetim sırayla 36–45 dk sürüyor ve 45 dk sınırına takılıyordu; ayrı işlerde paralel koşar.
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
