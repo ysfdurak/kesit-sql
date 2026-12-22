@@ -100,7 +100,7 @@ GROUP BY tier;</pre>
       'SELECT tail_no, COUNT(*) AS ucus FROM hv_flights GROUP BY tail_no HAVING COUNT(*) > 220 ORDER BY ucus DESC, tail_no;', { ord: true, hint: 'Grup koşulu HAVING ile yazılır.' }),
     sq('İptal edilmeyen uçuşlarda toplam taşınan yolcu sayısını ve uçuş başına ortalama yolcuyu (1 basamak) getir: <code>toplam</code>, <code>ort</code>.',
       "SELECT SUM(pax) AS toplam, ROUND(AVG(pax), 1) AS ort FROM hv_flights WHERE status <> 'cancelled';"),
-    mc('<p><code>SELECT COUNT(*), COUNT(actual_arr) FROM hv_flights</code> sorgusunda iki sayı neden farklıdır?</p>', ['COUNT(*) yalnızca inen uçuşları sayar', 'İptal edilen ve yön değiştiren uçuşların actual_arr değeri NULL\'dır; COUNT(sütun) NULL saymaz', 'actual_arr metin olduğu için COUNT onu saymaz', 'COUNT(*) tekrar eden uçuşları da sayar'], 1,
+    mc('<p><code>SELECT COUNT(*), COUNT(actual_arr) FROM hv_flights</code> sorgusunda iki sayı neden farklıdır?</p>', ['COUNT(*) yalnızca inen uçuşları sayar', 'Bazı uçuşların varış saati NULL\'dır ve COUNT(sütun) NULL saymaz', 'actual_arr metin tutulduğu için COUNT bazı satırları atlar', 'COUNT(*) aktarmalı uçuşları iki kez sayar'], 1,
       'COUNT(*) satırları, COUNT(sütun) o sütunda NULL olmayan değerleri sayar. Aradaki fark, inişi kayıtlı olmayan uçuş sayısıdır.')
   ]
 },
@@ -201,7 +201,7 @@ GROUP BY a.model;</pre>
       { hint: 'LEFT JOIN ile eşi olmayanları bul: WHERE f.flight_id IS NULL.' }),
     sq('Rötar nedenlerine göre etkilenen uçuş sayısını ve toplam dakikayı getir: <code>reason</code>, <code>ucus</code>, <code>dakika</code>. Toplam dakikaya göre azalan sırala.',
       'SELECT reason, COUNT(DISTINCT flight_id) AS ucus, SUM(minutes) AS dakika FROM hv_delays GROUP BY reason ORDER BY dakika DESC;', { ord: true }),
-    mc('<p>Her uçuşun doluluğunu ayrı ayrı hesaplayıp bunların ortalamasını almak yerine neden <code>SUM(pax) / SUM(seats)</code> kullanılır?</p>', ['SUM daha hızlı çalıştığı için', 'Ortalamaların ortalaması küçük ve büyük uçakları eşit ağırlıklandırır; sektör tanımı toplam yolcunun toplam koltuğa oranıdır', 'AVG pencere fonksiyonu gerektirdiği için', 'İki yöntem her zaman aynı sonucu verdiği için fark etmez'], 1,
+    mc('<p>Her uçuşun doluluğunu ayrı ayrı hesaplayıp bunların ortalamasını almak yerine neden <code>SUM(pax) / SUM(seats)</code> kullanılır?</p>', ['SUM daha hızlı çalıştığı için', 'Küçük uçakla büyük uçak eşit ağırlık almasın diye', 'AVG tam sayı döndürüp küsuratı attığı için', 'İki yöntem her zaman aynı sonucu verdiği için fark etmez'], 1,
       '180 koltuklu bir uçakla 289 koltuklu bir uçağın doluluğu basit ortalamada eşit ağırlık taşır. Toplamların oranı ise her koltuğu bir kez sayar.')
   ]
 },
@@ -249,7 +249,7 @@ LIMIT 5;</pre>
     sq('Aktarma bağlantısı: 2024-12-20 günü <b>VAN → IST</b> uçuşuyla İstanbul\'a inen bir yolcunun aynı gün IST\'den kalkan <b>yurt dışı</b> uçuşlarına bağlanabileceği seçenekleri bul; bekleme en az 60, en fazla 360 dakika olsun: <code>ilk</code>, <code>ikinci</code>, <code>son_varis</code>, <code>bekleme_dk</code>. Beklemeye göre sırala.',
       "SELECT f1.flight_no AS ilk, f2.flight_no AS ikinci, r2.dest AS son_varis, ROUND((julianday(f2.sched_dep) - julianday(f1.sched_arr)) * 1440) AS bekleme_dk FROM hv_flights f1 JOIN hv_routes r1 ON r1.route_id = f1.route_id JOIN hv_routes r2 ON r2.origin = r1.dest JOIN hv_airports v ON v.airport_code = r2.dest JOIN hv_flights f2 ON f2.route_id = r2.route_id WHERE r1.origin = 'VAN' AND r1.dest = 'IST' AND f1.sched_dep >= '2024-12-20' AND f1.sched_dep < '2024-12-21' AND v.country <> 'Türkiye' AND f2.sched_dep >= datetime(f1.sched_arr, '+60 minutes') AND f2.sched_dep <= datetime(f1.sched_arr, '+360 minutes') ORDER BY bekleme_dk, f2.flight_no;",
       { ord: true, hint: 'İkinci uçuşun kalkışı, ilk uçuşun varışına 60 ile 360 dakika eklenmiş zamanlar arasında olmalı.' }),
-    mc('<p>Rota tablosunu havalimanı tablosuyla <b>tek</b> bir JOIN ile birleştirip hem kalkış hem varış şehrini almaya çalışırsan ne olur?</p>', ['İki şehir de doğru gelir', 'Tek takma ad tek satıra bağlandığı için yalnızca bir rolün (kalkış ya da varış) şehri gelir; ikisi için iki ayrı takma ad gerekir', 'Sorgu kartezyen çarpım üretir ve her rota 19 kez gelir', 'SQL bir tabloyu bir sorguda yalnızca bir kez kullanmaya izin verir'], 1,
+    mc('<p>Rota tablosunu havalimanı tablosuyla <b>tek</b> bir JOIN ile birleştirip hem kalkış hem varış şehrini almaya çalışırsan ne olur?</p>', ['İki şehir de doğru gelir', 'Tek takma ad tek satıra bağlanır, yalnızca bir rolün şehri gelir; ikisi için iki takma ad gerekir', 'Sorgu kartezyen çarpım üretir ve her rota 19 kez gelir', 'SQL bir tabloyu bir sorguda yalnızca bir kez kullanmaya izin verir'], 1,
       'Her takma ad bir satırla eşleşir. Kalkış ve varış farklı havalimanları olduğu için tabloyu iki kez, iki farklı adla birleştirmek gerekir. SQL bunu serbestçe izin verir.')
   ]
 },

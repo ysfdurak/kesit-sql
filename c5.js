@@ -71,7 +71,7 @@ ORDER BY net_ciro DESC;</pre>
 `,
   ex: [
     { t: 'mc', q: '<p>Hangisi okunabilirlik açısından <b>en iyi</b> takma ad seçimidir?</p>', o: ['<code>FROM orders a JOIN customers b</code>', '<code>FROM orders o JOIN customers c</code>', '<code>FROM orders t1 JOIN customers t2</code>', '<code>FROM orders x JOIN customers y</code>'], a: 1 },
-    { t: 'mc', q: '<p>Üç seviye iç içe geçmiş alt sorgudan oluşan bir sorguyu okunur hale getirmenin en iyi yolu nedir?</p>', o: ['Hepsini tek satıra yazmak', 'Adımları CTE (WITH) bloklarına bölmek', 'DISTINCT eklemek', 'Takma adları kaldırmak'], a: 1 }
+    { t: 'mc', q: '<p>Üç seviye iç içe geçmiş alt sorgudan oluşan bir sorguyu okunur hale getirmenin en iyi yolu nedir?</p>', o: ['Hepsini tek satıra yazmak', 'Adımları CTE (WITH) bloklarına bölmek', 'Alt sorguların her birine DISTINCT eklemek', 'Takma adları kaldırmak'], a: 1 }
   ]
 }]);
 
@@ -1041,7 +1041,7 @@ WHERE status = 'delivered';`)}
 <p>İki işlem birbirinin tuttuğu kaynağı beklerse SQL Server birini kurban seçip <b>Msg 1205</b> hatasıyla geri alır. Önlem: tablolara hep aynı sırayla eriş, işlemleri kısa tut, uygun indeksler kullan, uygulamada 1205 için yeniden deneme ekle.</p>
 `,
   ex: [
-    { t: 'mc', q: '<p><code>WITH (NOLOCK)</code> kullanan bir sorgu hangi soruna yol açabilir?</p>', o: ['Sorgu hiçbir zaman sonuç döndürmez', 'Onaylanmamış veriyi okuyabilir, satırları iki kez sayabilir veya atlayabilir', 'Tabloyu kalıcı olarak kilitler', 'İndeksleri bozar'], a: 1 },
+    { t: 'mc', q: '<p><code>WITH (NOLOCK)</code> kullanan bir sorgu hangi soruna yol açabilir?</p>', o: ['Sorgu hiçbir zaman sonuç döndürmez', 'Henüz onaylanmamış bir satırı sonuca katabilir', 'Tabloyu kalıcı olarak kilitler', 'İndeksleri bozar'], a: 1 },
     { t: 'mc', q: '<p>Okuyucuların yazarları beklememesi için SQL Server\'da önerilen veritabanı ayarı hangisidir?</p>', o: ['READ_COMMITTED_SNAPSHOT ON', 'Tüm sorgulara NOLOCK eklemek', 'SERIALIZABLE izolasyon', 'Trigger kullanmak'], a: 0 },
     { t: 'mc', q: '<p>SQL Server bir deadlock tespit ettiğinde ne yapar?</p>', o: ['İki işlemi de sonsuza kadar bekletir', 'Sunucuyu yeniden başlatır', 'Bir işlemi kurban seçip Msg 1205 ile geri alır', 'İki işlemi de onaylar'], a: 2 }
   ]
@@ -1205,6 +1205,6 @@ window.SQLP_PATHS.splice(1, 0, { id: 'tsql', name: 'SQL Server (T-SQL) Uzmanı',
 /* Seviye testi: 3 seviyeye 4'er soru */
 const PL = window.SQLP_PLACEMENT || [];
 PL.splice(4, 0, { lv: 'A2', q: '<p>Ürünleri kategoriye göre gruplayıp her kategorinin ürün sayısını bulmak için hangisi gerekir?</p>', o: ['<code>ORDER BY category</code>', '<code>GROUP BY category</code> ile <code>COUNT(*)</code>', '<code>DISTINCT category</code>', '<code>WHERE category</code>'], a: 1 });
-PL.splice(9, 0, { lv: 'B2', q: '<p>Bir CTE (WITH) hakkında hangisi doğrudur?</p>', o: ['Veriyi kalıcı olarak saklar', 'Yalnızca tanımlandığı ifade boyunca geçerli, isimli bir ara sonuçtur', 'Sadece SQL Server\'da vardır', 'İndeks oluşturur'], a: 1 });
+PL.splice(9, 0, { lv: 'B2', q: '<p>Bir CTE (WITH) hakkında hangisi doğrudur?</p>', o: ['Veriyi kalıcı olarak saklar', 'Yalnızca o ifade boyunca geçerli bir ara sonuçtur', 'Sadece SQL Server\'da vardır', 'İndeks oluşturur'], a: 1 });
 PL.push({ lv: 'C1', q: '<p>Birden çok UPDATE\'in “ya hep ya hiç” çalışması için ne kullanılır?</p>', o: ['VIEW', 'TRANSACTION (BEGIN ... COMMIT / ROLLBACK)', 'INDEX', 'DISTINCT'], a: 1 });
 })();

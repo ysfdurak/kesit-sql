@@ -410,7 +410,7 @@ WHERE p.price > q3 + 1.5 * (q3 - q1) OR p.price < q1 - 1.5 * (q3 - q1);</pre>
 `,
   ex: [
     { t: 'sql', q: '<p>Ürün fiyatlarının <b>z-skorunu</b> hesapla ve |z| &gt; 2 olan ürünleri getir: <code>name</code>, <code>price</code>, <code>z</code> (2 basamak). z\'ye göre azalan sırala.</p>', sol: 'WITH i AS (SELECT AVG(price) AS ort, STDDEV(price) AS sd FROM products), z AS (SELECT name, price, (price - i.ort) / i.sd AS z FROM products CROSS JOIN i) SELECT name, price, ROUND(z, 2) AS z FROM z WHERE ABS(z) > 2 ORDER BY z DESC;', ord: true, hint: 'Önce ortalama ve standart sapmayı tek satırlık bir CTE\'de hesapla, sonra CROSS JOIN ile ürünlere bağla.' },
-    { t: 'mc', q: '<p>Gelir verisi gibi sağa çok çarpık bir dağılımda aykırı değer tespiti için hangisi daha uygundur?</p>', o: ['Z-skoru, çünkü her zaman çalışır', 'IQR (çeyrekler arası açıklık), çünkü ortalama ve sapmaya duyarlı değildir', 'Ortalamadan büyük her değer', 'MAX değeri'], a: 1 }
+    { t: 'mc', q: '<p>Gelir verisi gibi sağa çok çarpık bir dağılımda aykırı değer tespiti için hangisi daha uygundur?</p>', o: ['Z-skoru, çünkü her zaman çalışır', 'IQR, çünkü uç değerler çeyrekleri az oynatır', 'Ortalamadan büyük her değer', 'MAX değeri'], a: 1 }
   ]
 },
 {

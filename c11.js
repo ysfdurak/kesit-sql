@@ -56,7 +56,7 @@ E.push({ id: 'genel-orta', name: 'SQL Orta Seviye', short: 'Orta', lv: 'orta', n
   q('Alt sorgu', 'İlişkili (correlated) alt sorgu için hangisi doğrudur?', ['Dış sorgudan bağımsız çalışır', 'Dış sorgunun her satırı için dış sorgudaki bir değere başvurarak değerlendirilir', 'Yalnızca FROM\'da kullanılır', 'Toplama fonksiyonu içeremez'], 1),
   q('Alt sorgu', '“Hiç siparişi olmayan müşteriler” için NULL güvenli yöntem?', ['NOT IN', 'NOT EXISTS', '&lt;> ALL', 'EXCEPT ALL'], 1),
   q('Alt sorgu', '<code>x &gt; ALL (SELECT ...)</code> neye eşdeğerdir (boş olmayan listede)?', ['x > MIN(...)', 'x > MAX(...)', 'x IN (...)', 'x > AVG(...)'], 1),
-  q('Küme', 'UNION ile UNION ALL arasındaki fark nedir?', ['UNION tekrarları kaldırır, UNION ALL korur', 'UNION ALL tekrarları kaldırır', 'UNION sıralar, UNION ALL sıralamaz', 'Fark yoktur'], 0),
+  q('Küme', 'UNION ile UNION ALL arasındaki fark nedir?', ['UNION tekrarları kaldırır, UNION ALL korur', 'UNION ALL tekrarları kaldırır', 'UNION sıralar, UNION ALL sıralamaz', 'UNION iki, UNION ALL çok sorgu birleştirir'], 0),
   q('Küme', 'İki sorguyu UNION ile birleştirmenin şartı nedir?', ['Aynı tablodan gelmeleri', 'Aynı sayıda ve uyumlu tipte sütun', 'Aynı sütun adları', 'Aynı satır sayısı'], 1),
   q('Küme', 'Oracle\'da EXCEPT\'in karşılığı nedir?', ['DIFFERENCE', 'MINUS', 'SUBTRACT', 'NOT UNION'], 1),
   q('Küme', 'Küme işlemi içeren bir sorguda ORDER BY nereye yazılır?', ['Her SELECT\'in sonuna', 'Yalnızca en sona, bir kez', 'İlk SELECT\'e', 'Yazılamaz'], 1),
@@ -66,7 +66,7 @@ E.push({ id: 'genel-orta', name: 'SQL Orta Seviye', short: 'Orta', lv: 'orta', n
   q('Pencere', 'Pencere fonksiyonu ile GROUP BY arasındaki temel fark?', ['Pencere fonksiyonu satırları tek satıra indirger', 'Pencere fonksiyonu her satırı korur ve yanına hesaplanan değeri ekler', 'GROUP BY daha hızlıdır', 'Fark yoktur'], 1),
   q('Pencere', 'Önceki satırın değerine erişen fonksiyon?', ['LEAD', 'LAG', 'FIRST_VALUE', 'NTILE'], 1),
   q('Pencere', 'Pencere fonksiyonunun sonucuna göre filtrelemek için (QUALIFY olmayan SQL türlerinde) ne yapılır?', ['WHERE içinde doğrudan yazılır', 'HAVING içinde yazılır', 'Alt sorgu veya CTE içinde hesaplanıp dışarıda filtrelenir', 'Mümkün değildir'], 2),
-  q('Pencere', '<code>SUM(x) OVER (ORDER BY d)</code> neyi hesaplar?', ['Toplam', 'Kümülatif (yürüyen) toplam', 'Ortalama', 'Hareketli ortalama'], 1),
+  q('Pencere', '<code>SUM(x) OVER (ORDER BY d)</code> neyi hesaplar?', ['Toplam', 'İlk günden o güne kadarki toplam', 'O günkü satırların toplamı', 'Hareketli ortalama'], 1),
   q('Pencere', '3 satırlık hareketli ortalama için çerçeve?', ['ROWS BETWEEN 3 PRECEDING AND CURRENT ROW', 'ROWS BETWEEN 2 PRECEDING AND CURRENT ROW', 'RANGE UNBOUNDED PRECEDING', 'ROWS 3'], 1),
   q('Pivot', 'Satırları sütunlara çevirmenin tüm SQL türlerinde çalışan yolu?', ['PIVOT', 'CROSSTAB', 'Koşullu toplama (SUM(CASE WHEN ...))', 'TRANSPOSE'], 2),
   q('Pivot', 'GROUP BY ROLLUP(a, b) hangi gruplamaları üretir?', ['(a,b)', '(a,b), (a), ()', '(a,b), (b), (a), ()', '(a), (b)'], 1),
@@ -97,14 +97,14 @@ E.push({ id: 'genel-ileri', name: 'SQL İleri Seviye', short: 'İleri', lv: 'ile
   q('Performans', 'SQL Server\'da bir tabloda kaç kümelenmiş (clustered) indeks olabilir?', ['Sınırsız', 'Bir', 'İki', '999'], 1),
   q('Yordam', 'Saklı yordamların avantajı değildir:', ['Plan yeniden kullanımı', 'Yetkiyi tablo yerine yordama verebilme', 'Ağ trafiğini azaltma', 'Veritabanından bağımsız taşınabilirlik'], 3),
   q('Yordam', 'Trigger için hangisi doğrudur?', ['Elle çağrılır', 'Bir olay (INSERT/UPDATE/DELETE) gerçekleşince otomatik çalışır', 'Yalnızca SELECT ile çalışır', 'Parametre alır'], 1),
-  q('Yordam', 'SQL enjeksiyonuna karşı en etkili önlem?', ['Kullanıcı girdisini metne ekleyip çalıştırmak', 'Parametreli sorgular / hazır ifadeler', 'Tüm tırnakları silmek', 'Yalnızca SELECT izni vermek'], 1),
+  q('Yordam', 'SQL enjeksiyonuna karşı en etkili önlem?', ['Girdiyi metne ekleyip çalıştırmak', 'Parametreli sorgu kullanmak', 'Girdideki tırnakları silmek', 'Kullanıcıya SELECT izni vermek'], 1),
   q('Güvenlik', 'En az yetki ilkesi ne demektir?', ['Herkese yönetici yetkisi', 'Kullanıcıya yalnızca işini yapması için gereken yetkiyi vermek', 'Şifresiz erişim', 'Tüm tabloları gizlemek'], 1),
-  q('Ambar', 'OLTP ile OLAP arasındaki temel fark?', ['OLTP analitik, OLAP işlemsel', 'OLTP çok sayıda küçük yazma/okuma, OLAP büyük veri üzerinde toplama sorguları', 'Fark yoktur', 'OLAP yalnızca NoSQL\'dir'], 1),
+  q('Ambar', 'OLTP ile OLAP arasındaki temel fark?', ['OLTP analitik, OLAP işlemsel', 'OLTP çok sayıda küçük işlem, OLAP büyük toplamalar için', 'Fark yoktur', 'OLAP yalnızca NoSQL\'dir'], 1),
   q('Ambar', 'Sütun tabanlı depolamanın analitik sorgulardaki avantajı?', ['Tek satırı hızlı günceller', 'Yalnızca gereken sütunları okur ve iyi sıkıştırır', 'Kilitlemez', 'İndeks gerektirmez'], 1),
-  q('Ambar', 'Artımlı (incremental) yüklemenin amacı?', ['Tüm tabloyu her seferinde silip yüklemek', 'Yalnızca yeni veya değişen satırları aktarmak', 'Yedek almak', 'Şema değiştirmek'], 1),
+  q('Ambar', 'Artımlı (incremental) yüklemenin amacı?', ['Tüm tabloyu her seferinde silip yüklemek', 'Yalnızca değişen satırları aktarmak', 'Yedek almak', 'Kaynak tablonun şemasını taşımak'], 1),
   q('İleri', 'MERGE ifadesi ne işe yarar?', ['Tabloları birleştirip yeni tablo oluşturur', 'Kaynak ile hedefi eşleştirip tek ifadede INSERT/UPDATE/DELETE yapar', 'İki veritabanını birleştirir', 'İndeksleri birleştirir'], 1),
   q('İleri', 'JSON verisinden alan okumak için PostgreSQL\'de hangi operatör metin döndürür?', ['->', '->>', '#>', '@>'], 1),
-  q('İleri', 'Materialized view için doğru olan?', ['Her sorguda yeniden hesaplanır', 'Sonucu saklar ve yenilenmesi gerekir', 'Güncellenemez tablodur', 'Yalnızca tek tablodan oluşur'], 1),
+  q('İleri', 'Materialized view için doğru olan?', ['Her sorguda yeniden hesaplanır', 'Sonucu saklar, yenilenmesi gerekir', 'Kaynak tablo değişince anında güncellenir', 'Yalnızca tek tablodan oluşur'], 1),
   q('İleri', 'Bölümlemenin (partitioning) en önemli faydası?', ['Daha az disk', 'Sorguların yalnızca ilgili bölümleri okuması ve eski verinin kolay yönetimi', 'Daha az indeks', 'Otomatik yedek'], 1),
   q('İleri', 'Veritabanında satır düzeyinde güvenlik (RLS) neyi sağlar?', ['Sütun şifreleme', 'Kullanıcının yalnızca yetkili olduğu satırları görmesi', 'Yedek şifreleme', 'Sorgu hızlandırma'], 1)
 ] });
@@ -153,10 +153,10 @@ E.push({ id: 'z071', name: 'Oracle 1Z0-071 Deneme', short: '1Z0-071', lv: 'serti
   q('DDL', 'NOT NULL kısıtı hangi düzeyde tanımlanabilir?', ['Yalnızca tablo düzeyinde', 'Yalnızca sütun düzeyinde (veya ALTER ... MODIFY ile)', 'Her ikisinde', 'Hiçbirinde'], 1),
   q('DDL', '<code>DROP TABLE t PURGE;</code> ne yapar?', ['Tabloyu geri dönüşüm kutusuna taşır', 'Tabloyu kalıcı olarak siler, flashback ile geri getirilemez', 'Tabloyu boşaltır', 'Kısıtları siler'], 1),
   q('DDL', '<code>ALTER TABLE t READ ONLY;</code> sonrası hangisi yapılabilir?', ['INSERT', 'UPDATE', 'DROP TABLE t', 'DELETE'], 2, 'Salt okunur tabloda DML yapılamaz ama tablo silinebilir.'),
-  q('DDL', 'CTAS ile tablo kopyalanınca hangisi gelir?', ['Birincil anahtar', 'İndeksler', 'NOT NULL kısıtları ve veri', 'Trigger\'lar'], 2),
+  q('DDL', 'CTAS ile tablo kopyalanınca hangisi gelir?', ['Birincil anahtar', 'İndeksler', 'NOT NULL kısıtları', 'Tablodaki trigger\'lar'], 2),
   q('Nesne', 'Basit görünüm üzerinden INSERT ne zaman başarısız olur?', ['Görünüm WHERE içeriyorsa', 'Alttaki tablonun görünümde bulunmayan bir NOT NULL (varsayılansız) sütunu varsa', 'Görünüm takma ad kullanıyorsa', 'Hiçbir zaman'], 1),
   q('Nesne', '<code>WITH READ ONLY</code> ile oluşturulan görünüm?', ['Yalnızca SELECT ile kullanılabilir', 'Yalnızca INSERT kabul eder', 'Silinemez', 'Yenilenemez'], 0),
-  q('Nesne', 'Sequence için yanlış olan?', ['NEXTVAL her çağrıda artar', 'ROLLBACK, alınan değeri geri verir', 'CURRVAL oturumda NEXTVAL sonrası kullanılır', 'CYCLE ile başa dönebilir'], 1),
+  q('Nesne', 'Sequence için yanlış olan?', ['NEXTVAL her çağrıda yeni bir değer üretir', 'ROLLBACK, alınan değeri geri verir', 'CURRVAL oturumda NEXTVAL\'dan sonra kullanılır', 'CYCLE seçilirse sona gelince başa döner'], 1),
   q('Nesne', 'Hangisi otomatik indeks oluşturur?', ['PRIMARY KEY ve UNIQUE', 'FOREIGN KEY', 'CHECK', 'NOT NULL'], 0),
   q('Nesne', 'Fonksiyon tabanlı indeks hangi sorguyu hızlandırır?', ["WHERE last_name = 'Yılmaz'", "WHERE UPPER(last_name) = 'YILMAZ' (indeks UPPER(last_name) üzerindeyse)", 'WHERE salary > 5000', 'ORDER BY emp_id'], 1),
   q('Sözlük', 'Kullanıcının kendi tablolarındaki kısıtları görmek için?', ['DBA_TABLES', 'USER_CONSTRAINTS', 'ALL_USERS', 'V$INSTANCE'], 1),
@@ -165,7 +165,7 @@ E.push({ id: 'z071', name: 'Oracle 1Z0-071 Deneme', short: '1Z0-071', lv: 'serti
   q('Yetki', 'Nesne ayrıcalığını alan kişinin de başkasına verebilmesi için?', ['WITH ADMIN OPTION', 'WITH GRANT OPTION', 'CASCADE', 'PUBLIC'], 1),
   q('Yetki', 'WITH GRANT OPTION ile verilen nesne yetkisi geri alınırsa?', ['Yalnızca doğrudan kullanıcıdan alınır', 'Onun başkalarına verdiği yetkiler de zincirleme geri alınır', 'Hiçbir şey olmaz', 'Hata verir'], 1),
   q('Yetki', 'Rol (ROLE) kullanmanın amacı?', ['Şifreleri saklamak', 'Ayrıcalıkları gruplayıp kullanıcılara topluca vermek', 'Tablo oluşturmak', 'Sorgu hızlandırmak'], 1),
-  q('Sorgu', "Oracle'da <code>WHERE ad = ''</code> neden hiçbir satır döndürmez?", ['Boş metin geçersiz', "Oracle boş metni NULL sayar ve = NULL karşılaştırması UNKNOWN'dır", 'Tırnak hatası', 'Döndürür'], 1),
+  q('Sorgu', "Oracle'da <code>WHERE ad = ''</code> neden hiçbir satır döndürmez?", ['Boş metin geçersiz', "Oracle boş metni NULL sayar, = NULL da satır seçmez", 'Tırnak hatası', 'Döndürür'], 1),
   q('Sorgu', 'Oracle 12c+ ile ilk 5 satırı (eşitlikleri dahil) almak için?', ['FETCH FIRST 5 ROWS ONLY', 'FETCH FIRST 5 ROWS WITH TIES', 'LIMIT 5', 'TOP 5'], 1),
   q('Sorgu', '<code>ORDER BY 2</code> ne anlama gelir?', ['İkinci satıra göre', 'SELECT listesindeki ikinci ifadeye göre', '2 değerine göre', 'Hata'], 1),
   q('Sorgu', 'Oracle\'da sıralamada NULL\'ların varsayılan yeri?', ['Artanda başta', 'Artanda sonda (NULLS LAST), azalanda başta', 'Her zaman başta', 'Her zaman sonda'], 1),
@@ -192,13 +192,13 @@ E.push({ id: 'dp300', name: 'Microsoft DP-300 Deneme', short: 'DP-300', lv: 'ser
   q('Güvenlik', 'Destek ekibinin müşteri telefonlarını yalnızca son 4 hanesiyle görmesi için?', ['Always Encrypted', 'Dynamic Data Masking', 'TDE', 'Auditing'], 1),
   q('Güvenlik', 'Kayıtların sonradan değiştirilmediğini kriptografik olarak kanıtlamak için?', ['Temporal tablo', 'Ledger tablo', 'CDC', 'Change tracking'], 1),
   q('Güvenlik', 'Hassas sütunları keşfedip etiketleyen özellik?', ['Data Discovery & Classification', 'Query Store', 'Elastic jobs', 'Automatic tuning'], 0),
-  q('Güvenlik', 'Contained database user oluşturmanın faydası?', ['Sunucu düzeyinde login gerektirmez; veritabanı taşınabilirliği artar', 'Daha hızlı sorgu', 'Şifreleme sağlar', 'Yedek alır'], 0),
+  q('Güvenlik', 'Contained database user oluşturmanın faydası?', ['Veritabanı başka sunucuya login olmadan taşınır', 'Daha hızlı sorgu', 'Şifreleme sağlar', 'Yedek alır'], 0),
   q('İzleme', 'Sorgu planlarını ve çalışma istatistiklerini zaman içinde saklayan özellik?', ['Extended Events', 'Query Store', 'Profiler', 'DMV'], 1),
   q('İzleme', 'Azure SQL Database\'de anlık kaynak kullanımını (CPU, IO, log) son bir saat için gösteren DMV?', ['sys.dm_exec_requests', 'sys.dm_db_resource_stats', 'sys.resource_stats', 'sys.dm_os_wait_stats'], 1),
   q('İzleme', 'Engellenen (blocking) oturumları görmek için hangi DMV sorgulanır?', ['sys.dm_exec_requests (blocking_session_id)', 'sys.tables', 'sys.indexes', 'sys.database_files'], 0),
   q('İzleme', 'Hafif ve olay tabanlı izleme mekanizması (Profiler\'ın yerine)?', ['Extended Events', 'SQL Trace', 'Perfmon', 'Event Viewer'], 0),
   q('Performans', 'Plan regresyonunda en son iyi planı otomatik zorlayan seçenek?', ['CREATE_INDEX', 'FORCE_LAST_GOOD_PLAN', 'DROP_INDEX', 'AUTO_SHRINK'], 1),
-  q('Performans', 'Parameter sniffing sorununu azaltmak için seçeneklerden biri?', ['AUTO_SHRINK açmak', 'OPTION (RECOMPILE) veya OPTIMIZE FOR', 'TDE kapatmak', 'İndeksleri silmek'], 1),
+  q('Performans', 'Parameter sniffing sorununu azaltmak için seçeneklerden biri?', ['AUTO_SHRINK açmak', 'Sorguya OPTION (RECOMPILE) eklemek', 'TDE kapatmak', 'İndeksleri silmek'], 1),
   q('Performans', 'İstatistiklerin güncel olmaması neye yol açar?', ['Veri kaybına', 'Optimizer\'ın yanlış satır tahminiyle kötü plan seçmesine', 'Bağlantı hatasına', 'Şifreleme sorununa'], 1),
   q('Performans', 'Parçalanmış (fragmented) indeks için yüksek parçalanmada önerilen işlem?', ['REORGANIZE', 'REBUILD', 'DROP', 'DISABLE'], 1),
   q('Performans', 'Analitik raporlama sorgularını hızlandırmak için uygun indeks türü?', ['Rowstore nonclustered', 'Columnstore', 'Hash', 'Spatial'], 1),
@@ -264,7 +264,7 @@ E.push({ id: 'dbx', name: 'Databricks Data Analyst Deneme', short: 'Databricks',
   q('SQL', 'Pencere fonksiyonu sonucuna göre filtrelemek için Databricks SQL\'de?', ['QUALIFY', 'HAVING', 'FILTER BY', 'LIMIT BY'], 0),
   q('Pano', 'Bir sorgu sonucu eşik değeri geçince bildirim gönderen özellik?', ['Alert', 'Widget', 'Job', 'Repo'], 0),
   q('Pano', 'Sorgu performansını incelemek için kullanılan araç?', ['Query history ve query profile', 'Repos', 'Secrets', 'MLflow'], 0),
-  q('Pano', 'Panoda kullanıcıların değer seçerek sorguyu filtrelemesi için?', ['Sorgu parametreleri / filtreler', 'Trigger', 'Sequence', 'Index'], 0)
+  q('Pano', 'Panoda kullanıcıların değer seçerek sorguyu filtrelemesi için?', ['Sorguya parametre eklemek', 'Trigger', 'Sequence', 'Index'], 0)
 ] });
 
 /* ---------------- SnowPro Core ---------------- */
@@ -329,7 +329,7 @@ E.push({ id: 'tsql', name: 'T-SQL Sorgulama Deneme', short: 'T-SQL', lv: 'sertif
   q('JSON', 'JSON metninden tek bir skaler değer okuyan fonksiyon?', ['OPENJSON', 'JSON_VALUE', 'JSON_QUERY', 'ISJSON'], 1),
   q('JSON', 'Sorgu sonucunu JSON metnine çevirmek için?', ['FOR XML', 'FOR JSON PATH', 'TO_JSON', 'JSON_OBJECT zorunlu'], 1),
   q('Küme', 'EXCEPT ile NOT EXISTS farkı?', ['Fark yok', 'EXCEPT tüm sütunları karşılaştırır ve NULL\'ları eşit sayar; tekrarları kaldırır', 'EXCEPT yalnızca tek sütunla çalışır', 'NOT EXISTS tekrarları kaldırır'], 1),
-  q('Sorgu', 'NOLOCK ipucunun riski?', ['Yavaşlık', 'Commit edilmemiş veya tutarsız veri okuma (dirty read, eksik/çift satır)', 'Kilitlenme', 'Hata'], 1)
+  q('Sorgu', 'NOLOCK ipucunun riski?', ['Yavaşlık', 'Onaylanmamış ya da çift satır okuyabilir', 'Kilitlenme', 'Hata'], 1)
 ] });
 })();
 
