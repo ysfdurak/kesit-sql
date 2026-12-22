@@ -1,5 +1,10 @@
 name: Progress quality
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main, kaynak]   # dal gönderimi PR koşusuyla aynı testi ikinci kez koşuyordu (22 Aralık 2026)
+  pull_request:
+  workflow_dispatch:
+
 permissions:
   contents: read
 # Aynı PR'a yeni değişiklik gelince eski koşu iptal olur; ana dal, zamanlanmış ve elle koşular iptal edilmez (22 Aralık 2026).
