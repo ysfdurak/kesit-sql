@@ -5,7 +5,7 @@ const same=(a,b,ord)=>{if(!a||!b)return a===b; if(a.columns.length!==b.columns.l
 const lit=v=>v===null?'NULL':typeof v==='number'?String(v):"'"+String(v).replace(/'/g,"''")+"'";
 const allItems=c.SQLP_SABIT_HEDEFLER.map(id=>{const [l,n]=id.split('#');return {id,e:id.startsWith('P:')?c.SQLP_PRACTICE.find(x=>x.id===id.slice(2)):c.SQLP_LESSONS.find(x=>x.id===l).ex[n-1]};});
 const items=process.env.FILTER?allItems.filter(x=>new RegExp(process.env.FILTER).test(x.id)):allItems;
-require('sql.js/dist/sql-asm.js')().then(SQL=>{
+require('sql.js/dist/sql-wasm.js')().then(SQL=>{
  const B=require('./base.js')(SQL,c);const fresh=()=>{const db=new SQL.Database(B);c.SQLP_REGISTER(db);DX.register(db);return db;};
  const run=(db,q,d)=>DX.runDialect(db,q,d,{env:{procs:{},funcs:{},tvfs:{},tran:0,nocount:false}});
  const exec=(q,d,e)=>{const db=fresh();try{const r=run(db,q,d);return {r,set:r.sets?.at(-1)||null,plan:DX.planFail(e,db,r)};}finally{db.close();}};

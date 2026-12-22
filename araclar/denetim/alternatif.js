@@ -2,7 +2,7 @@
 const fs=require('fs');
 const src=fs.readFileSync(__dirname+'/opt_denetim.js','utf8').split('\n');
 eval(src.find(l=>l.startsWith('const norm=')).replace('const norm=','var norm=')+'\n'+src.find(l=>l.startsWith('function esit(')).replace('function esit(','var esit=function('));
-const c=require('./load.js'); const DX=c.SQLP_DIALECT; require('sql.js/dist/sql-asm.js')().then(SQL=>{ const BASE=require('./base.js')(SQL,c); const fresh=()=>{const db=new SQL.Database(BASE); c.SQLP_REGISTER(db); DX.register(db); return db;};
+const c=require('./load.js'); const DX=c.SQLP_DIALECT; require('sql.js/dist/sql-wasm.js')().then(SQL=>{ const BASE=require('./base.js')(SQL,c); const fresh=()=>{const db=new SQL.Database(BASE); c.SQLP_REGISTER(db); DX.register(db); return db;};
  const envv=()=>({env:{procs:{},funcs:{},tvfs:{},tran:0,nocount:false}});
  const L=id=>c.SQLP_LESSONS.find(l=>l.id===id);
  const T=(id,no)=>{ if(id==='P') return c.SQLP_PRACTICE.find(p=>p.id===no); return L(id).ex.filter(e=>e.t==='sql')[no-1]; };
