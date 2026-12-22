@@ -173,7 +173,7 @@ LIMIT 10;`],
       { hint: 'Tarih yerine sıra numarası farkı kullan: tüm uçuşların sırası − yalnızca geç uçuşların kendi içindeki sırası. Aynı geç seri boyunca bu fark sabit kalır.' }),
     sq('LAG ile işaretle-topla yöntemini kullan: yalnızca <b>kart_harcama</b> işlemlerinde, en az 3 gün üst üste kartla harcama yapılan hesap sayısını getir: <code>hesap</code>.',
       "WITH g AS (SELECT DISTINCT account_id, date(txn_time) AS gun FROM bank_txns WHERE txn_type = 'kart_harcama'), i AS (SELECT account_id, gun, CASE WHEN julianday(gun) - julianday(LAG(gun) OVER (PARTITION BY account_id ORDER BY gun)) = 1 THEN 0 ELSE 1 END AS yeni FROM g), s AS (SELECT account_id, SUM(yeni) OVER (PARTITION BY account_id ORDER BY gun ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS seri FROM i) SELECT COUNT(DISTINCT account_id) AS hesap FROM (SELECT account_id FROM s GROUP BY account_id, seri HAVING COUNT(*) >= 3) t;"),
-    mc('<p>Anadolu Market\'te “en az 2 gün üst üste sipariş veren müşteri” sorgusu 0 döndürüyor. En doğru tepki hangisi?</p>', ['Sorguda hata vardır; DISTINCT kaldırılıp tekrar denenmeli', 'Ardışık günler arasındaki en kısa farkla sonucu doğrulamak', 'Seri koşulunu 1 güne indirip çıkan sayıyı raporlamak', 'Pencere fonksiyonu yerine GROUP BY ile yeniden yazmak'], 1,
+    mc('<p>Anadolu Market\'te “en az 2 gün üst üste sipariş veren müşteri” sorgusu 0 döndürüyor. En doğru tepki hangisi?</p>', ['Sorguda hata vardır, DISTINCT kaldırılıp tekrar denenmeli', 'Ardışık günler arasındaki en kısa farkla sonucu doğrulamak', 'Seri koşulunu 1 güne indirip çıkan sayıyı raporlamak', 'Pencere fonksiyonu yerine GROUP BY ile yeniden yazmak'], 1,
       'Beklenmedik boş ya da sıfır sonuç her zaman hata değildir. Mülakatta küçük bir kontrol sorgusuyla (ör. LAG ile ardışık sipariş günleri arasındaki en kısa fark) sonucu doğrulamak güven verir.')
   ]
 },
@@ -219,7 +219,7 @@ GROUP BY device;`],
       { hint: 'Havayolunun iptal ettiği uçuşlardaki rezervasyonlar da cancelled görünür; onları uçuş durumuna bakarak WHERE ile ayır.' }),
     sq('A/B testi: B\'nin A\'ya göre dönüşüm oranındaki <b>mutlak farkı</b> (yüzde puan, 2 basamak) ve <b>göreli artışı</b> (yüzde, 1 basamak) tek satırda getir: <code>mutlak_fark</code>, <code>goreli_artis</code>.',
       "WITH g AS (SELECT variant, 100.0 * SUM(converted) / COUNT(*) AS oran FROM ab_test GROUP BY variant) SELECT ROUND(b.oran - a.oran, 2) AS mutlak_fark, ROUND(100.0 * (b.oran - a.oran) / a.oran, 1) AS goreli_artis FROM g a JOIN g b ON a.variant = 'A' AND b.variant = 'B';"),
-    mc('<p>Pazartesi 100 ziyaretçiden 10\'u, Salı 900 ziyaretçiden 18\'i satın aldı. Görüşmeci “iki günün dönüşüm oranı nedir?” diye soruyor. En iyi cevap hangisi?</p>', ['%6; günlük oranlar %10 ve %2, ortalamaları %6', '%2,8; toplam 28 satın alma / 1000 ziyaretçi', '%10; en yüksek günün oranı potansiyeli gösterir', '%2; son günün oranı en güncel bilgidir'], 1,
+    mc('<p>Pazartesi 100 ziyaretçiden 10\'u, Salı 900 ziyaretçiden 18\'i satın aldı. Görüşmeci “iki günün dönüşüm oranı nedir?” diye soruyor. En iyi cevap hangisi?</p>', ['%6, günlük oranlar %10 ve %2, ortalamaları %6', '%2,8, toplam 28 satın alma / 1000 ziyaretçi', '%10, en yüksek günün oranı potansiyeli gösterir', '%2, son günün oranı en güncel bilgidir'], 1,
       'Toplam oran her ziyaretçiyi eşit sayar. Ortalama oran, 100 ziyaretçili günü 900 ziyaretçili günle eşit ağırlıklandırır ve yanıltır.')
   ]
 },
