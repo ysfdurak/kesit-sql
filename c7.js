@@ -196,7 +196,7 @@ ${NR("GRANT EXECUTE ON dbo.usp_SiparisOzet TO raporcular;  -- tabloya değil, pr
 `,
   ex: [
     mc('<p>Login ile user arasındaki fark nedir?</p>', ['Aynı şeydir', 'Login sunucu için, user tek bir veritabanı içindir', 'User sunucu düzeyinde, login veritabanı düzeyindedir', 'Login sadece Windows içindir'], 1),
-    mc('<p>Bir kullanıcı <code>analist</code> rolünden <code>GRANT SELECT</code>, <code>stajyer</code> rolünden aynı tablo için <code>DENY SELECT</code> almış. Sonuç?</p>', ['Okuyabilir', 'Okuyamaz', 'Yalnızca ilk 100 satırı okur', 'Hata verir'], 1, 'DENY her zaman GRANT\'tan önce gelir.'),
+    mc('<p>Bir kullanıcı <code>analist</code> rolünden <code>GRANT SELECT</code>, <code>stajyer</code> rolünden aynı tablo için <code>DENY SELECT</code> almış. Sonuç?</p>', ['Okur, GRANT önce verilmiştir', 'Okuyamaz, DENY GRANT\'ten baskındır', 'Okur, iki rolden biri yeterlidir', 'Okuyamaz, iki rol birbirini iptal eder'], 1, 'DENY her zaman GRANT\'tan önce gelir.'),
     mc('<p>Uygulamanın yalnızca belirli işlemleri yapabilmesi için en güvenli yaklaşım hangisidir?</p>', ['Uygulamaya db_owner vermek', 'Uygulamaya sysadmin vermek', 'Uygulama kullanıcısına yalnızca gerekli saklı yordamlar için EXECUTE izni vermek', 'Tüm tablolara db_datawriter vermek'], 2),
     mc('<p>Çağrı merkezi çalışanlarının müşteri telefonunu yalnızca son 4 hanesiyle görmesi için hangi özellik kullanılır?</p>', ['TDE', 'Dynamic Data Masking', 'Row-Level Security', 'Always On'], 1)
   ]
