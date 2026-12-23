@@ -102,7 +102,7 @@ ORDER BY g.d;</pre>
 `,
   ex: [
     { t: 'sql', q: '<p>2024 <b>Şubat</b> ayının her günü için sipariş sayısını getir; sipariş olmayan günler 0 görünsün. Sütunlar: <code>tarih</code>, <code>siparis</code>, tarihe göre sıralı. (2024 artık yıl, 29 gün!)</p>', sol: "WITH RECURSIVE g(d) AS (SELECT '2024-02-01' UNION ALL SELECT date(d, '+1 day') FROM g WHERE d < '2024-02-29') SELECT g.d AS tarih, COUNT(o.order_id) AS siparis FROM g LEFT JOIN orders o ON o.order_date = g.d GROUP BY g.d ORDER BY g.d;", ord: true },
-    { t: 'mc', q: '<p>Pazartesi 100 ziyaret/10 dönüşüm, Salı 900 ziyaret/18 dönüşüm. İki günün dönüşüm oranı nedir?</p>', o: ['%6 (oranların ortalaması)', '%2.8 (toplam dönüşüm / toplam ziyaret)', '%10', '%2'], a: 1, why: '28 / 1000 = %2.8. Oranların ortalaması (%10 ve %2 → %6) yanıltıcıdır.' }
+    { t: 'mc', q: '<p>Pazartesi 100 ziyaret/10 dönüşüm, Salı 900 ziyaret/18 dönüşüm. İki günün dönüşüm oranı nedir?</p>', o: ['%6 (iki günün oranlarının ortalaması)', '%2.8 (toplam dönüşüm / toplam ziyaret)', '%10', '%2'], a: 1, why: '28 / 1000 = %2.8. Oranların ortalaması (%10 ve %2 → %6) yanıltıcıdır.' }
   ]
 },
 {
@@ -794,14 +794,14 @@ window.SQLP_PLACEMENT = [
   { lv: 'A1', q: '<p>Bir tablodaki tüm sütunları getirmek için SELECT\'ten sonra ne yazılır?</p>', o: ['<code>ALL</code>', '<code>*</code>', '<code>%</code>', '<code>EVERY</code>'], a: 1 },
   { lv: 'A1', q: '<p>E-postası boş olan müşterileri doğru bulan koşul hangisidir?</p>', o: ['<code>email = NULL</code>', "<code>email = ''</code>", '<code>email IS NULL</code>', '<code>email == NULL</code>'], a: 2 },
   { lv: 'A2', q: '<p>Ortalaması 1000\'den büyük kategorileri süzmek için hangisi kullanılır?</p>', o: ['<code>WHERE AVG(price) > 1000</code>', '<code>HAVING AVG(price) > 1000</code>', '<code>ORDER BY AVG(price) > 1000</code>', '<code>GROUP BY AVG(price) > 1000</code>'], a: 1 },
-  { lv: 'A2', q: '<p><code>COUNT(email)</code> ile <code>COUNT(*)</code> arasındaki fark nedir?</p>', o: ['Fark yoktur', 'COUNT(email) NULL olmayan e-postaları sayar', 'COUNT(*) sadece benzersiz satırları sayar', 'COUNT(email) daha hızlıdır'], a: 1 },
-  { lv: 'B1', q: '<p>Hiç siparişi olmayan müşterileri bulmak için en uygun kalıp hangisidir?</p>', o: ['INNER JOIN + WHERE o.order_id IS NULL', 'LEFT JOIN + WHERE o.order_id IS NULL', 'CROSS JOIN', 'UNION ALL'], a: 1 },
+  { lv: 'A2', q: '<p><code>COUNT(email)</code> ile <code>COUNT(*)</code> arasındaki fark nedir?</p>', o: ['COUNT(email) benzersiz e-postaları sayar', 'COUNT(email) NULL olmayan e-postaları sayar', 'COUNT(email) NULL olan e-postaları sayar', 'COUNT(*) NULL olmayan satırları sayar'], a: 1 },
+  { lv: 'B1', q: '<p>Hiç siparişi olmayan müşterileri bulmak için en uygun kalıp hangisidir?</p>', o: ['INNER JOIN + WHERE o.order_id IS NULL', 'LEFT JOIN + WHERE o.order_id IS NULL', 'LEFT JOIN + WHERE o.order_id IS NOT NULL', 'RIGHT JOIN + WHERE c.customer_id IS NULL'], a: 1 },
   { lv: 'B1', q: '<p>Alt sorgu NULL içeriyorsa <code>WHERE x NOT IN (alt_sorgu)</code> ne döndürür?</p>', o: ['Beklenen satırları', 'Hiç satır döndürmez', 'Hata verir', 'Tüm satırları'], a: 1 },
   { lv: 'B2', q: '<p>Her kategorinin en pahalı ürününü bulmak için hangisi en uygundur?</p>', o: ['<code>GROUP BY category</code> ve <code>MAX(name)</code>', '<code>ROW_NUMBER() OVER (PARTITION BY category ORDER BY price DESC)</code> = 1', '<code>DISTINCT category</code>', '<code>LIMIT 1</code>'], a: 1 },
-  { lv: 'B2', q: '<p><code>SUM(x) OVER (ORDER BY tarih)</code> ne hesaplar?</p>', o: ['Toplam değeri her satıra yazar', 'Kümülatif (yürüyen) toplam', 'Bir önceki satırın değeri', 'Grup sayısı'], a: 1 },
+  { lv: 'B2', q: '<p><code>SUM(x) OVER (ORDER BY tarih)</code> ne hesaplar?</p>', o: ['Grup toplamı, her satırda aynı', 'Kümülatif (yürüyen) toplam', 'Bir önceki satırla fark', 'Son üç satırın toplamı'], a: 1 },
   { lv: 'C1', q: '<p><code>orders(order_id, customer_id, customer_city)</code> tasarımı hangi normal formu ihlal eder?</p>', o: ['1NF', '2NF', '3NF', 'Hiçbirini'], a: 2 },
   { lv: 'C1', q: '<p><code>(a, b)</code> bileşik indeksi hangi koşulda en az işe yarar?</p>', o: ['<code>WHERE a = 1</code>', '<code>WHERE a = 1 AND b = 2</code>', '<code>WHERE b = 2</code>', '<code>ORDER BY a, b</code>'], a: 2 },
-  { lv: 'C2', q: '<p>MVCC kullanan bir veritabanında okuyucular ve yazarlar için hangisi doğrudur?</p>', o: ['Okuyucular her zaman yazarları bekler', 'Okuyucular yazarları engellemez', 'Aynı anda sadece bir işlem çalışır', 'Transaction kullanılamaz'], a: 1 },
+  { lv: 'C2', q: '<p>MVCC kullanan bir veritabanında okuyucular ve yazarlar için hangisi doğrudur?</p>', o: ['Okuyucular yazarları bekletir', 'Okuyucular yazarları engellemez', 'Yazarlar okuyucuları bekletir', 'Okuyucular birbirini bekletir'], a: 1 },
   { lv: 'C2', q: '<p>Ardışık tarih serilerini (adaları) bulmanın klasik yöntemi nedir?</p>', o: ['Her tarihten ROW_NUMBER çıkarıp farka göre gruplamak', 'CROSS JOIN', 'DISTINCT', 'Tüm tarihleri UNION ile birleştirmek'], a: 0 }
 ];
 

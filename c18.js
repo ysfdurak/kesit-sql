@@ -100,7 +100,7 @@ GROUP BY tier;</pre>
       'SELECT tail_no, COUNT(*) AS ucus FROM hv_flights GROUP BY tail_no HAVING COUNT(*) > 220 ORDER BY ucus DESC, tail_no;', { ord: true, hint: 'Grup koşulu HAVING ile yazılır.' }),
     sq('İptal edilmeyen uçuşlarda toplam taşınan yolcu sayısını ve uçuş başına ortalama yolcuyu (1 basamak) getir: <code>toplam</code>, <code>ort</code>.',
       "SELECT SUM(pax) AS toplam, ROUND(AVG(pax), 1) AS ort FROM hv_flights WHERE status <> 'cancelled';"),
-    mc('<p><code>SELECT COUNT(*), COUNT(actual_arr) FROM hv_flights</code> sorgusunda iki sayı neden farklıdır?</p>', ['COUNT(*) yalnızca inen uçuşları sayar', 'Bazı uçuşların varış saati NULL\'dır ve COUNT(sütun) NULL saymaz', 'actual_arr metin tutulduğu için COUNT bazı satırları atlar', 'COUNT(*) aktarmalı uçuşları iki kez sayar'], 1,
+    mc('<p><code>SELECT COUNT(*), COUNT(actual_arr) FROM hv_flights</code> sorgusunda iki sayı neden farklıdır?</p>', ['COUNT(*) yalnızca inen uçuşları sayar', 'Bazı uçuşların varış saati NULL\'dır ve COUNT(sütun) NULL saymaz', 'Bazı uçuşların varış saati aynıdır ve COUNT(sütun) onları bir sayar', 'Bazı uçuşlar aktarmalıdır ve COUNT(*) onları iki kez sayar'], 1,
       'COUNT(*) satırları, COUNT(sütun) o sütunda NULL olmayan değerleri sayar. Aradaki fark, inişi kayıtlı olmayan uçuş sayısıdır.')
   ]
 },
@@ -201,7 +201,7 @@ GROUP BY a.model;</pre>
       { hint: 'LEFT JOIN ile eşi olmayanları bul: WHERE f.flight_id IS NULL.' }),
     sq('Rötar nedenlerine göre etkilenen uçuş sayısını ve toplam dakikayı getir: <code>reason</code>, <code>ucus</code>, <code>dakika</code>. Toplam dakikaya göre azalan sırala.',
       'SELECT reason, COUNT(DISTINCT flight_id) AS ucus, SUM(minutes) AS dakika FROM hv_delays GROUP BY reason ORDER BY dakika DESC;', { ord: true }),
-    mc('<p>Her uçuşun doluluğunu ayrı ayrı hesaplayıp bunların ortalamasını almak yerine neden <code>SUM(pax) / SUM(seats)</code> kullanılır?</p>', ['SUM daha hızlı çalıştığı için', 'Küçük uçakla büyük uçak eşit ağırlık almasın diye', 'AVG tam sayı döndürüp küsuratı attığı için', 'İki yöntem her zaman aynı sonucu verdiği için fark etmez'], 1,
+    mc('<p>Her uçuşun doluluğunu ayrı ayrı hesaplayıp bunların ortalamasını almak yerine neden <code>SUM(pax) / SUM(seats)</code> kullanılır?</p>', ['SUM daha hızlı çalıştığı için', 'Küçük uçakla büyük uçak eşit ağırlık almasın diye', 'Çok yolculu uçuşlar daha az ağırlık alsın diye', 'İki yöntem her zaman aynı sonucu verdiği için fark etmez'], 1,
       '180 koltuklu bir uçakla 289 koltuklu bir uçağın doluluğu basit ortalamada eşit ağırlık taşır. Toplamların oranı ise her koltuğu bir kez sayar.')
   ]
 },
@@ -383,7 +383,7 @@ ORDER BY ay;</pre>
       { ord: true, hint: 'status koşulunu WHERE yerine LEFT JOIN\'in ON kısmına yaz; yoksa hiç uçmayan üyeler kaybolur.' }),
     sq('Rötar nedenlerinin Pareto tablosu: her nedenin toplam dakikası, toplam içindeki payı ve kümülatif payı (yüzde, 1 basamak): <code>reason</code>, <code>dakika</code>, <code>pay</code>, <code>kumulatif</code>. Dakikaya göre azalan sırala.',
       'WITH d AS (SELECT reason, SUM(minutes) AS dakika FROM hv_delays GROUP BY reason) SELECT reason, dakika, ROUND(100.0 * dakika / SUM(dakika) OVER (), 1) AS pay, ROUND(100.0 * SUM(dakika) OVER (ORDER BY dakika DESC ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) / SUM(dakika) OVER (), 1) AS kumulatif FROM d ORDER BY dakika DESC;', { ord: true }),
-    mc('<p>No-show oranı hesaplarken iptal edilen rezervasyonlar neden paydaya alınmaz?</p>', ['İptal edilen rezervasyonların ücreti iade edildiği için', 'İptal eden yolcu için gelmeme riski kalmamıştır', 'İptaller ayrı bir tabloda tutulduğu için', 'İptaller dahil edilirse oran 100\'ü geçer'], 1,
+    mc('<p>No-show oranı hesaplarken iptal edilen rezervasyonlar neden paydaya alınmaz?</p>', ['İptal edilen rezervasyonların ücreti iade edildiği için', 'İptal eden yolcu için gelmeme riski kalmamıştır', 'İptal eden yolcu kapıya geç gelmiştir', 'İptal eden yolcu iki kez sayılmıştır'], 1,
       'Bir oranın paydası, o olayı yaşama ihtimali olan grup olmalıdır. İptal eden yolcunun uçuşa gelmemesi beklenen bir durumdur ve no-show sayılmaz.')
   ]
 },
