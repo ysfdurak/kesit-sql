@@ -193,4 +193,40 @@ const pick = k => {
   return null;
 };
 for (const k in D) { const q = pick(k); if (!q || !q.o) continue; for (const j in D[k]) { if (+j !== q.a && q.o[+j] !== undefined) q.o[+j] = D[k][j]; } }
+/* Üçüncü tur (Aralık 2026): boyu ve kalıbı eşit dört şık. Dizi soru dosyasındaki sırayladır, doğru şık da yazılıdır. */
+const T = {
+'L|iliskiler:1': ["departments tablosundaki bölümü","Aynı tablodaki başka bir çalışanı","Aynı tablodaki kendi satırını","customers tablosundaki temsilciyi"],
+'L|hv-zaman:6': ["1 Aralık'ta 00:00'da planlananları","31 Aralık'ta 00:00'dan sonra planlananları","31 Aralık'ta 00:00'da planlananları","1 Aralık'ta 00:00'dan sonra planlananları"],
+'L|hv-self:5': ["İki rolün şehri de gelir, tek takma ad yeter","Yalnız bir rolün şehri gelir, ikisi için iki takma ad gerekir","Yalnız kalkış şehri gelir, varış için UNION gerekir","Her rota iki kez gelir, DISTINCT ile teke iner"],
+'L|hv-pencere:6': ["LAG aynı uçağın uçuşlarını getirir, sırası bozulur","LAG çoğu zaman başka bir uçağın uçuşunu getirir","LAG her uçağın ilk uçuşunda NULL verir","LAG bütün satırlarda NULL verir"],
+'L|normalizasyon:2': ["Geçişli bağımlılık, 3NF ihlali","Kısmi bağımlılık, 2NF ihlali","Kısmi bağımlılık, 3NF ihlali","Yinelenen grup, 1NF ihlali"],
+'L|kvkk:4': ["Ülke ve cinsiyet gibi alanların sık birleşimleri","Doğum yılı ve ilçe gibi alanların nadir birleşimleri","Müşteri numarası yerine konan rastgele kodlar","Tutar ve adet gibi alanların toplamları"],
+'L|ts-izolasyon:2': ["İki işlemi de iptal edip Msg 1205 ile geri alır","Bir işlemi bekletip öbürünü Msg 1205 ile onaylar","Bir işlemi kurban seçip Msg 1205 ile geri alır","İki işlemi de zaman aşımına kadar bekletir"],
+'L|dba-mimari:2': ["Veri dosyasından (.mdf)","İşlem günlüğünden (.ldf)","tempdb dosyasından","Son fark yedeğinden (.bak)"],
+'L|dba-yedek:1': ["Fark (differential) yedeği alınmıyor","Günlük (log) yedeği alınmıyor","Tam (full) yedek alınmıyor","Veri dosyası (.mdf) büyütülmüyor"],
+'L|veri-aktarim:2': ["Hatalı bir satır yüklenirken kendiliğinden düzelsin diye","Hatalı bir satır yüklemeyi yarıda kesmesin diye","Yükleme sırasında indeks bakımı yapılmasın diye","BULK INSERT sayısal sütuna yazamadığı için"],
+'L|python-sql:2': ["Tabloyu parça parça çekip pandas'ta toplamak","SQL'de toplayıp özet satırlarını çekmek","SQL'de sıralayıp ilk satırları çekmek","Gereken sütunları çekip pandas'ta toplamak"],
+'L|ds-ab:2': ["%95 güvenle B'nin oranı A'nın 2,5 katı","%95 güvenle B'nin oranı A'dan farklı","%95 güvenle iki oran arasında fark yok","%99 güvenle B'nin oranı A'dan farklı"],
+'L|ai-vektor:1': ["Mesafe döndürür, daha küçük olan daha benzerdir","Benzerlik döndürür, büyük olan daha benzerdir","Mesafe döndürür, büyük olan daha benzerdir","Benzerlik döndürür, küçük olan daha benzerdir"],
+'L|ai-guvenli:0': ["Sistem istemine “asla veri silme” yazmak","Bağlandığı kullanıcıya yalnız SELECT yetkisi vermek","Ürettiği sorguda DELETE sözcüğünü aramak","Ürettiği sorguyu ikinci bir modele okutmak"],
+'L|z071-ddl:2': ["ROLLBACK TO BEFORE DROP t","RECOVER TABLE t FROM RECYCLEBIN","<code>FLASHBACK TABLE t TO BEFORE DROP</code>","UNDROP TABLE t TO BEFORE DROP"],
+'L|z071-nesneler:0': ["START WITH değeri döner","Hata: önce NEXTVAL çağrılmalı","NULL döner, değer üretilmemiştir","Hata: önce COMMIT gerekli"],
+'P|yt#4': ["ORDER BY category ile COUNT(*)","<code>GROUP BY category</code> ile <code>COUNT(*)</code>","DISTINCT category ile COUNT(*)","PARTITION BY category ile SUM(*)"],
+'P|yt#13': ["Her tarihten ROW_NUMBER çıkarıp farka göre gruplamak","Her tarihten bir önceki tarihi çıkarıp en büyüğünü almak","Her tarihi takvime LEFT JOIN edip boşları saymak","Her tarihe ROW_NUMBER verip tek sayıları seçmek"],
+'E|genel-temel#14': ["0 sayar, paydaya da katar","Yok sayar, paydaya da katmaz","Yok sayar ama paydaya katar","Ortalamayı NULL yapar"],
+'E|genel-temel#24': ["Yılın son gününü dışarıda bırakabilir","İndeks kullanımını engelleyebilir","Saati olan tarihlerde NULL verebilir","Artık yıllarda yanlış sonuç verebilir"],
+'E|genel-orta#18': ["Pencere gruba indirir, GROUP BY satırları korur","Pencere satırları korur, GROUP BY gruba indirir","Pencere yalnız sıralar, GROUP BY yalnız toplar","Pencere WHERE'den önce, GROUP BY sonra çalışır"],
+'E|genel-ileri#3': ["Her değişiklikte aynı satırın üzerine yazar","Her değişiklikte geçerlilik tarihli yeni satır ekler","Her değişiklikte önceki değeri ayrı sütuna taşır","Her değişiklikte eski satırı arşive taşıyıp siler"],
+'E|genel-ileri#14': ["Index Seek","Table/Full Scan","Key Lookup","Nested Loop Join"],
+'E|genel-ileri#26': ["Sorgu bütün bölümleri aynı anda okur, süre kısalır","Sorgu yalnız ilgili bölümü okur, eski veri kolay silinir","Bölümler ayrı sıkışır, disk kullanımı yarıya iner","Bölümler kendi içinde sıralıdır, indeks gerekmez"],
+'E|z071#37': ["Yalnız tablo düzeyinde","Yalnız sütun düzeyinde","Hem sütun hem tablo düzeyinde","Yalnız ayrı bir CHECK kısıtıyla"],
+'E|z071#57': ["& değeri oturum boyunca saklar ve tekrar sormaz","&& değeri oturum boyunca saklar ve tekrar sormaz","&& değeri yalnız o satırda saklar ve her seferinde sorar","&& sayısal, & metin değer sorar"],
+'E|dp300#10': ["Always Encrypted","Dynamic Data Masking","Transparent Data Encryption","Row-Level Security"],
+'E|dp300#25': ["ARM / Bicep şablonları","SQL Server Agent işleri","Azure Policy tanımları","SSMS yayın sihirbazı"],
+'E|dp300#30': ["Always On availability groups","Log shipping","Transactional replication","Failover cluster instance"],
+'E|gda#30': ["email dışındaki tüm sütunları getirir","email'i boş olan satırları dışarıda bırakır","email dışındaki sütunları tekrarsız getirir","email'i müşteriler tablosundan siler"],
+'E|snow#7': ["Sonuç önbelleği (result cache)","Yerel disk (ambar) önbelleği","Meta veri önbelleği (metadata cache)","Hazır plan önbelleği (plan cache)"],
+'E|tsql#28': ["EXCEPT NULL'ları farklı sayar, tekrarları korur","EXCEPT NULL'ları eşit sayar, tekrarları kaldırır","NOT EXISTS NULL'ları eşit sayar, tekrarları kaldırır","EXCEPT yalnız ilk sütuna bakar, tekrarları korur"]
+};
+for (const k in T) { const q = pick(k); if (q && q.o && q.o.length === T[k].length) q.o = T[k]; }
 })();

@@ -537,7 +537,7 @@ ${NR("UPDATE accounts SET balance = balance - 100 WHERE id = 1;\nSAVEPOINT once_
 </ul>
 `,
   ex: [
-    mc('<p>Şu sıra çalıştırılıyor: INSERT (1), SAVEPOINT a, INSERT (2), SAVEPOINT b, INSERT (3), ROLLBACK TO a, COMMIT. Tabloda hangi satırlar kalır?</p>', ['1, 2, 3', '1', '1, 2', 'Hiçbiri'], 1),
+    mc('<p>Şu sıra çalıştırılıyor: INSERT (1), SAVEPOINT a, INSERT (2), SAVEPOINT b, INSERT (3), ROLLBACK TO a, COMMIT. Tabloda hangi satırlar kalır?</p>', ['1, 2, 3', '1', '1, 2', '2'], 1),
     mc('<p>INSERT yaptıktan sonra <code>CREATE TABLE</code> çalıştırdın ve oturumun çöktü. INSERT ne olur?</p>', ['Geri alınır', 'Kalıcıdır; CREATE TABLE örtük COMMIT yaptı', 'Yarım kalır', 'Hata verir'], 1),
     mc('<p>Hangisi TRUNCATE için <b>yanlıştır</b>?</p>', ['DDL komutudur', 'WHERE alabilir', 'Geri alınamaz', 'DELETE trigger\'larını çalıştırmaz'], 1),
     mc('<p>Oturum A bir satırı güncelledi ama COMMIT etmedi. Oturum B aynı satırı SELECT ile okursa ne görür?</p>', ['Güncellenmiş değeri', 'Eski (commit edilmiş) değeri', 'Hata alır', 'A commit edene kadar bekler'], 1),

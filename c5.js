@@ -451,7 +451,7 @@ ORDER BY DATEPART(quarter, order_date);`)}
   ex: [
     ex({ q: '<p>Ürünleri stok durumuna göre etiketle: stok 0 ise <code>Tükendi</code>, 20\'den az ise <code>Az</code>, değilse <code>Var</code>. Sütunlar: <code>name</code>, <code>durum</code>. IIF kullan.</p>', sol: "SELECT name, IIF(stock = 0, N'Tükendi', IIF(stock < 20, N'Az', N'Var')) AS durum FROM products;" }),
     ex({ q: '<p>Aşağıdaki değerlerden hangilerinin tam sayıya dönüştürülebildiğini göster: <code>\'12\'</code>, <code>\'x\'</code>, <code>\'7.5\'</code>, <code>\'30\'</code>. Sütunlar: <code>v</code>, <code>sayi</code> (dönüşmeyen NULL). <code>(VALUES ...) AS t(v)</code> ve TRY_CAST kullan.</p>', sol: "SELECT v, TRY_CAST(v AS INT) AS sayi FROM (VALUES ('12'), ('x'), ('7.5'), ('30')) AS t(v);", hint: "SELECT v, TRY_CAST(v AS INT) AS sayi FROM (VALUES ('12'), ('x'), ...) AS t(v);" }),
-    { t: 'mc', q: '<p><code>SELECT ISNULL(CAST(NULL AS VARCHAR(2)), \'Yok\')</code> ne döndürür?</p>', o: ['<code>Yok</code>', '<code>Yo</code>', '<code>NULL</code>', 'Hata'], a: 1, why: 'ISNULL sonucu ilk argümanın tipini (VARCHAR(2)) alır; değer 2 karaktere kırpılır.' }
+    { t: 'mc', q: '<p><code>SELECT ISNULL(CAST(NULL AS VARCHAR(2)), \'Yok\')</code> ne döndürür?</p>', o: ['Yok', '<code>Yo</code>', 'NULL', 'Y'], a: 1, why: 'ISNULL sonucu ilk argümanın tipini (VARCHAR(2)) alır; değer 2 karaktere kırpılır.' }
   ]
 });
 
@@ -1011,7 +1011,7 @@ SELECT COUNT(*) FROM orders WHERE status = 'cancelled' AND order_date >= '2024-0
   ex: [
     ex({ q: '<p><code>order_items</code> tablosunda <code>product_id</code> üzerinde, <code>quantity</code> ve <code>unit_price</code> sütunlarını INCLUDE eden <code>ix_items_product</code> adlı nonclustered indeks oluştur.</p>', sol: 'CREATE NONCLUSTERED INDEX ix_items_product ON order_items (product_id) INCLUDE (quantity, unit_price);', check: "SELECT name, tbl_name FROM sqlite_master WHERE type = 'index' AND name = 'ix_items_product'" }),
     { t: 'mc', q: '<p>Bir sorgunun planında <b>Key Lookup</b> operatörü yüksek maliyetli görünüyor. En olası çözüm nedir?</p>', o: ['Tabloyu silip yeniden oluşturmak', 'Kullanılan nonclustered indekse eksik sütunları INCLUDE ile eklemek', 'NOLOCK eklemek', 'Clustered indeksi kaldırmak'], a: 1 },
-    { t: 'mc', q: '<p>Hangisi clustered indeks anahtarı için <b>en uygun</b> sütundur?</p>', o: ['Sık güncellenen e-posta adresi', 'Rastgele üretilen GUID', 'Sürekli artan IDENTITY tam sayısı', 'Uzun bir açıklama metni'], a: 2 }
+    { t: 'mc', q: '<p>Hangisi clustered indeks anahtarı için <b>en uygun</b> sütundur?</p>', o: ['Rastgele üretilen GUID', 'Sık güncellenen e-posta adresi', 'Sürekli artan IDENTITY tam sayısı', 'Az sayıda değer alan durum sütunu'], a: 2 }
   ]
 });
 
