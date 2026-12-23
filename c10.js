@@ -374,7 +374,7 @@ ${NR("-- PostgreSQL\nCREATE MATERIALIZED VIEW mv_aylik_ciro AS\nSELECT date_trun
 `,
   ex: [
     mc('<p>Hangi görünüm üzerinden <b>UPDATE yapılamaz</b>?</p>', ['Tek tablodan sütun seçen görünüm', 'WHERE filtresi olan tek tablo görünümü', 'GROUP BY ile kategori toplamlarını gösteren görünüm', 'Takma adlı sütunları olan tek tablo görünümü'], 2),
-    mc('<p><code>WITH CHECK OPTION</code> neyi engeller?</p>', ['Görünümün silinmesini', 'Görünümün filtresine uymayan satırların görünüm üzerinden eklenmesini veya o duruma getirilmesini', 'SELECT * kullanımını', 'İndeks oluşturmayı'], 1),
+    mc('<p><code>WITH CHECK OPTION</code> neyi engeller?</p>', ['Görünümün silinmesini', 'Filtreye uymayan satır için görünümden ekleme yapılmasını', 'SELECT * kullanımını', 'İndeks oluşturmayı'], 1),
     mc('<p>Materialized view\'ın normal view\'dan temel farkı nedir?</p>', ['Sonucu diskte saklar ve yenilenmesi gerekir', 'Yalnızca tek tabloya dayanabilir', 'Güncellenemez', 'Yalnızca Oracle\'da vardır'], 0),
     sq('Normal bir görünüm oluştur: <code>v_kategori_ozet</code> (category, urun sayısı <code>urun</code>, ortalama fiyat <code>ort</code> 2 basamak) ve görünümden ortalama fiyatı 1000\'den büyük kategorileri getir.', 'CREATE VIEW v_kategori_ozet AS SELECT category, COUNT(*) AS urun, ROUND(AVG(price), 2) AS ort FROM products GROUP BY category; SELECT * FROM v_kategori_ozet WHERE ort > 1000;')
   ]
@@ -613,7 +613,7 @@ ${NR("CREATE SYNONYM urunler FOR satis.products;            -- özel (yalnızca 
   ex: [
     mc('<p>Yeni bir oturumda ilk komut olarak <code>SELECT s.CURRVAL FROM dual;</code> çalıştırılırsa ne olur?</p>', ['Başlangıç değeri döner', 'Hata: önce NEXTVAL çağrılmalı', 'NULL döner', '0 döner'], 1),
     mc('<p>Hangisi otomatik olarak indeks oluşturur?</p>', ['FOREIGN KEY', 'CHECK', 'UNIQUE', 'NOT NULL'], 2),
-    mc('<p>Bir PUBLIC SYNONYM oluşturmak kullanıcılara neyi sağlar?</p>', ['Nesne üzerinde SELECT yetkisi', 'Nesneye şema adı yazmadan erişebilecekleri bir ad (yetki ayrıca verilmelidir)', 'Nesnenin kopyasını', 'Nesnenin silinmesini engeller'], 1),
+    mc('<p>Bir PUBLIC SYNONYM oluşturmak kullanıcılara neyi sağlar?</p>', ['Nesne üzerinde SELECT yetkisi', 'Şema adı yazmadan erişmek için ortak bir ad', 'Nesnenin kopyasını', 'Nesnenin silinmesini engeller'], 1),
     mc('<p>NEXTVAL hangisinde kullanılabilir?</p>', ['View tanımında', 'INSERT ... VALUES listesinde', 'CHECK kısıtında', 'DISTINCT içeren SELECT\'te'], 1),
     osq('<code>seq_test</code> adında 1\'den başlayıp 5\'er artan bir sequence oluştur ve art arda iki NEXTVAL değerini tek satırda değil, iki ayrı SELECT ile al; son SELECT <code>CURRVAL</code>\'ı <code>su_an</code> olarak döndürsün.', 'CREATE SEQUENCE seq_test START WITH 1 INCREMENT BY 5; SELECT seq_test.NEXTVAL FROM dual; SELECT seq_test.NEXTVAL FROM dual; SELECT seq_test.CURRVAL AS su_an FROM dual;')
   ]
@@ -734,7 +734,7 @@ ${NR("-- Snowflake\nCREATE WAREHOUSE wh_analiz WAREHOUSE_SIZE = 'XSMALL' AUTO_SU
   ex: [
     mc('<p>Databricks\'te bir Delta tablosunun dünkü halini sorgulamak için ne yazılır?</p>', ['<code>FOR SYSTEM_TIME AS OF</code>', '<code>TIMESTAMP AS OF \'...\'</code> veya <code>VERSION AS OF n</code>', '<code>AT(OFFSET =&gt; -86400)</code>', '<code>FLASHBACK QUERY</code>'], 1),
     mc('<p>Unity Catalog\'da tam tablo adı kaç parçalıdır?</p>', ['1 (tablo)', '2 (şema.tablo)', '3 (katalog.şema.tablo)', '4 (sunucu.katalog.şema.tablo)'], 2),
-    mc('<p>Snowflake\'te aynı anda çok sayıda kullanıcının sorgusu kuyruğa giriyor. Uygun çözüm hangisidir?</p>', ['Ambarı büyütmek (scale up)', 'Çok kümeli ambar ile genişletmek (scale out)', 'Sonuç önbelleğini kapatmak', 'Fail-safe süresini artırmak'], 1),
+    mc('<p>Snowflake\'te aynı anda çok sayıda kullanıcının sorgusu kuyruğa giriyor. Uygun çözüm hangisidir?</p>', ['Ambarı büyütmek (scale up)', 'Aynı ambar için küme sayısını artırmak (scale out)', 'Sonuç önbelleğini kapatmak', 'Fail-safe süresini artırmak'], 1),
     mc('<p>Snowflake\'te silinen bir tabloyu Time Travel süresi içinde geri getiren komut?</p>', ['<code>FLASHBACK TABLE</code>', '<code>UNDROP TABLE</code>', '<code>RESTORE TABLE</code>', '<code>ROLLBACK</code>'], 1),
     mc('<p>Snowflake\'te aynı sorgu, tablo değişmediyse 24 saat içinde tekrar çalıştırıldığında ambar çalışmadan sonuç döner. Bu hangi önbellektir?</p>', ['Yerel disk önbelleği', 'Sonuç önbelleği (result cache)', 'Meta veri önbelleği', 'Tarayıcı önbelleği'], 1),
     mc('<p>Databricks SQL\'de bir dizideki her elemana fonksiyon uygulayan yüksek dereceli fonksiyon?</p>', ['<code>explode</code>', '<code>transform</code>', '<code>flatten</code>', '<code>unnest</code>'], 1)
