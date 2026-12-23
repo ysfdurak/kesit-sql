@@ -383,7 +383,7 @@ ORDER BY ay;</pre>
       { ord: true, hint: 'status koşulunu WHERE yerine LEFT JOIN\'in ON kısmına yaz; yoksa hiç uçmayan üyeler kaybolur.' }),
     sq('Rötar nedenlerinin Pareto tablosu: her nedenin toplam dakikası, toplam içindeki payı ve kümülatif payı (yüzde, 1 basamak): <code>reason</code>, <code>dakika</code>, <code>pay</code>, <code>kumulatif</code>. Dakikaya göre azalan sırala.',
       'WITH d AS (SELECT reason, SUM(minutes) AS dakika FROM hv_delays GROUP BY reason) SELECT reason, dakika, ROUND(100.0 * dakika / SUM(dakika) OVER (), 1) AS pay, ROUND(100.0 * SUM(dakika) OVER (ORDER BY dakika DESC ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) / SUM(dakika) OVER (), 1) AS kumulatif FROM d ORDER BY dakika DESC;', { ord: true }),
-    mc('<p>No-show oranı hesaplarken iptal edilen rezervasyonlar neden paydaya alınmaz?</p>', ['İptal edilen rezervasyonların ücreti iade edildiği için', 'İptal eden yolcu koltuğu önceden bıraktı; no-show riski yalnızca uçuşa gelmesi beklenenler için vardır', 'İptaller ayrı bir tabloda tutulduğu için', 'İptaller dahil edilirse oran 100\'ü geçer'], 1,
+    mc('<p>No-show oranı hesaplarken iptal edilen rezervasyonlar neden paydaya alınmaz?</p>', ['İptal edilen rezervasyonların ücreti iade edildiği için', 'İptal eden yolcu için gelmeme riski kalmamıştır', 'İptaller ayrı bir tabloda tutulduğu için', 'İptaller dahil edilirse oran 100\'ü geçer'], 1,
       'Bir oranın paydası, o olayı yaşama ihtimali olan grup olmalıdır. İptal eden yolcunun uçuşa gelmemesi beklenen bir durumdur ve no-show sayılmaz.')
   ]
 },

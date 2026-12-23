@@ -71,7 +71,7 @@ ORDER BY net_ciro DESC;</pre>
 `,
   ex: [
     { t: 'mc', q: '<p>Hangisi okunabilirlik açısından <b>en iyi</b> takma ad seçimidir?</p>', o: ['<code>FROM orders a JOIN customers b</code>', '<code>FROM orders o JOIN customers c</code>', '<code>FROM orders t1 JOIN customers t2</code>', '<code>FROM orders x JOIN customers y</code>'], a: 1 },
-    { t: 'mc', q: '<p>Üç seviye iç içe geçmiş alt sorgudan oluşan bir sorguyu okunur hale getirmenin en iyi yolu nedir?</p>', o: ['Hepsini tek satıra yazmak', 'Adımları CTE (WITH) bloklarına bölmek', 'Alt sorguların her birine DISTINCT eklemek', 'Takma adları kaldırmak'], a: 1 }
+    { t: 'mc', q: '<p>Üç seviye iç içe geçmiş alt sorgudan oluşan bir sorguyu okunur hale getirmenin en iyi yolu nedir?</p>', o: ['Hepsini tek satıra yazmak', 'Her adım için ayrı bir CTE (WITH) yazmak', 'Alt sorguların her birine DISTINCT eklemek', 'Takma adları kaldırmak'], a: 1 }
   ]
 }]);
 
@@ -263,7 +263,7 @@ WHERE city = N'İzmir';`)}
 `,
   ex: [
     { t: 'mc', q: '<p><code>WHERE city = N\'İzmir\'</code> ifadesindeki <b>N</b> ne işe yarar?</p>', o: ['Değeri sayıya çevirir', 'Metni Unicode (NVARCHAR) olarak tanımlar; Türkçe karakterlerin korunmasını sağlar', 'NULL değerleri hariç tutar', 'Büyük/küçük harf duyarlılığını kapatır'], a: 1 },
-    { t: 'mc', q: '<p><code>GO</code> hakkında hangisi doğrudur?</p>', o: ['Bir T-SQL komutudur ve işlemi onaylar', 'SSMS\'in toplu iş (batch) ayırıcısıdır; SQL Server\'a gönderilmez', 'Döngüyü sonlandırır', 'Sorguyu hızlandırır'], a: 1 },
+    { t: 'mc', q: '<p><code>GO</code> hakkında hangisi doğrudur?</p>', o: ['Bir T-SQL komutudur ve işlemi onaylar', 'SSMS için toplu iş (batch) ayırıcısıdır', 'Döngüyü sonlandırır', 'Sorguyu hızlandırır'], a: 1 },
     ex({ q: '<p>Şema adıyla (<code>dbo.products</code>) ve Unicode metin sabitiyle, kategorisi <b>Ev &amp; Yaşam</b> olan ürünlerin adını ve fiyatını getir.</p>', sol: "SELECT name, price FROM dbo.products WHERE category = N'Ev & Yaşam';" })
   ]
 });
