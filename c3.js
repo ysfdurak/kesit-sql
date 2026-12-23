@@ -195,7 +195,7 @@ SELECT * FROM accounts;  -- bakiye hâlâ 500</pre>
 <p>Analitik sistemlerde (veri ambarı) sorguları hızlandırmak için bilinçli olarak tekrar eklenir: yıldız şema, geniş tablolar. Kural: İşlem sistemleri (OLTP) normalize, analitik sistemler (OLAP) çoğu zaman denormalize.</p>
 `,
   ex: [
-    { t: 'mc', q: '<p><code>orders(order_id, customer_id, customer_city, order_date)</code> tablosu hangi normal formu ihlal eder?</p>', o: ['1NF', '2NF', '3NF', 'Hiçbirini'], a: 2, why: 'customer_city, anahtar olmayan customer_id üzerinden order_id\'ye bağlı: geçişli bağımlılık, 3NF ihlali.' },
+    { t: 'mc', q: '<p><code>orders(order_id, customer_id, customer_city, order_date)</code> tablosu hangi normal formu ihlal eder?</p>', o: ['1NF', '2NF', '3NF', 'BCNF\'yi bozar, 3NF\'ye uyar'], a: 2, why: 'customer_city, anahtar olmayan customer_id üzerinden order_id\'ye bağlı: geçişli bağımlılık, 3NF ihlali.' },
     { t: 'mc', q: '<p>Bir hücrede virgülle ayrılmış birden fazla etiket (<code>\'yaz,indirim,yeni\'</code>) saklamak hangi formu ihlal eder?</p>', o: ['1NF', '2NF', '3NF', 'BCNF'], a: 0 },
     { t: 'mc', q: '<p>Bileşik anahtarı <code>(order_id, product_id)</code> olan tabloda <code>product_category</code> sütunu bulunuyor. Sorun nedir?</p>', o: ['1NF ihlali', 'Kısmi bağımlılık, 2NF ihlali', 'Sorun yok', 'Yabancı anahtar eksik'], a: 1 }
   ]
