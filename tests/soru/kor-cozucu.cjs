@@ -1,5 +1,5 @@
 // Kör çözücü: konuyu bilmeden, yalnız şıkların boyuna, noktalamasına ve sözcüklerine bakarak doğruyu tahmin eder.
-// Tek kaynak ysfdurak.com/sablonlar/soru-denetimi; kopyaları elle değiştirme.
+// Kaynak: ysfdurak.com/sablonlar/soru-denetimi/kor-cozucu.cjs (kopyaları elle değiştirme).
 // Puan şansın çok üstündeyse soru bilgi değil biçim ölçüyor demektir. Bağımlılık yok; aynı girdide hep aynı sonuç.
 // Girdi: [{ q: 'soru', o: ['şık', …], a: doğruSırası }]. Tek doğrulu ve en az üç şıklı sorular sayılır.
 'use strict';
@@ -38,7 +38,8 @@ function coz(sorular, sozcuk = true, kat = 5) {
   return sonuc;
 }
 
-function olc(liste) {
+/** Küçük bankada tek karışımın sonucu ±5 puan oynar (Aday, 174 soru: %45–56). Bu yüzden ölçüm birkaç karışımın ortalamasıdır. */
+function olc(liste, tekrar) {
   const gorulen = new Set(), s = [];
   for (const x of liste) {
     const o = x.o.map(duz), k = duz(x.q) + '|' + [...o].sort().join('|');
@@ -46,15 +47,20 @@ function olc(liste) {
     gorulen.add(k); s.push({ ...x, q: duz(x.q), o });
   }
   // Sıra içerikten bağımsız karışsın: komşu sorular aynı katmana düşmesin
-  const ozet = t => { let h = 7; for (const c of t) h = (Math.imul(h, 31) + c.codePointAt(0)) >>> 0; return h; };
-  s.sort((a, b) => ozet(a.q + a.o[0]) - ozet(b.q + b.o[0]));
-  const oran = f => s.filter(f).length / s.length, son = coz(s), b = coz(s, false);
+  const ozet = (t, h) => { for (const c of t) h = (Math.imul(h, 31) + c.codePointAt(0)) >>> 0; return h; };
+  const kez = tekrar || (s.length < 400 ? 11 : 3), toplam = s.map(() => ({ bildi: 0, bicim: 0, guven: 0 }));
+  for (let t = 0; t < kez; t++) {
+    const tohum = 7 + t * 7919, sira = s.map((x, i) => [ozet(x.q + x.o[0], tohum), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    const karisik = sira.map(i => s[i]), son = coz(karisik), b = coz(karisik, false);
+    sira.forEach((i, j) => { toplam[i].bildi += son[j].dogru / kez; toplam[i].bicim += b[j].dogru / kez; toplam[i].guven += (son[j].guven || 0) / kez; });
+  }
+  const oran = f => s.filter(f).length / s.length, ort = k => toplam.reduce((t, x) => t + x[k], 0) / s.length;
   return {
     sayi: s.length, sans: s.reduce((t, x) => t + 1 / x.o.length, 0) / s.length,
-    bicim: b.filter(x => x.dogru).length / s.length, kor: son.filter(x => x.dogru).length / s.length,
+    bicim: ort('bicim'), kor: ort('bildi'),
     enUzun: oran(x => x.o.every((t, i) => i === x.a || t.length < x.o[x.a].length)),
     enKisa: oran(x => x.o.every((t, i) => i === x.a || t.length > x.o[x.a].length)),
-    eleVerenler: s.map((x, i) => ({ ...x, guven: son[i].guven, dogru: son[i].dogru })).filter(x => x.dogru).sort((p, r) => r.guven - p.guven),
+    eleVerenler: s.map((x, i) => ({ ...x, guven: toplam[i].bildi + toplam[i].guven / 100, dogru: toplam[i].bildi > 0.5 })).filter(x => x.dogru).sort((p, r) => r.guven - p.guven),
   };
 }
 const yaz = (ad, r) => `${ad}: ${r.sayi} soru · şans %${Math.round(r.sans * 100)} · biçimden %${Math.round(r.bicim * 100)} · kör çözücü %${Math.round(r.kor * 100)} · doğru en uzun %${Math.round(r.enUzun * 100)}, en kısa %${Math.round(r.enKisa * 100)}`;
