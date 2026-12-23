@@ -71,7 +71,7 @@ ORDER BY net_ciro DESC;</pre>
 `,
   ex: [
     { t: 'mc', q: '<p>Hangisi okunabilirlik açısından <b>en iyi</b> takma ad seçimidir?</p>', o: ['<code>FROM orders a JOIN customers b</code>', '<code>FROM orders o JOIN customers c</code>', '<code>FROM orders t1 JOIN customers t2</code>', '<code>FROM orders x JOIN customers y</code>'], a: 1 },
-    { t: 'mc', q: '<p>Üç seviye iç içe geçmiş alt sorgudan oluşan bir sorguyu okunur hale getirmenin en iyi yolu nedir?</p>', o: ['Hepsini tek satıra yazmak', 'Her adım için ayrı bir CTE (WITH) yazmak', 'Alt sorguların her birine DISTINCT eklemek', 'Takma adları kaldırmak'], a: 1 }
+    { t: 'mc', q: '<p>Üç seviye iç içe geçmiş alt sorgudan oluşan bir sorguyu okunur hale getirmenin en iyi yolu nedir?</p>', o: ['Hepsini tek satıra yazmak', 'Her adım için ayrı bir CTE (WITH) yazmak', 'Her adım için ayrı bir UNION kolu yazmak', 'Takma adları kaldırmak'], a: 1 }
   ]
 }]);
 

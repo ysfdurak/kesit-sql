@@ -405,7 +405,7 @@ ${NR("-- SQL Server: sorguda harmanlama belirtmek\nSELECT *\nFROM customers\nWHE
 `,
   ex: [
     { t: 'sql', q: '<p>Collation\'a güvenmeden, büyük/küçük harf ve baştaki/sondaki boşluk farkını yok sayarak <code>raw_signups</code>\'ta e-postası <b>CEREN.YILMAZ@GMAIL.COM</b> olan kayıtları bul: <code>id</code>, <code>email</code>.</p>', sol: "SELECT id, email FROM raw_signups WHERE LOWER(TRIM(email)) = 'ceren.yilmaz@gmail.com';", hint: 'Her iki tarafı da LOWER(TRIM(...)) ile aynı biçime getir.' },
-    mc('<p>SQL Server\'da <code>Turkish_CI_AS</code> harmanlamasında hangisi doğrudur?</p>', ["'ali' için 'ALİ' eşleşir", "'Şahin' ile 'Sahin' eşit sayılır", "Büyük/küçük harf farkı önemlidir", 'Türkçe karakterler desteklenmez'], 0, 'CI büyük/küçük harfi yok sayar; AS ise aksanı dikkate alır, bu yüzden Ş ile S farklıdır.'),
+    mc('<p>SQL Server\'da <code>Turkish_CI_AS</code> harmanlamasında hangisi doğrudur?</p>', ["'ali' için 'ALİ' eşleşir", "'ali' için 'ALI' eşleşir", "'Şahin' için 'Sahin' eşleşir", '\'ali\' için \'Alı\' eşleşir'], 0, 'CI büyük/küçük harfi yok sayar; AS ise aksanı dikkate alır, bu yüzden Ş ile S farklıdır.'),
     mc('<p>PostgreSQL\'de varsayılan olarak <code>WHERE city = \'istanbul\'</code> sorgusu “İstanbul” yazılmış satırı bulur mu?</p>', ['Evet', 'Hayır, PostgreSQL varsayılanda büyük/küçük harfe duyarlıdır', 'Yalnızca indeks varsa', 'Yalnızca Windows\'ta'], 1)
   ]
 }]);
@@ -445,7 +445,7 @@ after('iliskiler', [{
 `,
   ex: [
     mc('<p>Bir öğrencinin birden çok derse, bir dersin birden çok öğrenciye sahip olduğu ilişki nasıl tablolanır?</p>', ['Öğrenci tablosuna ders_id sütunu eklenir', 'Ders tablosuna ogrenci_id sütunu eklenir', 'ogrenci_ders gibi bir ara tablo (ogrenci_id, ders_id) oluşturulur', 'Tek tabloda virgülle yazılır'], 2),
-    mc('<p>ER diyagramında crow\'s foot (kaz ayağı) (üç çatallı uç) neyi gösterir?</p>', ['İlişkinin “bir” tarafını', 'İlişkinin “çok” tarafını', 'Birincil anahtarı', 'Silinmiş kaydı'], 1),
+    mc('<p>ER diyagramında crow\'s foot (kaz ayağı) (üç çatallı uç) neyi gösterir?</p>', ['İlişkinin zorunlu tarafını', 'İlişkinin “çok” tarafını', 'İlişkinin “bir” tarafını', 'İlişkinin anahtar sütununu'], 1),
     { t: 'sql', q: '<p>Çoka-çok ilişkiyi köprü tablo üzerinden sorgula: her siparişte <b>kaç farklı ürün</b> olduğunu bul ve bu sayıya göre siparişleri say: <code>urun_cesidi</code>, <code>siparis</code>. Ürün çeşidine göre sırala.</p>', sol: 'SELECT urun_cesidi, COUNT(*) AS siparis FROM (SELECT order_id, COUNT(DISTINCT product_id) AS urun_cesidi FROM order_items GROUP BY order_id) AS t GROUP BY urun_cesidi ORDER BY urun_cesidi;', ord: true }
   ]
 }]);

@@ -175,7 +175,7 @@ ${CODE("SELECT name, price\nFROM products\nWHERE price > ALL (SELECT price FROM 
     sq('Hem mobil hem mağaza (<code>store</code>) kanalından sipariş vermiş müşteri sayısı (EXISTS ile): <code>musteri</code>.', "SELECT COUNT(*) AS musteri FROM customers c WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id AND o.channel = 'mobile') AND EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id AND o.channel = 'store');"),
     sq('Fiyatı, Kozmetik kategorisindeki <b>tüm</b> ürünlerden yüksek olan Ev &amp; Yaşam ürünleri: <code>name</code>, <code>price</code> (ALL veya MAX ile).', "SELECT name, price FROM products WHERE category = 'Ev & Yaşam' AND price > (SELECT MAX(price) FROM products WHERE category = 'Kozmetik');"),
     mc('<p><code>WHERE dept_id NOT IN (SELECT dept_id FROM employees)</code> neden boş sonuç döndürebilir?</p>', ['Alt sorgu çok yavaş olduğu için', 'Alt sorgunun sonucunda NULL varsa koşul doğru olmaz', 'NOT IN yalnızca sayılarla çalıştığı için', 'Yanlış yazım'], 1),
-    mc('<p><code>salary &lt; ANY (SELECT salary FROM ...)</code> neye eşdeğerdir?</p>', ['salary &lt; MIN(...)', 'salary &lt; MAX(...)', 'salary NOT IN (...)', 'salary = ALL (...)'], 1)
+    mc('<p><code>salary &lt; ANY (SELECT salary FROM ...)</code> neye eşdeğerdir?</p>', ['salary &lt; MIN(...)', 'salary &lt; MAX(...)', 'salary &lt; AVG(...)', 'salary &lt;= MIN(...)'], 1)
   ]
 }, {
   id: 'join-ozet', lv: 'B1', mod: 'Tabloları Birleştirme', min: 14,
@@ -292,7 +292,7 @@ FROM m;</pre>
   ex: [
     sq('Aralık 2024\'te sipariş <b>olmayan</b> gün var mı? Sipariş olan günleri sırala ve bir sonraki dolu güne kadar 1 günden fazla ara olan satırları getir: <code>gun</code>, <code>sonraki</code>.', "WITH m AS (SELECT DISTINCT order_date AS gun FROM orders WHERE order_date >= '2024-12-01' AND order_date < '2025-01-01'), n AS (SELECT gun, LEAD(gun) OVER (ORDER BY gun) AS sonraki FROM m) SELECT gun, sonraki FROM n WHERE julianday(sonraki) - julianday(gun) > 1;"),
     sq('2 numaralı müşterinin ardışık sipariş aylarını seriler halinde getir: <code>baslangic</code>, <code>bitis</code>, <code>ay_sayisi</code>. Başlangıca göre sırala.', "WITH m AS (SELECT DISTINCT CAST(strftime('%Y', order_date) AS INTEGER) * 12 + CAST(strftime('%m', order_date) AS INTEGER) AS n, strftime('%Y-%m', order_date) AS ay FROM orders WHERE customer_id = 2), g AS (SELECT ay, n - ROW_NUMBER() OVER (ORDER BY n) AS grp FROM m) SELECT MIN(ay) AS baslangic, MAX(ay) AS bitis, COUNT(*) AS ay_sayisi FROM g GROUP BY grp ORDER BY baslangic;", { ord: true }),
-    mc('<p>Ardışık tarihlerden ROW_NUMBER çıkarıldığında aynı serideki satırlar için ne olur?</p>', ['Hepsi farklı değer alır', 'Hepsi aynı sabit değeri alır', 'NULL olur', 'Sıfır olur'], 1)
+    mc('<p>Ardışık tarihlerden ROW_NUMBER çıkarıldığında aynı serideki satırlar için ne olur?</p>', ['Hepsi farklı değer alır', 'Hepsi aynı sabit değeri alır', 'Hepsi birer azalan değer alır', 'Hepsi sıfır değerini alır'], 1)
   ]
 }]);
 
@@ -375,7 +375,7 @@ ${NR("-- PostgreSQL\nCREATE MATERIALIZED VIEW mv_aylik_ciro AS\nSELECT date_trun
   ex: [
     mc('<p>Hangi görünüm üzerinden <b>UPDATE yapılamaz</b>?</p>', ['Tek tablodan sütun seçen görünüm', 'WHERE filtresi olan tek tablo görünümü', 'GROUP BY ile kategori toplamlarını gösteren görünüm', 'Takma adlı sütunları olan tek tablo görünümü'], 2),
     mc('<p><code>WITH CHECK OPTION</code> neyi engeller?</p>', ['Görünümün silinmesini', 'Filtreye uymayan satır için görünümden ekleme yapılmasını', 'SELECT * kullanımını', 'İndeks oluşturmayı'], 1),
-    mc('<p>Materialized view\'ın normal view\'dan temel farkı nedir?</p>', ['Sonucu diskte saklar ve yenilenmesi gerekir', 'Yalnızca tek tabloya dayanabilir', 'Güncellenemez', 'Yalnızca Oracle\'da vardır'], 0),
+    mc('<p>Materialized view\'ın normal view\'dan temel farkı nedir?</p>', ['Sonucu diskte saklar ve yenilenmesi gerekir', 'Yalnızca tek tabloya dayanabilir', 'Sonucu diskte saklar ve her sorguda yeniden hesaplar', 'Yalnızca Oracle\'da vardır'], 0),
     sq('Normal bir görünüm oluştur: <code>v_kategori_ozet</code> (category, urun sayısı <code>urun</code>, ortalama fiyat <code>ort</code> 2 basamak) ve görünümden ortalama fiyatı 1000\'den büyük kategorileri getir.', 'CREATE VIEW v_kategori_ozet AS SELECT category, COUNT(*) AS urun, ROUND(AVG(price), 2) AS ort FROM products GROUP BY category; SELECT * FROM v_kategori_ozet WHERE ort > 1000;')
   ]
 }]);
@@ -574,7 +574,7 @@ ${NR("ALTER TABLE kampanya ADD (aciklama VARCHAR2(200));\nALTER TABLE kampanya M
     mc('<p><code>NUMBER(5,2)</code> sütununa hangisi <b>sığmaz</b>?</p>', ['999.99', '12.345 (12.35 olarak saklanır)', '1000', '-999.99'], 2),
     mc('<p>CTAS (<code>CREATE TABLE ... AS SELECT</code>) ile kaynak tablodan hangi kısıt kopyalanır?</p>', ['PRIMARY KEY', 'FOREIGN KEY', 'NOT NULL', 'CHECK'], 2),
     mc('<p><code>DROP TABLE t;</code> sonrası tabloyu geri getiren komut?</p>', ['<code>ROLLBACK</code>', '<code>UNDROP TABLE t</code>', '<code>FLASHBACK TABLE t TO BEFORE DROP</code>', '<code>RECOVER TABLE t</code>'], 2),
-    mc('<p>Oracle\'da <code>DATE</code> tipi neyi saklar?</p>', ['Yalnızca tarihi', 'Tarih ve saati (saniyeye kadar)', 'Tarih, saat ve saat dilimini', 'Yalnızca yılı'], 1),
+    mc('<p>Oracle\'da <code>DATE</code> tipi neyi saklar?</p>', ['Tarih (saat olmadan)', 'Tarih ve saati (saniyeye kadar)', 'Tarih, saat ve saat dilimi', 'Tarih ve saat (milisaniyeye kadar)'], 1),
     mc('<p><code>ALTER TABLE t SET UNUSED (c);</code> ne yapar?</p>', ['Sütunu anında kalıcı siler ve alanı geri kazanır', 'Sütunu hemen erişilemez yapar; fiziksel silme DROP UNUSED COLUMNS ile sonra yapılır', 'Sütunu görünmez yapar ama adıyla seçilebilir', 'Sütuna NULL yazar'], 1)
   ]
 }, {

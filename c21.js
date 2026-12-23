@@ -61,7 +61,7 @@ const lessons = [
 <div class="note"><b>Bu modülün yapısı</b>Sonraki derslerin her biri bir soru kalıbını işler: soru, netleştirme soruları, yaklaşım, iki çözüm ve karşılaştırması, sınır durumları ve takip soruları. Alıştırmalar aynı kalıbı üç farklı veri setinde uygular. Kendini denemek için <b>SQL Arena</b>'ndaki süreli <b>Mülakat simülasyonu</b>'nu kullan.</div>
 `,
   ex: [
-    mc('<p>Görüşmeci “Geçen ay en çok harcama yapan 3 müşteriyi bul” diyor. İlk yapman gereken nedir?</p>', ['ORDER BY ... LIMIT 3 ile sorguyu yazıp sonra açıklamak', '“Geçen ay”, iptal ve eşitlik tanımlarını netleştirmek', 'Tablonun boyutunu ve indekslerini sorup performansı konuşmak', 'Hangi SQL türünün kullanılacağını sorup ezber kalıp seçmek'], 1,
+    mc('<p>Görüşmeci “Geçen ay en çok harcama yapan 3 müşteriyi bul” diyor. İlk yapman gereken nedir?</p>', ['“En çok”, sıralama ve LIMIT için sorguyu yazmak', '“Geçen ay”, iptal ve eşitlik tanımlarını netleştirmek', '“Geçen ay” için tablodaki indeksi ve boyutu sormak', '“Müşteri” için hangi SQL türünün kullanılacağını sormak'], 1,
       'Tanım belirsizlikleri çözülmeden yazılan sorgu doğru çalışsa bile yanlış soruyu cevaplar. Görüşmeciler netleştirme sorularını açıkça puanlar.'),
     mc('<p>Hangisi mülakatta <b>en az</b> önemlidir?</p>', ['Sınır durumlarını (NULL, eşitlik, boş grup) sesli kontrol etmek', 'Her yan cümleyi ayrı satıra yazıp anlamlı takma adlar kullanmak', 'Bir fonksiyonun SQL türüne özgü tam adını ezbere bilmek', 'Taneciği (bir satırın neyi temsil ettiğini) söylemek'], 2,
       'Görüşmeciler genellikle “bu fonksiyonun SQL Server karşılığı neydi” gibi ayrıntılarda esnektir; düşünme biçimi, doğruluk ve iletişim çok daha ağır basar.'),
@@ -219,7 +219,7 @@ GROUP BY device;`],
       { hint: 'Havayolunun iptal ettiği uçuşlardaki rezervasyonlar da cancelled görünür; onları uçuş durumuna bakarak WHERE ile ayır.' }),
     sq('A/B testi: B\'nin A\'ya göre dönüşüm oranındaki <b>mutlak farkı</b> (yüzde puan, 2 basamak) ve <b>göreli artışı</b> (yüzde, 1 basamak) tek satırda getir: <code>mutlak_fark</code>, <code>goreli_artis</code>.',
       "WITH g AS (SELECT variant, 100.0 * SUM(converted) / COUNT(*) AS oran FROM ab_test GROUP BY variant) SELECT ROUND(b.oran - a.oran, 2) AS mutlak_fark, ROUND(100.0 * (b.oran - a.oran) / a.oran, 1) AS goreli_artis FROM g a JOIN g b ON a.variant = 'A' AND b.variant = 'B';"),
-    mc('<p>Pazartesi 100 ziyaretçiden 10\'u, Salı 900 ziyaretçiden 18\'i satın aldı. Görüşmeci “iki günün dönüşüm oranı nedir?” diye soruyor. En iyi cevap hangisi?</p>', ['%6, günlük oranlar %10 ve %2, ortalamaları %6', '%2,8, toplam 28 satın alma / 1000 ziyaretçi', '%10, en yüksek günün oranı potansiyeli gösterir', '%2, son günün oranı en güncel bilgidir'], 1,
+    mc('<p>Pazartesi 100 ziyaretçiden 10\'u, Salı 900 ziyaretçiden 18\'i satın aldı. Görüşmeci “iki günün dönüşüm oranı nedir?” diye soruyor. En iyi cevap hangisi?</p>', ['%6, günlük oranların ortalaması / 2 gün', '%2,8, toplam 28 satın alma / 1000 ziyaretçi', '%2,0, Salı 18 satın alma / 900 ziyaretçi', '%3,1, toplam 28 satın alma / 900 ziyaretçi'], 1,
       'Toplam oran her ziyaretçiyi eşit sayar. Ortalama oran, 100 ziyaretçili günü 900 ziyaretçili günle eşit ağırlıklandırır ve yanıltır.')
   ]
 },
@@ -448,7 +448,7 @@ ORDER BY ay;</pre>
     sq('Adım 4: ölçüm hipotezi. Aynı rezervasyonları <b>rezervasyon ayına</b> göre sayarsan aylık tablo nasıl değişir? Rezervasyon ayına göre gerçekleşen rezervasyon sayısı: <code>ay</code>, <code>rezervasyon</code>. Aya göre sırala.',
       "SELECT strftime('%Y-%m', booked_at) AS ay, COUNT(*) AS rezervasyon FROM hv_bookings WHERE status = 'flown' GROUP BY strftime('%Y-%m', booked_at) ORDER BY ay;",
       { ord: true, why: 'Aynı olayı farklı bir tarihe yazmak eğilimi tamamen değiştirebilir. Mülakatta “bu metrik hangi tarihe göre?” sorusunu sormak, ölçüm hatasını erkenden yakalar.' }),
-    mc('<p>Vakada “uçuş sayısı = aktif üye × üye başına uçuş” ayrıştırmasının faydası nedir?</p>', ['Az tablo tarar, sorguyu hızlandırır', 'Düşüşün hangi bileşenden geldiğini ayırır', 'Aylar arasındaki mevsimsel etkiyi ortadan kaldırır', 'İptal edilen uçuşları dışarıda bırakır'], 1,
+    mc('<p>Vakada “uçuş sayısı = aktif üye × üye başına uçuş” ayrıştırmasının faydası nedir?</p>', ['Düşüşün hangi günlerden geldiğini gösterir', 'Düşüşün hangi bileşenden geldiğini ayırır', 'Düşüşün mevsimsel kısmını hesaptan çıkarır', 'Düşüşün ne kadar süreceğini tahmin eder'], 1,
       'Bir metriği çarpanlarına ayırmak, değişimin hangi bileşenden geldiğini gösterir. Daha az aktif üye kazanma/geri getirme sorununa, üye başına daha az uçuş ise sıklık ve fiyat sorununa işaret eder.')
   ]
 }
