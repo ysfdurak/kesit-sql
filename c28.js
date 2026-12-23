@@ -38,7 +38,7 @@ FROM bk_trips;</pre>
     sq('Örneklem ile tüm tablonun ortalama mesafesini yan yana getir (2 basamak): <code>orneklem</code>, <code>tum</code>.', 'SELECT ROUND((SELECT AVG(distance_km) FROM bk_trips WHERE trip_id % 100 = 0), 2) AS orneklem, ROUND(AVG(distance_km), 2) AS tum FROM bk_trips;'),
     sq('Kullanıcı türüne göre yolculuk sayısı ve payı (yüzde, 1 basamak): <code>user_type</code>, <code>yolculuk</code>, <code>pay</code>.', 'SELECT u.user_type, COUNT(*) AS yolculuk, ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 1) AS pay FROM bk_trips t JOIN bk_users u ON u.user_id = t.user_id GROUP BY u.user_type;'),
     sq('Aylık yolculuk sayısı: <code>ay</code>, <code>yolculuk</code>. Aya göre.', "SELECT strftime('%Y-%m', started_at) AS ay, COUNT(*) AS yolculuk FROM bk_trips GROUP BY strftime('%Y-%m', started_at) ORDER BY ay;", O),
-    mc('<p>116.000 satırlık bir tabloda sorgunu denerken hangisi en iyi alışkanlıktır?</p>', ['Önce bütün tabloda çalıştırıp süresine bakmak', 'Önce küçük ve sabit bir örneklemde denemek', '<code>ORDER BY RANDOM() LIMIT 100</code> ile her çalıştırmada başka rastgele satırlara bakarak ilerlemek', 'Önce sonucu rapora koyup farkı orada aramak'], 1, 'Küçük ve tekrarlanabilir bir alt kümede çalışmak hem hızlıdır hem de hata ayıklarken aynı satırları görmeni sağlar.')
+    mc('<p>116.000 satırlık bir tabloda sorgunu denerken hangisi en iyi alışkanlıktır?</p>', ['Önce bütün tabloda deneyip süresine bakmak', 'Önce küçük ve sabit bir örneklemde denemek', 'Önce her seferinde başka bir rastgele örneklemde denemek', 'Önce sorguya DISTINCT ekleyip satır sayısını düşürmek'], 1, 'Küçük ve tekrarlanabilir bir alt kümede çalışmak hem hızlıdır hem de hata ayıklarken aynı satırları görmeni sağlar.')
   ]
 },
 {

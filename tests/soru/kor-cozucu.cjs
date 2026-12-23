@@ -38,6 +38,22 @@ function coz(sorular, sozcuk = true, kat = 5) {
   return sonuc;
 }
 
+/** "Ortak parça" çözücüsü: öteki şıklarla en çok sayı ve sözcük paylaşan şıkkı seçer (eşitlikte pay bölünür).
+ *  48 16 / 49 16 / 48 17 / 50 16 gibi, doğrudan tek parça değiştirilerek üretilen yanlışlarda soru okunmadan doğru bulunur. */
+function ortakParca(sorular) {
+  const parca = s => s.toLocaleLowerCase('tr').match(/-?\d+(?:[.,]\d+)*|[\p{L}_]+|[^\s\p{L}\d]/gu) || [];
+  return sorular.map(x => {
+    const P = x.o.map(parca), puan = P.map((a, i) => P.reduce((t, b, j) => {
+      if (i === j) return t;
+      const m = new Map(); for (const p of b) m.set(p, (m.get(p) || 0) + 1);
+      let n = 0; for (const p of a) { const k = m.get(p) || 0; if (k) { n++; m.set(p, k - 1); } }
+      return t + 2 * n / Math.max(1, a.length + b.length);
+    }, 0));
+    const en = Math.max(...puan), sec = puan.map((p, i) => en - p < 1e-9 ? i : -1).filter(i => i >= 0);
+    return sec.includes(x.a) ? 1 / sec.length : 0;
+  });
+}
+
 /** Küçük bankada tek karışımın sonucu ±5 puan oynar (Aday, 174 soru: %45–56). Bu yüzden ölçüm birkaç karışımın ortalamasıdır. */
 function olc(liste, tekrar) {
   const gorulen = new Set(), s = [];
@@ -57,11 +73,12 @@ function olc(liste, tekrar) {
   const oran = f => s.filter(f).length / s.length, ort = k => toplam.reduce((t, x) => t + x[k], 0) / s.length;
   return {
     sayi: s.length, sans: s.reduce((t, x) => t + 1 / x.o.length, 0) / s.length,
-    bicim: ort('bicim'), kor: ort('bildi'),
+    bicim: ort('bicim'), kor: ort('bildi'), ortak: ortakParca(s).reduce((x, y) => x + y, 0) / s.length,
+    azSik: liste.filter(x => x.o.length < 4), // iki ve üç şıklı sorular; iki şıklılar ölçüme hiç girmez
     enUzun: oran(x => x.o.every((t, i) => i === x.a || t.length < x.o[x.a].length)),
     enKisa: oran(x => x.o.every((t, i) => i === x.a || t.length > x.o[x.a].length)),
     eleVerenler: s.map((x, i) => ({ ...x, guven: toplam[i].bildi + toplam[i].guven / 100, dogru: toplam[i].bildi > 0.5 })).filter(x => x.dogru).sort((p, r) => r.guven - p.guven),
   };
 }
-const yaz = (ad, r) => `${ad}: ${r.sayi} soru · şans %${Math.round(r.sans * 100)} · biçimden %${Math.round(r.bicim * 100)} · kör çözücü %${Math.round(r.kor * 100)} · doğru en uzun %${Math.round(r.enUzun * 100)}, en kısa %${Math.round(r.enKisa * 100)}`;
+const yaz = (ad, r) => `${ad}: ${r.sayi} soru · şans %${Math.round(r.sans * 100)} · biçimden %${Math.round(r.bicim * 100)} · kör çözücü %${Math.round(r.kor * 100)} · ortak parçadan %${Math.round(r.ortak * 100)} · doğru en uzun %${Math.round(r.enUzun * 100)}, en kısa %${Math.round(r.enKisa * 100)}`;
 module.exports = { olc, yaz };

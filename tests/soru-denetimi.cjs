@@ -9,5 +9,7 @@ const sorular = topla(dosyalar.map(f => path.join(kok, f)));
 assert(sorular.length >= 800, 'yalnız ' + sorular.length + ' soru bulundu: toplayıcı içeriği okuyamıyor, denetim geçersiz');
 const r = olc(sorular);
 console.log(yaz('Kesit SQL', r));
-assert(r.kor <= 0.37, 'şıklar cevabı ele veriyor; en kolaylar:\n' + r.eleVerenler.slice(0, 15).map(x => x.id + ' ' + x.q.slice(0, 80)).join('\n'));
+assert(r.kor <= 0.36, 'şıklar cevabı ele veriyor; en kolaylar:\n' + r.eleVerenler.slice(0, 15).map(x => x.id + ' ' + x.q.slice(0, 80)).join('\n'));
 assert(r.enUzun <= 0.40 && r.enKisa <= 0.40, 'doğru şık boyundan anlaşılıyor');
+assert(r.ortak <= 0.33, 'öteki şıklarla en çok parça paylaşan şık doğru çıkıyor: yanlışlar ikişerli karşıt düzende yazılmalı');
+assert.deepEqual(r.azSik.map(x => x.id + ' ' + x.q.slice(0, 60)), [], 'dört şıkkı olmayan soru var');
