@@ -626,7 +626,7 @@ LIMIT 3;                   -- 8. adım</pre>
 `,
   ex: [
     { t: 'mc', q: '<p>Aşağıdakilerden hangisi mantıksal çalışma sırasına göre <b>en önce</b> işlenir?</p>', o: ['SELECT', 'WHERE', 'HAVING', 'ORDER BY'], a: 1 },
-    { t: 'mc', q: '<p><code>WHERE COUNT(*) > 5</code> neden hata verir?</p>', o: ['COUNT büyük harfle yazılmalı', 'WHERE, gruplamadan önce çalıştığı için toplama sonucu henüz yoktur', 'WHERE sadece metinlerle çalışır', 'COUNT(*) yerine COUNT(1) yazılmalı'], a: 1, why: 'Toplama sonuçlarına göre filtrelemek için HAVING kullanılır.' },
+    { t: 'mc', q: '<p><code>WHERE COUNT(*) > 5</code> neden hata verir?</p>', o: ['COUNT büyük harfle yazılmalı', 'Toplama sonucu WHERE çalışırken henüz yoktur', 'WHERE sadece metinlerle çalışır', 'COUNT(*) yerine COUNT(1) yazılmalı'], a: 1, why: 'Toplama sonuçlarına göre filtrelemek için HAVING kullanılır.' },
     { t: 'mc', q: '<p>Standart SQL\'de SELECT\'te tanımlanan takma ad hangi kısımda <b>güvenle</b> kullanılabilir?</p>', o: ['WHERE', 'GROUP BY', 'ORDER BY', 'FROM'], a: 2, why: 'ORDER BY, SELECT\'ten sonra işlenir. (Bazı veritabanları GROUP BY\'da da kabul eder ama bu standart değildir.)' }
   ]
 }

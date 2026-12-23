@@ -72,14 +72,14 @@ E.push({ id: 'genel-orta', name: 'SQL Orta Seviye', short: 'Orta', lv: 'orta', n
   q('Pivot', 'GROUP BY ROLLUP(a, b) hangi gruplamaları üretir?', ['(a,b)', '(a,b), (a), ()', '(a,b), (b), (a), ()', '(a), (b)'], 1),
   q('Alt sorgu', 'FROM içinde kullanılan alt sorguya ne denir?', ['Skaler alt sorgu', 'Türetilmiş tablo (derived table / inline view)', 'İlişkili alt sorgu', 'Görünüm'], 1),
   q('JOIN', '<code>JOIN ... USING (customer_id)</code> ne yapar?', ['customer_id üzerinden eşit birleştirme yapar ve sütunu tek kez gösterir', 'Tüm ortak sütunlarla birleştirir', 'Kartezyen çarpım yapar', 'Yalnızca SQL Server\'da çalışır'], 0),
-  q('Pencere', 'NTILE(4) ne yapar?', ['İlk 4 satırı alır', 'Satırları olabildiğince eşit 4 gruba ayırır', '4\'e böler', '4. satırı döndürür'], 1)
+  q('Pencere', 'NTILE(4) ne yapar?', ['İlk 4 satırı alır', 'Satırları dört grup için eşit bölmeye çalışır', '4\'e böler', '4. satırı döndürür'], 1)
 ] });
 
 /* ---------------- Genel SQL: İleri ---------------- */
 E.push({ id: 'genel-ileri', name: 'SQL İleri Seviye', short: 'İleri', lv: 'ileri', n: 20, min: 30, pass: 70,
   desc: 'Tasarım ve kısıtlar, işlemler ve izolasyon, indeks ve performans, saklı yordamlar, veri ambarı.',
   qs: [
-  q('Tasarım', 'Bir tablonun 3. normal formda (3NF) olması için hangisi gerekir?', ['Tüm sütunlar metin olmalı', 'Anahtar olmayan sütunlar yalnızca anahtara bağlı olmalı, birbirine geçişli bağımlılık olmamalı', 'Tablo tek sütunlu olmalı', 'Yabancı anahtar olmamalı'], 1),
+  q('Tasarım', 'Bir tablonun 3. normal formda (3NF) olması için hangisi gerekir?', ['Tüm sütunlar metin olmalı', 'Her sütun için bağımlılık yalnızca anahtara olmalı', 'Tablo tek sütunlu olmalı', 'Yabancı anahtar olmamalı'], 1),
   q('Tasarım', 'Çoka-çok ilişki nasıl modellenir?', ['Bir tabloya virgülle yazarak', 'Ara (köprü) tabloyla', 'İki tabloya karşılıklı yabancı anahtar ekleyerek', 'Tek tabloda birleştirerek'], 1),
   q('Tasarım', 'Yıldız şemasında ölçümlerin (tutar, adet) bulunduğu tablo?', ['Boyut tablosu', 'Olgu (fact) tablosu', 'Köprü tablosu', 'Arama tablosu'], 1),
   q('Tasarım', 'SCD Tip 2 ne yapar?', ['Eski değerin üzerine yazar', 'Her değişiklikte geçerlilik tarihli yeni satır ekler', 'Değişikliği reddeder', 'Ayrı bir sütunda yalnızca önceki değeri tutar'], 1),
@@ -104,7 +104,7 @@ E.push({ id: 'genel-ileri', name: 'SQL İleri Seviye', short: 'İleri', lv: 'ile
   q('Ambar', 'Artımlı (incremental) yüklemenin amacı?', ['Tüm tabloyu her seferinde silip yüklemek', 'Yalnızca değişen satırları aktarmak', 'Yedek almak', 'Kaynak tablonun şemasını taşımak'], 1),
   q('İleri', 'MERGE ifadesi ne işe yarar?', ['Tabloları birleştirip yeni tablo oluşturur', 'Kaynak ile hedefi eşleştirip tek ifadede INSERT/UPDATE/DELETE yapar', 'İki veritabanını birleştirir', 'İndeksleri birleştirir'], 1),
   q('İleri', 'JSON verisinden alan okumak için PostgreSQL\'de hangi operatör metin döndürür?', ['->', '->>', '#>', '@>'], 1),
-  q('İleri', 'Materialized view için doğru olan?', ['Her sorguda yeniden hesaplanır', 'Sonucu saklar, yenilenmesi gerekir', 'Kaynak tablo değişince anında güncellenir', 'Yalnızca tek tablodan oluşur'], 1),
+  q('İleri', 'Materialized view için doğru olan?', ['Her sorguda yeniden hesaplanır', 'Sonucu saklar, güncel kalması için yenilenir', 'Kaynak tablo değişince anında güncellenir', 'Yalnızca tek tablodan oluşur'], 1),
   q('İleri', 'Bölümlemenin (partitioning) en önemli faydası?', ['Daha az disk', 'Sorguların yalnızca ilgili bölümleri okuması ve eski verinin kolay yönetimi', 'Daha az indeks', 'Otomatik yedek'], 1),
   q('İleri', 'Veritabanında satır düzeyinde güvenlik (RLS) neyi sağlar?', ['Sütun şifreleme', 'Kullanıcının yalnızca yetkili olduğu satırları görmesi', 'Yedek şifreleme', 'Sorgu hızlandırma'], 1)
 ] });
@@ -160,7 +160,7 @@ E.push({ id: 'z071', name: 'Oracle 1Z0-071 Deneme', short: '1Z0-071', lv: 'serti
   q('Nesne', 'Hangisi otomatik indeks oluşturur?', ['PRIMARY KEY ve UNIQUE', 'FOREIGN KEY', 'CHECK', 'NOT NULL'], 0),
   q('Nesne', 'Fonksiyon tabanlı indeks hangi sorguyu hızlandırır?', ["WHERE last_name = 'Yılmaz'", "WHERE UPPER(last_name) = 'YILMAZ' (indeks UPPER(last_name) üzerindeyse)", 'WHERE salary > 5000', 'ORDER BY emp_id'], 1),
   q('Sözlük', 'Kullanıcının kendi tablolarındaki kısıtları görmek için?', ['DBA_TABLES', 'USER_CONSTRAINTS', 'ALL_USERS', 'V$INSTANCE'], 1),
-  q('Sözlük', 'Veri sözlüğü görünümleri hakkında doğru olan?', ['Kullanıcı tarafından güncellenebilir', 'Salt okunurdur ve Oracle tarafından güncellenir', 'Yalnızca DBA görebilir', 'Tablo verisini içerir'], 1),
+  q('Sözlük', 'Veri sözlüğü görünümleri hakkında doğru olan?', ['Kullanıcı tarafından güncellenebilir', 'Yalnızca okunur, Oracle kendisi günceller', 'Yalnızca DBA görebilir', 'Tablo verisini içerir'], 1),
   q('Yetki', 'Hangisi sistem ayrıcalığıdır?', ['SELECT ON employees', 'CREATE TABLE', 'UPDATE ON orders', 'EXECUTE ON pkg'], 1),
   q('Yetki', 'Nesne ayrıcalığını alan kişinin de başkasına verebilmesi için?', ['WITH ADMIN OPTION', 'WITH GRANT OPTION', 'CASCADE', 'PUBLIC'], 1),
   q('Yetki', 'WITH GRANT OPTION ile verilen nesne yetkisi geri alınırsa?', ['Yalnızca doğrudan kullanıcıdan alınır', 'Onun başkalarına verdiği yetkiler de zincirleme geri alınır', 'Hiçbir şey olmaz', 'Hata verir'], 1),
@@ -282,7 +282,7 @@ E.push({ id: 'snow', name: 'SnowPro Core Deneme', short: 'SnowPro', lv: 'sertifi
   q('Yükleme', 'Kullanıcıya özel, oluşturulmasına gerek olmayan stage nasıl gösterilir?', ['@%tablo', '@~', '@stage_adi', 's3://'], 1),
   q('Yükleme', 'Dosyaları stage\'e yükleyen komut (SnowSQL)?', ['COPY INTO', 'PUT', 'GET', 'LOAD'], 1),
   q('Yükleme', 'Dosya geldikçe otomatik ve sürekli yükleme yapan servis?', ['Snowpipe', 'Streams', 'Tasks', 'Stages'], 0),
-  q('Yükleme', 'COPY INTO aynı dosyayı varsayılan olarak tekrar yükler mi?', ['Evet, her seferinde', 'Hayır; yükleme meta verisi sayesinde 64 gün içinde yüklenmiş dosyaları atlar (FORCE ile zorlanabilir)', 'Yalnızca CSV ise', 'Yalnızca hata varsa'], 1),
+  q('Yükleme', 'COPY INTO aynı dosyayı varsayılan olarak tekrar yükler mi?', ['Evet, her seferinde', 'Hayır; 64 gün için tuttuğu kayda bakıp yüklü dosyayı atlar', 'Yalnızca CSV ise', 'Yalnızca hata varsa'], 1),
   q('Yarı yapısal', 'JSON verisinin saklandığı Snowflake tipi?', ['JSON', 'VARIANT', 'STRUCT', 'BLOB'], 1),
   q('Yarı yapısal', 'JSON dizisini satırlara açmak için?', ['UNNEST', 'LATERAL FLATTEN', 'EXPLODE', 'PARSE_JSON'], 1),
   q('Yarı yapısal', "<code>v:musteri.ad::string</code> ifadesindeki <code>::</code> ne yapar?", ['Yorum', 'Tip dönüşümü', 'Birleştirme', 'Yol ayırıcı'], 1),
@@ -316,7 +316,7 @@ E.push({ id: 'tsql', name: 'T-SQL Sorgulama Deneme', short: 'T-SQL', lv: 'sertif
   q('Pencere', '<code>LAG(x, 1, 0) OVER (ORDER BY d)</code> ilk satırda ne döner?', ['NULL', '0', 'x', 'Hata'], 1),
   q('Gruplama', '<code>GROUPING SETS ((a), (b), ())</code> neyi üretir?', ['a ve b birlikte', 'a\'ya göre, b\'ye göre ve genel toplam', 'Yalnızca genel toplam', 'a×b'], 1),
   q('Gruplama', 'ROLLUP sonucunda bir satırın ara toplam satırı olduğunu anlamak için?', ['ISNULL', 'GROUPING(sütun) = 1', 'ROW_NUMBER', 'COUNT'], 1),
-  q('Pivot', 'PIVOT için doğru olan?', ['Toplama fonksiyonu zorunludur ve sütun değerleri sabit listede yazılır', 'Dinamik sütun listesini otomatik bulur', 'Yalnızca sayılarla çalışır', 'GROUP BY gerektirir'], 0),
+  q('Pivot', 'PIVOT için doğru olan?', ['Her değer için sabit liste ve bir toplama fonksiyonu ister', 'Dinamik sütun listesini otomatik bulur', 'Yalnızca sayılarla çalışır', 'GROUP BY gerektirir'], 0),
   q('DML', 'Silinen satırları aynı ifadede döndürmek için?', ['RETURNING', 'OUTPUT deleted.*', 'SELECT @@ROWCOUNT', 'INSERTED'], 1),
   q('DML', 'MERGE ifadesi nasıl bitmelidir?', ['GO ile', 'Noktalı virgülle', 'END ile', 'COMMIT ile'], 1),
   q('DML', 'Son eklenen IDENTITY değerini aynı kapsamda güvenle almak için?', ['@@IDENTITY', 'SCOPE_IDENTITY()', 'IDENT_CURRENT', 'MAX(id)'], 1, '@@IDENTITY trigger\'ların eklediği değeri de döndürebilir.'),

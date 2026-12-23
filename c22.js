@@ -369,11 +369,11 @@ const FIX = {
   'z071#69': ['Ortalaması 5000\'i aşan departmanları getirir', 'Hata verir, grup fonksiyonu WHERE\'de olamaz', 'Tüm departmanları ortalamalarıyla getirir', 'Tek satır döndürür: genel ortalama'],
   'z071#73': ['İki satır döner: 1 ve A', 'Hata verir, sütun tipleri uyuşmalı', "Tek satır döner, çünkü '1' metne çevrilir", "A sayıya çevrilmeye çalışılır ve NULL olur"],
   'z071#74': ['Çalışır, ikinci sorgunun sütun adı da geçerlidir', 'Hata verir, ilk sorgunun sütun adı gerekir', 'Çalışır ama ORDER BY yok sayılır', 'Her sorgu kendi içinde ayrı ayrı sıralanır'],
-  'z071#75': ['İkisi de ROLLBACK ile geri alınabilir', 'TRUNCATE DDL\'dir, geri alınamaz, DELETE alınabilir', 'DELETE tabloyu yapısıyla birlikte kalıcı siler', 'TRUNCATE yalnızca WHERE koşuluyla kullanılabilir'],
+  'z071#75': ['İkisi de ROLLBACK ile geri alınabilir', 'TRUNCATE DDL\'dir, geri alınamaz, DELETE alınabilir', 'DELETE tabloyu yapısıyla birlikte siler', 'TRUNCATE WHERE koşuluyla kullanılabilir'],
   'z071#76': ['FIRST yalnızca alt sorgunun ilk satırını ekler', 'FIRST ilk eşleşen WHEN dalını, ALL tüm dalları uygular', 'ALL yalnızca koşulsuz (WHEN içermeyen) eklemede çalışır', 'Aralarında fark yoktur, FIRST eski yazımdır'],
   'z071#78': ['Sütun gizlenir, geri alınamaz, sonra silinebilir', 'Sütun yalnızca bu oturum boyunca gizlenir', 'Sütun verisi korunur ve SET USED ile geri açılır', 'Sütunun tüm değerleri NULL ile doldurulur'],
   'z071#79': ['Öbür oturumların ürettiği son değer döner', 'Hata verir, önce NEXTVAL gerekir', 'Hiç değer üretilmediği için 0 döner', 'Sequence\'in START WITH değeri döner'],
-  'dp300#32': ['İşlem ve depolamayı ayrı seçip lisans indirimi almak', 'Her iş yükünde DTU modelinden ucuz olması', 'Otomatik yedeklemenin kapatılabilmesi', 'Yalnızca Managed Instance için geçerli olması'],
+  'dp300#32': ['İşlem ve depolamayı ayrı ayrı seçebilmek', 'Her iş yükünde DTU modelinden ucuz olması', 'Otomatik yedeklemenin kapatılabilmesi', 'Yalnızca Managed Instance için geçerli olması'],
   'dp300#33': ['Mevcut SQL Server lisanslarıyla indirim', 'İki bölgede ücretsiz coğrafi çoğaltma', 'Uzun süreli yedeklerin ücretsiz saklanması', 'Sorgular için otomatik performans ayarı'],
   'dp300#34': ['Depolamadaki dosya anlık görüntüleri', 'Verinin sütun bazında sıkıştırılarak saklanması', 'Yedeklerin yalnızca işlem günlüğünden oluşması', 'İkincil bölgeye her yazmanın eşzamanlı kopyalanması'],
   'dp300#35': ['Veri, sunucuya gelmeden istemcide şifrelenir', 'Yedek dosyaları ve günlükler de şifrelenir', 'İstemciyle sunucu arasındaki ağ trafiği şifrelenir', 'Yeni açılan veritabanlarında hazır gelir'],
@@ -382,7 +382,7 @@ const FIX = {
   'dp300#38': ['Bir depolama hesabına', 'Aynı veritabanındaki denetim tablosuna', 'SQL Server hata günlüğüne (ERRORLOG)', 'Sunucunun yerel geçici diskine'],
   'dp300#41': ['İndeks ekleme, indeks silme ve son iyi planı zorlama', 'Yalnızca istatistiklerin otomatik güncellenmesi', 'Yük arttığında bellek ve CPU\'nun ölçeklenmesi', 'Yedekleme sıklığının iş yüküne göre ayarlanması'],
   'dp300#42': ['sys.dm_db_missing_index_details', 'sys.dm_os_performance_counters', 'sys.dm_exec_requests ve sys.dm_exec_sessions', 'sys.dm_tran_locks ve sys.dm_os_waiting_tasks'],
-  'dp300#43': ['Önce Query Store ile eski düzeyde temel toplamak', 'Önce otomatik istatistik güncellemeyi kapatmak', 'Önce tüm indeksleri silip yeniden oluşturmak', 'Önce veritabanını küçültmek (shrink)'],
+  'dp300#43': ['Önce Query Store ile eski düzeyde temel toplamak', 'Önce otomatik istatistik güncellemeyi kapatmak', 'Önce indeksleri silip oluşturmak', 'Önce veritabanını küçültmek (shrink)'],
   'dp300#46': ['Grup, veritabanlarını sabit dinleyiciyle birlikte devreder', 'Coğrafi çoğaltma yalnızca aynı bölge içinde çalışır', 'Yük devretme grubunda ikincil kopya okunamaz', 'İkisi de yalnızca Managed Instance için kullanılabilir'],
   'dp300#47': ['Saklama süresi içinde geri yükleyerek', 'Geri getirilemez, silme işlemi kalıcıdır', 'Yalnızca Microsoft desteğine talep açarak', 'Coğrafi çoğaltmayı tersine çevirip ikinciden alarak'],
   'dp300#48': ['Bölgedeki tek bir veri merkezi arızasına', 'Tüm Azure bölgesinin kapanmasına', 'Kullanıcının yanlışlıkla sildiği satırlara', 'Uygulama kodundaki mantık hatalarına'],
@@ -393,12 +393,12 @@ const FIX = {
   'gda#30': ['email dışındaki tüm sütunları getirir', 'email sütunu boş olan satırları hariç tutar', 'Hata verir, EXCEPT yalnızca küme işlemidir', 'Yalnızca email sütununu tekrarsız getirir'],
   'gda#31': ['SUM(CASE WHEN x > 0 THEN 1 ELSE 0 END)', 'COUNT(x), çünkü NULL olmayanları sayar', 'COUNT(DISTINCT x) WHERE x > 0', 'MAX(CASE WHEN x > 0 THEN x END)'],
   'gda#34': ['Bölüm sütununa doğrudan filtre koymak', 'Sorgunun sonuna LIMIT 100 eklemek', 'Sonucu bölüm sütununa göre ORDER BY ile sıralamak', 'Sütun seçmek yerine SELECT * kullanmak'],
-  'gda#35': ['Filtrede okunan blokları azaltır', 'Tabloyu birden çok bölgeye otomatik kopyalar', 'Sorgu sonuçlarını 24 saat önbelleğe alır', 'Satırları müşteri anahtarlarıyla şifreler'],
+  'gda#35': ['Filtrede okunan blokları azaltır', 'Tabloyu birden çok bölgeye kopyalar', 'Sorgu sonuçlarını 24 saat önbelleğe alır', 'Satırları müşteri anahtarlarıyla şifreler'],
   'gda#36': ['Sorgu çalıştırmadığı için ücret doğurmaz', 'Tüm tabloyu tarar ve taranan bayt kadar ücretlenir', 'Yalnızca kümelenmiş tablolarda kullanılabilir', 'Önizlenen satırları geçici bir tabloya yazar'],
   'gda#38': ['JOIN ile eşleşen değeri getirmek', 'GROUP BY ile anahtara göre değerleri toplamak', 'ORDER BY ile anahtar sütununa göre sıralamak', 'UNION ALL ile iki tabloyu alt alta eklemek'],
-  'gda#39': ['Renge ek olarak etiket veya şekil kullanmak', 'Kırmızı ve yeşili zıt anlamlar için kullanmak', 'Karışıklığı önlemek için tüm serileri aynı renkte göstermek', 'Kalabalığı azaltmak için açıklamayı (legend) kaldırmak'],
+  'gda#39': ['Her renk için ayrıca etiket veya şekil kullanmak', 'Kırmızı ve yeşili zıt anlamlar için kullanmak', 'Karışıklığı önlemek için tüm serileri aynı renkte göstermek', 'Kalabalığı azaltmak için açıklamayı (legend) kaldırmak'],
   'dbx#19': ['Yalnızca meta veri silinir', 'Meta veriyle birlikte veri dosyaları da silinir', 'Tablo 30 gün boyunca arşive taşınır', 'Hata verir, harici tablolar silinemez'],
-  'dbx#20': ['USE CATALOG, USE SCHEMA ve SELECT', 'Yalnızca tablo üzerinde SELECT yetkisi', 'Şema üzerinde ALL PRIVILEGES yetkisi', 'Katalogda OWNER ve tabloda MODIFY yetkisi'],
+  'dbx#20': ['USE CATALOG, USE SCHEMA ve SELECT', 'Tablo üzerinde SELECT yetkisi', 'Şema üzerinde ALL PRIVILEGES yetkisi', 'Katalogda OWNER ve tabloda MODIFY yetkisi'],
   'dbx#21': ['Unity Catalog lineage', 'DESCRIBE HISTORY komutu', 'Query Profile ekranı', 'OPTIMIZE ve VACUUM çıktısı'],
   'dbx#22': ['İşlem günlüğüne (_delta_log) yazarak', 'Her yazmada tabloyu kilitleyip kopyalayarak', 'Verilerin tamamını küme belleğinde tutarak', 'Her satıra değişiklik zaman damgası ekleyerek'],
   'dbx#23': ['Tabloyu 5. sürüme geri döndürür', '5. sürümü yeni bir tabloya kopyalar', 'Son 5 sürümü geçmişten kalıcı olarak siler', 'Yalnızca 5. sürümü okur, tabloyu değiştirmez'],
@@ -428,7 +428,7 @@ const FIX = {
   'tsql#36': ['Çoğu zaman geçerli satırın değerini', 'Bölümün son satırının değerini', 'Bölümün ilk satırının değerini', 'Çerçeve eksik olduğu için NULL'],
   'tsql#39': ['UPDATE t SET x = s.x FROM t JOIN s ON s.id = t.id', 'UPDATE t JOIN s ON s.id = t.id SET t.x = s.x', 'UPDATE t SET x = s.x USING s WHERE s.id = t.id', 'MERGE t SET x = s.x FROM s WHERE s.id = t.id'],
   'tsql#43': ['Son ifadenin etkilediği satır sayısını', 'Tablonun toplam satır sayısını', 'Oturumdaki açık işlem sayısını', 'Son eklenen IDENTITY değerini'],
-  'tsql#44': ['Tüm işlemi geri alır, @@TRANCOUNT 0 olur', 'Yalnızca içteki işlemi geri alır', '@@TRANCOUNT\'ı yalnızca 1 azaltır', 'Hata verir, önce iç işlem kapanmalı']
+  'tsql#44': ['Tüm işlemi geri alır, @@TRANCOUNT 0 olur', 'İçteki işlemi geri alır', '@@TRANCOUNT\'ı 1 azaltır', 'Hata verir, önce iç işlem kapanmalı']
 };
 Object.keys(FIX).forEach(k => { const [id, i] = k.split('#'); const x = EM[id] && EM[id].qs[+i]; if (x && FIX[k].length === x.o.length) x.o = FIX[k]; });
 

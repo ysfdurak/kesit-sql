@@ -448,7 +448,7 @@ ORDER BY ay;</pre>
     sq('Adım 4: ölçüm hipotezi. Aynı rezervasyonları <b>rezervasyon ayına</b> göre sayarsan aylık tablo nasıl değişir? Rezervasyon ayına göre gerçekleşen rezervasyon sayısı: <code>ay</code>, <code>rezervasyon</code>. Aya göre sırala.',
       "SELECT strftime('%Y-%m', booked_at) AS ay, COUNT(*) AS rezervasyon FROM hv_bookings WHERE status = 'flown' GROUP BY strftime('%Y-%m', booked_at) ORDER BY ay;",
       { ord: true, why: 'Aynı olayı farklı bir tarihe yazmak eğilimi tamamen değiştirebilir. Mülakatta “bu metrik hangi tarihe göre?” sorusunu sormak, ölçüm hatasını erkenden yakalar.' }),
-    mc('<p>Vakada “uçuş sayısı = aktif üye × üye başına uçuş” ayrıştırmasının faydası nedir?</p>', ['Sorguyu daha az tablo taradığı için hızlandırır', 'Düşüşün hangi bileşenden geldiğini ayırır', 'Aylar arasındaki mevsimsel etkiyi ortadan kaldırır', 'İptal edilen uçuşları dışarıda bırakır'], 1,
+    mc('<p>Vakada “uçuş sayısı = aktif üye × üye başına uçuş” ayrıştırmasının faydası nedir?</p>', ['Az tablo tarar, sorguyu hızlandırır', 'Düşüşün hangi bileşenden geldiğini ayırır', 'Aylar arasındaki mevsimsel etkiyi ortadan kaldırır', 'İptal edilen uçuşları dışarıda bırakır'], 1,
       'Bir metriği çarpanlarına ayırmak, değişimin hangi bileşenden geldiğini gösterir. Daha az aktif üye kazanma/geri getirme sorununa, üye başına daha az uçuş ise sıklık ve fiyat sorununa işaret eder.')
   ]
 }

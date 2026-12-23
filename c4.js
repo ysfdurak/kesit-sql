@@ -802,7 +802,7 @@ window.SQLP_PLACEMENT = [
   { lv: 'C1', q: '<p><code>orders(order_id, customer_id, customer_city)</code> tasarımı hangi normal formu ihlal eder?</p>', o: ['1NF', '2NF', '3NF', 'Hiçbirini'], a: 2 },
   { lv: 'C1', q: '<p><code>(a, b)</code> bileşik indeksi hangi koşulda en az işe yarar?</p>', o: ['<code>WHERE a = 1</code>', '<code>WHERE a = 1 AND b = 2</code>', '<code>WHERE b = 2</code>', '<code>ORDER BY a, b</code>'], a: 2 },
   { lv: 'C2', q: '<p>MVCC kullanan bir veritabanında okuyucular ve yazarlar için hangisi doğrudur?</p>', o: ['Okuyucular her zaman yazarları bekler', 'Okuyucular yazarları engellemez', 'Aynı anda sadece bir işlem çalışır', 'Transaction kullanılamaz'], a: 1 },
-  { lv: 'C2', q: '<p>Ardışık tarih serilerini (adaları) bulmanın klasik yöntemi nedir?</p>', o: ['Değerden ROW_NUMBER çıkarıp farka göre gruplamak', 'CROSS JOIN', 'DISTINCT', 'Tüm tarihleri UNION ile birleştirmek'], a: 0 }
+  { lv: 'C2', q: '<p>Ardışık tarih serilerini (adaları) bulmanın klasik yöntemi nedir?</p>', o: ['Her tarihten ROW_NUMBER çıkarıp farka göre gruplamak', 'CROSS JOIN', 'DISTINCT', 'Tüm tarihleri UNION ile birleştirmek'], a: 0 }
 ];
 
 /* ======================= SÖZLÜK ======================= */

@@ -195,7 +195,7 @@ ${NR("GRANT EXECUTE ON dbo.usp_SiparisOzet TO raporcular;  -- tabloya değil, pr
 </ul>
 `,
   ex: [
-    mc('<p>Login ile user arasındaki fark nedir?</p>', ['Aynı şeydir', 'Login sunucuya bağlanma kimliğidir; user, login\'in belirli bir veritabanındaki karşılığıdır', 'User sunucu düzeyinde, login veritabanı düzeyindedir', 'Login sadece Windows içindir'], 1),
+    mc('<p>Login ile user arasındaki fark nedir?</p>', ['Aynı şeydir', 'Login sunucu için, user tek bir veritabanı içindir', 'User sunucu düzeyinde, login veritabanı düzeyindedir', 'Login sadece Windows içindir'], 1),
     mc('<p>Bir kullanıcı <code>analist</code> rolünden <code>GRANT SELECT</code>, <code>stajyer</code> rolünden aynı tablo için <code>DENY SELECT</code> almış. Sonuç?</p>', ['Okuyabilir', 'Okuyamaz', 'Yalnızca ilk 100 satırı okur', 'Hata verir'], 1, 'DENY her zaman GRANT\'tan önce gelir.'),
     mc('<p>Uygulamanın yalnızca belirli işlemleri yapabilmesi için en güvenli yaklaşım hangisidir?</p>', ['Uygulamaya db_owner vermek', 'Uygulamaya sysadmin vermek', 'Uygulama kullanıcısına yalnızca gerekli saklı yordamlar için EXECUTE izni vermek', 'Tüm tablolara db_datawriter vermek'], 2),
     mc('<p>Çağrı merkezi çalışanlarının müşteri telefonunu yalnızca son 4 hanesiyle görmesi için hangi özellik kullanılır?</p>', ['TDE', 'Dynamic Data Masking', 'Row-Level Security', 'Always On'], 1)
@@ -445,7 +445,7 @@ ${NR("SELECT TOP 10\n       qs.total_worker_time / qs.execution_count AS ort_cpu
   ex: [
     mc('<p>Birincil sunucu çöktüğünde <b>hiç veri kaybetmeden</b> devralma için Always On\'da hangi mod gerekir?</p>', ['Eşzamansız (asynchronous) commit', 'Eşzamanlı (synchronous) commit', 'Log shipping', 'Replikasyon'], 1),
     mc('<p>Rapor sorguları canlı sistemi yavaşlatıyor. Hangisi en uygun çözümdür?</p>', ['Raporları okunabilir ikincil kopyaya yönlendirmek', 'Tüm indeksleri silmek', 'Recovery model\'i SIMPLE yapmak', 'Raporları gece yarısı iptal etmek'], 0),
-    mc('<p>Sharding\'in temel zorluğu nedir?</p>', ['Okumaların yavaşlaması', 'Birden çok parçaya yayılan sorgular ve işlemlerin karmaşıklaşması', 'Yedek alınamaması', 'İndeks oluşturulamaması'], 1)
+    mc('<p>Sharding\'in temel zorluğu nedir?</p>', ['Okumaların yavaşlaması', 'Birden çok parça için çalışan sorguların karmaşıklaşması', 'Yedek alınamaması', 'İndeks oluşturulamaması'], 1)
   ]
 }]);
 
@@ -616,7 +616,7 @@ SELECT customer_id, first_name, last_name, full_name FROM customers LIMIT 3;</pr
 `,
   ex: [
     { t: 'sql', q: '<p><b>Genişlet ve doldur</b> adımlarını uygula: <code>customers</code> tablosuna <code>full_name</code> (metin) sütununu ekle ve mevcut satırlarda “ad soyad” biçiminde doldur.</p>', sol: "ALTER TABLE customers ADD COLUMN full_name TEXT;\nUPDATE customers SET full_name = first_name || ' ' || last_name;", check: "SELECT COUNT(*) AS dolu, SUM(CASE WHEN full_name = first_name || ' ' || last_name THEN 1 ELSE 0 END) AS dogru FROM customers WHERE full_name IS NOT NULL;" },
-    mc('<p>Canlı uygulama <code>phone</code> sütununu okurken sütun adını <code>telefon</code> yapmak istiyorsun. Kesintisiz yol hangisidir?</p>', ['Doğrudan RENAME COLUMN çalıştırmak', 'Yeni sütunu ekle, veriyi kopyala, uygulamayı yeni sütuna geçir, sonra eskiyi kaldır', 'Tabloyu silip yeniden oluşturmak', 'Uygulamayı kapatıp hiç açmamak'], 1),
+    mc('<p>Canlı uygulama <code>phone</code> sütununu okurken sütun adını <code>telefon</code> yapmak istiyorsun. Kesintisiz yol hangisidir?</p>', ['Doğrudan RENAME COLUMN çalıştırmak', 'Yeni sütunu ekle, kopyala, uygulamayı geçir, daha sonra eskiyi kaldır', 'Tabloyu silip yeniden oluşturmak', 'Uygulamayı kapatıp hiç açmamak'], 1),
     mc('<p>Migration araçları hangi betiklerin uygulandığını nasıl bilir?</p>', ['Dosya tarihlerinden', 'Veritabanında tuttukları bir sürüm geçmişi tablosundan', 'Rastgele', 'Git geçmişinden'], 1)
   ]
 }]);
