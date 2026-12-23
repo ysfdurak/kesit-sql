@@ -45,7 +45,7 @@ TO STDOUT (FORMAT json);   -- her satır bir JSON nesnesi</pre>
 
 exEkle('pg-ozel', [
   mc('PostgreSQL 19\'da <code>INSERT ... ON CONFLICT (email) DO SELECT RETURNING customer_id</code> ne döndürür?',
-    ['Yalnız yeni eklenen satırın kimliğini', 'Çakışan satırı yeni değerlerle günceller ve güncellenmiş kimliği döndürür', 'Satır yeni de olsa eski de olsa kimliğini', 'Çakışmada hata verir; DO SELECT ile RETURNING birlikte kullanılamaz'],
+    ['Satır yeniyse kimliğini, eskiyse boş sonuç', 'Satır eskiyse güncellenmiş kimliğini, yeniyse boş sonuç', 'Satır yeni de olsa eski de olsa kimliğini', 'Satır eskiyse çakışma hatasını'],
     2, 'DO SELECT, "bul ya da oluştur" kalıbını tek ifadeye indirir: çakışma yoksa satır eklenir, varsa mevcut satır RETURNING ile döner. DO NOTHING çakışmada hiçbir şey döndürmez; DO UPDATE satırı günceller (ve ölü satır üretir).'),
   mc('Eksik günlük kurları bir önceki bilinen kurla doldurmak için PostgreSQL 19\'da hangi yazım <b>artık</b> çalışır?',
     ['<code>COALESCE(try_rate, LAG(try_rate) OVER (ORDER BY gun))</code>; kaç gün üst üste boş olursa olsun doldurur', '<code>FILL_FORWARD(try_rate) OVER (ORDER BY gun ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)</code>', '<code>MAX(try_rate) OVER (ORDER BY gun ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)</code>; kur düşse bile doğru sonucu verir', '<code>LAST_VALUE(try_rate) IGNORE NULLS OVER (ORDER BY gun ROWS UNBOUNDED PRECEDING)</code>'],

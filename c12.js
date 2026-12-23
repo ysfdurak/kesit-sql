@@ -62,7 +62,7 @@ LIMIT 5;</pre>
     sq('<code>web_events.event_time</code> UTC olsun. İstanbul saatine (+3 saat) göre gün bazında olay sayısı ile UTC gününe göre sayının farklı olduğu günleri getir; yalnızca Kasım 2024 (<code>gun</code>, <code>utc_olay</code>, <code>istanbul_olay</code>).', "WITH u AS (SELECT date(event_time) AS gun, COUNT(*) AS c FROM web_events GROUP BY date(event_time)), i AS (SELECT date(datetime(event_time, '+3 hours')) AS gun, COUNT(*) AS c FROM web_events GROUP BY date(datetime(event_time, '+3 hours'))) SELECT u.gun, u.c AS utc_olay, i.c AS istanbul_olay FROM u JOIN i ON i.gun = u.gun WHERE u.gun >= '2024-11-01' AND u.gun < '2024-12-01' AND u.c <> i.c;", { hint: 'İki ayrı gruplama yapıp gün üzerinden birleştir.' }),
     mc('<p>Para tutarlarını saklamak için en uygun tip hangisidir?</p>', ['FLOAT', 'REAL', 'DECIMAL(12,2)', 'VARCHAR(20)'], 2),
     mc('<p>SQL Server\'da Türkçe karakterli bir metin sabitini güvenle yazmak için?</p>', ["<code>'İstanbul'</code>", "<code>N'İstanbul'</code>", '<code>"İstanbul"</code>', '<code>[İstanbul]</code>'], 1),
-    mc('<p>Farklı ülkelerdeki kullanıcıların işlem zamanlarını saklarken en doğru yaklaşım?</p>', ['Her kullanıcının yerel saatini saklamak', 'UTC olarak saklayıp gösterirken yerel saate çevirmek', 'Metin olarak saklamak', 'Yalnızca tarihi saklamak'], 1),
+    mc('<p>Farklı ülkelerdeki kullanıcıların işlem zamanlarını saklarken en doğru yaklaşım?</p>', ['Her kullanıcının yerel saatini saklamak', 'UTC olarak saklayıp gösterirken yerel saate çevirmek', 'Yerel saatle saklayıp ülke adını yanına yazmak', 'UTC olarak saklayıp herkese UTC göstermek'], 1),
     mc('<p>Oracle\'da <code>DATE</code> tipi hakkında doğru olan?</p>', ['Yalnızca tarihi tutar', 'Tarih ve saati (saniyeye kadar) tutar', 'Saat dilimini de tutar', 'Metin olarak saklanır'], 1)
   ]
 }]);
@@ -154,7 +154,7 @@ ${NR("df_sonuc.to_sql(\"kampanya_skorlari\", engine, schema=\"analiz\", if_exist
 `,
   ex: [
     sq('pandas\'a aktarılacak özet sorguyu yaz: 2024 için ay ve kanal kırılımında teslim edilen net ciro (tam sayı) — <code>ay</code> (YYYY-AA), <code>channel</code>, <code>ciro</code>. Aya ve kanala göre sırala.', "SELECT strftime('%Y-%m', o.order_date) AS ay, o.channel, ROUND(SUM(oi.quantity * oi.unit_price * (1 - oi.discount)), 0) AS ciro FROM orders o JOIN order_items oi ON oi.order_id = o.order_id WHERE o.status = 'delivered' AND o.order_date >= '2024-01-01' AND o.order_date < '2025-01-01' GROUP BY strftime('%Y-%m', o.order_date), o.channel ORDER BY ay, o.channel;", { ord: true }),
-    mc('<p>Kullanıcıdan gelen şehir adıyla sorgu çalıştırırken doğru yöntem?</p>', ['Şehri sorguya f-string ile eklemek', 'Şehir için parametre kullanmak', 'Şehirdeki tırnakları silip eklemek', 'Tabloyu çekip şehri Python\'da süzmek'], 1),
+    mc('<p>Kullanıcıdan gelen şehir adıyla sorgu çalıştırırken doğru yöntem?</p>', ['Şehir için f-string kullanmak', 'Şehir için parametre kullanmak', 'Şehir için tırnakları temizlemek', 'Şehir için sabit bir liste tutmak'], 1),
     mc('<p>50 milyon satırlık tablodan aylık toplam gerekiyor. En verimli yol?</p>', ['Tüm tabloyu pandas\'a çekip groupby yapmak', 'Toplamayı SQL\'de yapıp yalnızca özet satırları çekmek', 'CSV\'ye aktarıp Excel\'de açmak', 'chunksize=1 ile okumak'], 1),
     mc('<p><code>pd.read_sql(..., chunksize=50000)</code> ne sağlar?</p>', ['Sorguyu hızlandırır', 'Sonucu parçalar halinde okuyarak belleği korur', 'İlk 50.000 satırı getirir', 'İndeks oluşturur'], 1)
   ]
@@ -358,7 +358,7 @@ SELECT * FROM v_etiket;</pre>
     sq('Soft delete senaryosu: <code>urun_notu</code> tablosu oluştur (<code>not_id</code> birincil anahtar, <code>product_id</code>, <code>metin</code>, <code>deleted_at</code>), üç not ekle (biri silinmiş olsun: deleted_at = \'2024-12-01\'), aktif notları gösteren <code>v_urun_notu</code> görünümünü oluştur ve görünümdeki satır sayısını getir: <code>adet</code>.', "CREATE TABLE urun_notu (not_id INTEGER PRIMARY KEY, product_id INTEGER, metin TEXT, deleted_at TEXT); INSERT INTO urun_notu VALUES (1, 5, 'Stok az', NULL), (2, 5, 'Fiyat değişti', '2024-12-01'), (3, 9, 'Yeni baskı', NULL); CREATE VIEW v_urun_notu AS SELECT not_id, product_id, metin FROM urun_notu WHERE deleted_at IS NULL; SELECT COUNT(*) AS adet FROM v_urun_notu;", { dl: ['tsql', 'pg', 'mysql', 'oracle', 'sqlite'] }),
     mc('<p>Soft delete uygulanan tabloda e-posta tekilliğini korumanın doğru yolu?</p>', ['UNIQUE kısıtını kaldırmak', 'Yalnızca silinmemiş satırlar için filtreli/kısmi benzersiz indeks', 'E-postayı JSON\'a taşımak', 'Trigger ile her şeyi silmek'], 1),
     mc('<p>EAV tasarımının temel sorunu hangisidir?</p>', ['Az yer kaplaması', 'Tip güvenliği ve kısıt olmaması, raporların karmaşıklaşması', 'Çok hızlı olması', 'Normalizasyona fazla uyması'], 1),
-    mc('<p>Ürünlerin seyrek ve kaynağa göre değişen teknik özellikleri için makul seçim?</p>', ['Her özellik için ayrı sütun (yüzlerce)', 'Ortak alanlara sütun, değişenlere JSON', 'Özelliklere virgülle ayrılmış tek metin', 'Her ürün için ayrı tablo'], 1)
+    mc('<p>Ürünlerin seyrek ve kaynağa göre değişen teknik özellikleri için makul seçim?</p>', ['Her özellik için ayrı sütun (yüzlerce)', 'Ortak alanlara sütun, değişenlere JSON', 'Her özelliğe sütun, boşlara NULL', 'Her ürün için ayrı tablo'], 1)
   ]
 }]);
 

@@ -365,7 +365,7 @@ ${NR("ALTER INDEX ix_orders_date ON dbo.orders REORGANIZE;\nALTER INDEX ALL ON d
     mc('<p>Bir indeksin parçalanması %45 ve 50.000 sayfa. Genel kurala göre ne yapılır?</p>', ['İşlem yapma', 'REORGANIZE', 'REBUILD', 'İndeksi silmek'], 2),
     mc('<p>Optimizer\'ın tahmini satır sayısı ile gerçek satır sayısı arasında büyük fark var. İlk bakılacak şey?</p>', ['İstatistiklerin güncelliği', 'Disk boyutu', 'Login yetkileri', 'Yedekleme zinciri'], 0),
     mc('<p>PostgreSQL\'de UPDATE ve DELETE sonrası oluşan ölü satırları temizleyen işlem hangisidir?</p>', ['REINDEX', 'VACUUM', 'CHECKPOINT', 'TRUNCATE'], 1, 'MVCC nedeniyle eski satır sürümleri hemen silinmez; VACUUM (ve autovacuum) bu alanı geri kazanır.'),
-    mc('<p>Veritabanı sayfalarında disk kaynaklı bozulma olup olmadığını hangi komut denetler?</p>', ['DBCC CHECKDB', 'UPDATE STATISTICS', 'sp_who2', 'BACKUP LOG'], 0)
+    mc('<p>Veritabanı sayfalarında disk kaynaklı bozulma olup olmadığını hangi komut denetler?</p>', ['DBCC CHECKDB', 'DBCC SHRINKFILE', 'DBCC FREEPROCCACHE', 'DBCC SQLPERF'], 0)
   ]
 }, {
   id: 'dba-izleme', lv: 'C2', mod: DBA, min: 15,
@@ -405,8 +405,8 @@ ${NR("SELECT TOP 10\n       qs.total_worker_time / qs.execution_count AS ort_cpu
   ex: [
     mc('<p><code>sys.dm_exec_requests</code>\'te bir oturumun <code>blocking_session_id</code> değeri 57. Bu ne demektir?</p>', ['57 numaralı oturum bu oturumu engelliyor (kilidini bekliyor)', 'Bu oturum 57 ms bekledi', '57 satır kilitlendi', 'Oturum 57 kez çalıştı'], 0),
     mc('<p>Bekleme istatistiklerinde <code>PAGEIOLATCH_SH</code> çok yüksek. İlk şüphe?</p>', ['CPU yetersiz', 'Diskten çok fazla sayfa okunuyor: bellek yetersiz veya eksik indeks', 'Ağ yavaş', 'Deadlock'], 1),
-    mc('<p>Uygulama 1205 (deadlock victim) hatası aldığında doğru davranış nedir?</p>', ['Kullanıcıya hatayı gösterip vazgeçmek', 'İşlemi kısa bir beklemeden sonra yeniden denemek', 'Veritabanını yeniden başlatmak', 'NOLOCK eklemek'], 1),
-    mc('<p>Deadlock riskini azaltan alışkanlık hangisidir?</p>', ['Tabloları her işlemde farklı sırayla güncellemek', 'İşlemleri uzun tutmak', 'Tabloları her işlemde aynı sırayla güncellemek', 'Tüm indeksleri silmek'], 2)
+    mc('<p>Uygulama 1205 (deadlock victim) hatası aldığında doğru davranış nedir?</p>', ['Kullanıcıya hatayı gösterip vazgeçmek', 'İşlemi kısa bir beklemeden sonra yeniden denemek', 'İşlemi NOLOCK ile yeniden çalıştırmak', 'NOLOCK eklemek'], 1),
+    mc('<p>Deadlock riskini azaltan alışkanlık hangisidir?</p>', ['Tabloları her işlemde farklı sırayla güncellemek', 'Tabloları her işlemde baştan kilitlemek', 'Tabloları her işlemde aynı sırayla güncellemek', 'Tabloları her işlemde NOLOCK ile okumak'], 2)
   ]
 }, {
   id: 'dba-ha', lv: 'C2', mod: DBA, min: 13,
@@ -443,8 +443,8 @@ ${NR("SELECT TOP 10\n       qs.total_worker_time / qs.execution_count AS ort_cpu
 <div class="tip"><b>Bulut</b>Azure SQL, Amazon RDS / Aurora, Google Cloud SQL gibi yönetilen hizmetler yedekleme, yama ve yüksek erişilebilirliği büyük ölçüde üstlenir. DBA'nın işi performans, maliyet, güvenlik ve mimari kararlara kayar.</div>
 `,
   ex: [
-    mc('<p>Birincil sunucu çöktüğünde <b>hiç veri kaybetmeden</b> devralma için Always On\'da hangi mod gerekir?</p>', ['Eşzamansız (asynchronous) commit', 'Eşzamanlı (synchronous) commit', 'Log shipping', 'Replikasyon'], 1),
-    mc('<p>Rapor sorguları canlı sistemi yavaşlatıyor. Hangisi en uygun çözümdür?</p>', ['Raporları okunabilir ikincil kopyaya yönlendirmek', 'Tüm indeksleri silmek', 'Recovery model\'i SIMPLE yapmak', 'Raporları gece yarısı iptal etmek'], 0),
+    mc('<p>Birincil sunucu çöktüğünde <b>hiç veri kaybetmeden</b> devralma için Always On\'da hangi mod gerekir?</p>', ['Eşzamansız (asynchronous) commit', 'Eşzamanlı (synchronous) commit', 'Eşzamansız commit ve otomatik yük devretme', 'Eşzamanlı commit olmadan okunabilir ikincil'], 1),
+    mc('<p>Rapor sorguları canlı sistemi yavaşlatıyor. Hangisi en uygun çözümdür?</p>', ['Raporları okunabilir ikincil kopyaya yönlendirmek', 'Tüm indeksleri silmek', 'Recovery model\'i SIMPLE yapmak', 'Raporları canlı sistemde daha çok indeksle desteklemek'], 0),
     mc('<p>Sharding\'in temel zorluğu nedir?</p>', ['Okumaların yavaşlaması', 'Birden çok parça için çalışan sorguların karmaşıklaşması', 'Yedek alınamaması', 'İndeks oluşturulamaması'], 1)
   ]
 }]);
@@ -576,7 +576,7 @@ SELECT * FROM hesap;</pre>
   ex: [
     { t: 'sql', q: '<p><code>customers</code> tablosuna <code>deleted_at</code> sütunu (tarih) ekle; 1, 2 ve 3 numaralı müşterileri <code>2024-12-31</code> tarihiyle yumuşak sil ve silinmemiş müşterileri gösteren <code>v_aktif_musteriler</code> görünümünü (<code>customer_id</code>, <code>first_name</code>, <code>segment</code>) oluştur.</p>', sol: "ALTER TABLE customers ADD COLUMN deleted_at DATE;\nUPDATE customers SET deleted_at = '2024-12-31' WHERE customer_id IN (1, 2, 3);\nCREATE VIEW v_aktif_musteriler AS SELECT customer_id, first_name, segment FROM customers WHERE deleted_at IS NULL;", check: 'SELECT (SELECT COUNT(*) FROM v_aktif_musteriler) AS aktif, (SELECT COUNT(*) FROM customers WHERE deleted_at IS NOT NULL) AS silinen;', hint: 'Üç adım: ALTER TABLE ... ADD, UPDATE ... SET deleted_at, CREATE VIEW ... WHERE deleted_at IS NULL.' },
     { t: 'sql', q: '<p>Başlangıç kodu <code>stok</code> tablosunu oluşturuyor (ürün 1, adet 50, versiyon 1). Ayşe adedi <b>45</b> yapıyor, ardından Mehmet <b>eski versiyonu (1)</b> kullanarak adedi <b>60</b> yapmaya çalışıyor. İyimser kilit kullanarak iki UPDATE\'i yaz; Mehmet\'in güncellemesi etkisiz kalmalı.</p>', start: 'CREATE TABLE stok (urun_id INTEGER PRIMARY KEY, adet INTEGER, versiyon INTEGER);\nINSERT INTO stok VALUES (1, 50, 1);\n\n', sol: 'CREATE TABLE stok (urun_id INTEGER PRIMARY KEY, adet INTEGER, versiyon INTEGER);\nINSERT INTO stok VALUES (1, 50, 1);\nUPDATE stok SET adet = 45, versiyon = versiyon + 1 WHERE urun_id = 1 AND versiyon = 1;\nUPDATE stok SET adet = 60, versiyon = versiyon + 1 WHERE urun_id = 1 AND versiyon = 1;', check: 'SELECT adet, versiyon FROM stok;' },
-    mc('<p>Yumuşak silme kullanan bir sistemde en sık yapılan hata nedir?</p>', ['Silinen kayıtların geri getirilememesi', 'Sorgularda <code>deleted_at IS NULL</code> koşulunun unutulması', 'Diskin dolması', 'İndeks oluşturulamaması'], 1)
+    mc('<p>Yumuşak silme kullanan bir sistemde en sık yapılan hata nedir?</p>', ['Silinen kayıtların geri getirilememesi', 'Sorgularda <code>deleted_at IS NULL</code> koşulunun unutulması', 'Silmede deleted_at yerine saatin yazılması', 'İndeks oluşturulamaması'], 1)
   ]
 }, {
   id: 'be-migration', lv: 'C1', mod: APP, min: 12,

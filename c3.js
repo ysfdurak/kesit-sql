@@ -168,7 +168,7 @@ SELECT * FROM accounts;  -- bakiye hâlâ 500</pre>
   ex: [
     { t: 'sql', q: '<p>Bir transaction içinde: <b>Hukuk</b> departmanını (<code>dept_id = 7</code>) sil, ardından <b>Finans</b> departmanının (<code>dept_id = 6</code>) şehrini <b>\'İstanbul\'</b> yap ve işlemi onayla.</p>', sol: "BEGIN; DELETE FROM departments WHERE dept_id = 7; UPDATE departments SET city = 'İstanbul' WHERE dept_id = 6; COMMIT;", check: 'SELECT * FROM departments ORDER BY dept_id' },
     { t: 'sql', q: '<p>Transaction başlat, <b>tüm siparişleri sil</b>, sonra fikrini değiştirip <b>geri al</b>. Sonuçta sipariş tablosu değişmemiş olmalı.</p>', sol: 'BEGIN; DELETE FROM orders; ROLLBACK;', check: 'SELECT COUNT(*) FROM orders' },
-    { t: 'mc', q: '<p>Transaction içindeki üç UPDATE\'ten ikincisi hata verdi ve ROLLBACK yapıldı. Sonuç ne olur?</p>', o: ['Yalnız ilk UPDATE kalır', 'Üçü de geri alınır', 'Birinci ve üçüncü kalır', 'Yalnız ikinci geri alınır'], a: 1, why: 'Atomiklik: ya hep ya hiç.' }
+    { t: 'mc', q: '<p>Transaction içindeki üç UPDATE\'ten ikincisi hata verdi ve ROLLBACK yapıldı. Sonuç ne olur?</p>', o: ['Birincisi kalır', 'Üçü de geri alınır', 'Birincisi ve üçüncüsü kalır', 'Yalnız ikincisi geri alınır'], a: 1, why: 'Atomiklik: ya hep ya hiç.' }
   ]
 },
 {
@@ -352,7 +352,7 @@ SELECT COUNT(*) FROM orders WHERE order_date >= '2024-01-01' AND order_date < '2
 <p><b>Deadlock</b>: İki işlem birbirinin kilidini bekler. Veritabanı birini kurban seçip geri alır. Önlem: tablolara/satırlara hep aynı sırayla eriş, işlemleri kısa tut.</p>
 `,
   ex: [
-    { t: 'mc', q: '<p>Bir işlem, başka bir işlemin henüz onaylamadığı (sonra geri alınan) değeri okudu. Bu hangi sorundur?</p>', o: ['Phantom read', 'Dirty read', 'Lost update', 'Deadlock'], a: 1 },
+    { t: 'mc', q: '<p>Bir işlem, başka bir işlemin henüz onaylamadığı (sonra geri alınan) değeri okudu. Bu hangi sorundur?</p>', o: ['Phantom read', 'Dirty read', 'Non-repeatable read', 'Deadlock'], a: 1 },
     { t: 'mc', q: '<p>Tüm eşzamanlılık anomalilerini engelleyen izolasyon seviyesi hangisidir?</p>', o: ['READ COMMITTED', 'REPEATABLE READ', 'SERIALIZABLE', 'READ UNCOMMITTED'], a: 2 },
     { t: 'mc', q: '<p>ACID\'deki “D” neyi garanti eder?</p>', o: ['Verinin dağıtık saklanmasını', 'Onaylanan verinin çökme sonrası kaybolmamasını', 'Veri tiplerinin doğruluğunu', 'Sorguların deterministik olmasını'], a: 1 },
     { t: 'mc', q: '<p>MVCC\'nin temel avantajı nedir?</p>', o: ['Disk kullanımını azaltır', 'Okuyucular yazarları, yazarlar okuyucuları engellemez', 'İndeks ihtiyacını kaldırır', 'Transaction gereksiz olur'], a: 1 }
@@ -519,7 +519,7 @@ WHERE email IS NOT NULL
 LIMIT 5;</pre>
 `,
   ex: [
-    { t: 'mc', q: '<p>SQL injection\'a karşı en etkili yöntem hangisidir?</p>', o: ['Girdideki tek tırnakları silen bir işlev', 'Parametreli sorgular (prepared statements)', 'Kullanıcıya SELECT izni vermek', 'Girdiyi büyük harfe çevirip denetlemek'], a: 1 },
+    { t: 'mc', q: '<p>SQL injection\'a karşı en etkili yöntem hangisidir?</p>', o: ['Kaçırılmış tırnaklar (escaping)', 'Parametreli sorgular (prepared statements)', 'Kısıtlı kullanıcılar (least privilege)', 'Girdi denetimi (validation)'], a: 1 },
     { t: 'sql', q: '<p>Analistlere açılacak bir view için müşteri e-postalarını maskele: Kullanıcı adının <b>ilk harfi</b>, ardından <code>***</code>, ardından <code>@</code> ve sonrası. Sütunlar: <code>customer_id</code>, <code>maskeli</code>. E-postası NULL olanları hariç tut.</p>', sol: "SELECT customer_id, substr(email, 1, 1) || '***' || substr(email, instr(email, '@')) AS maskeli FROM customers WHERE email IS NOT NULL;" }
   ]
 },
