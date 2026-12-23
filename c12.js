@@ -154,7 +154,7 @@ ${NR("df_sonuc.to_sql(\"kampanya_skorlari\", engine, schema=\"analiz\", if_exist
 `,
   ex: [
     sq('pandas\'a aktarılacak özet sorguyu yaz: 2024 için ay ve kanal kırılımında teslim edilen net ciro (tam sayı) — <code>ay</code> (YYYY-AA), <code>channel</code>, <code>ciro</code>. Aya ve kanala göre sırala.', "SELECT strftime('%Y-%m', o.order_date) AS ay, o.channel, ROUND(SUM(oi.quantity * oi.unit_price * (1 - oi.discount)), 0) AS ciro FROM orders o JOIN order_items oi ON oi.order_id = o.order_id WHERE o.status = 'delivered' AND o.order_date >= '2024-01-01' AND o.order_date < '2025-01-01' GROUP BY strftime('%Y-%m', o.order_date), o.channel ORDER BY ay, o.channel;", { ord: true }),
-    mc('<p>Kullanıcıdan gelen şehir adıyla sorgu çalıştırırken doğru yöntem?</p>', ['Şehri sorguya f-string ile eklemek', 'Şehri sorguya parametre olarak vermek', 'Şehirdeki tırnakları silip eklemek', 'Tabloyu çekip şehri Python\'da süzmek'], 1),
+    mc('<p>Kullanıcıdan gelen şehir adıyla sorgu çalıştırırken doğru yöntem?</p>', ['Şehri sorguya f-string ile eklemek', 'Şehir için parametre kullanmak', 'Şehirdeki tırnakları silip eklemek', 'Tabloyu çekip şehri Python\'da süzmek'], 1),
     mc('<p>50 milyon satırlık tablodan aylık toplam gerekiyor. En verimli yol?</p>', ['Tüm tabloyu pandas\'a çekip groupby yapmak', 'Toplamayı SQL\'de yapıp yalnızca özet satırları çekmek', 'CSV\'ye aktarıp Excel\'de açmak', 'chunksize=1 ile okumak'], 1),
     mc('<p><code>pd.read_sql(..., chunksize=50000)</code> ne sağlar?</p>', ['Sorguyu hızlandırır', 'Sonucu parçalar halinde okuyarak belleği korur', 'İlk 50.000 satırı getirir', 'İndeks oluşturur'], 1)
   ]

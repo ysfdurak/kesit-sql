@@ -519,7 +519,7 @@ WHERE email IS NOT NULL
 LIMIT 5;</pre>
 `,
   ex: [
-    { t: 'mc', q: '<p>SQL injection\'a karşı en etkili yöntem hangisidir?</p>', o: ['Girdideki tek tırnakları silen bir işlev', 'Parametreli sorgular (prepared statements)', 'Kullanıcıya yalnız SELECT izni vermek', 'Girdiyi büyük harfe çevirip denetlemek'], a: 1 },
+    { t: 'mc', q: '<p>SQL injection\'a karşı en etkili yöntem hangisidir?</p>', o: ['Girdideki tek tırnakları silen bir işlev', 'Parametreli sorgular (prepared statements)', 'Kullanıcıya SELECT izni vermek', 'Girdiyi büyük harfe çevirip denetlemek'], a: 1 },
     { t: 'sql', q: '<p>Analistlere açılacak bir view için müşteri e-postalarını maskele: Kullanıcı adının <b>ilk harfi</b>, ardından <code>***</code>, ardından <code>@</code> ve sonrası. Sütunlar: <code>customer_id</code>, <code>maskeli</code>. E-postası NULL olanları hariç tut.</p>', sol: "SELECT customer_id, substr(email, 1, 1) || '***' || substr(email, instr(email, '@')) AS maskeli FROM customers WHERE email IS NOT NULL;" }
   ]
 },
