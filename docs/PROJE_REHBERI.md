@@ -129,3 +129,13 @@ Sunucu yok. `kaynak` dalında değişiklik → PR → `main`'e yalnız site dosy
 - İlk taslakta sonucu 0 ya da boş çıkan görevler (ör. "rolü olmayan kullanıcı") değiştirildi; boş sonuç tahminle bulunur, öğretmez.
 - SQL Server'ın toplama içinde alt sorgu yasağına takılan bir çözüm LEFT JOIN'e çevrildi; görev metnine bu not eklendi.
 - **Şöyle daha iyi olur:** "Yeni alıştırma türleri" için ayrı bir arayüz yapılmadı; incelemede şema (DDL + `check`), plan (`plan`) ve hata ayıklama (`sik-hatalar`, `hata-ayiklama`) görevlerinin zaten olduğu görüldü. Eksik olan şema tasarlama görevleri eklendi.
+
+## Ortak gezinme (24 Aralık 2026)
+
+Ortak gezinme (kullanıcı kararı, 24 Aralık 2026): sol üstte "‹ Kesit", alt menünün ilk adı uygulamanın adı, her dersin sonunda Önceki/Sonraki (ders bitmese de), kaldığın ders `kesit.son.*` anahtarına yazılır ve Kesit ana sayfasındaki kart doğrudan o dersi açar. Uygulamanın ana sayfası da aynı dersi önerir.
+
+- **Neden ortak dosya?** `ortak-gezinme.js` beş depoda aynıdır. Çıkışta (`pagehide` ve ekran gizlenince) son ders yazılır; her tıklamada yazmak gereksiz iş olurdu, yalnız kapanışa güvenmek telefonda kayıp yaratırdı.
+- **Neden ayrı anahtar?** İlerleme kaydına karışmaz: yedeğe girmez, bozulursa yalnız kart sadeleşir. Kart adresi `#` ile başlamıyorsa kullanılmaz.
+- **Kurum kurulumu:** uygulama başka adresteyse "‹ Kesit" gizlenir; kullanıcı kurum ağının dışına götürülmez.
+- **Çakışma neden yok?** Ana sayfanın service worker'ı kök kapsamdadır, uygulamalarınki daha dardır; tarayıcı dar olanı seçer. Herkes yalnız kendi adlı önbelleği siler.
+- **Mülakat sorusu:** "Beş ayrı uygulamayı tek uygulama gibi nasıl gösterdin?" Tek alan adı, tek manifest, ortak küçük bir sözleşme (`kesit.son.*`, `kesit.ozet.*`); kodlar ayrı depolarda kaldı.
