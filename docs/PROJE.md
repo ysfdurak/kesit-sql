@@ -86,6 +86,11 @@ Bir görev kaydı şöyle görünür:
 
 İlerleme kaydı tek bir JSON'dur: çözülen alıştırmalar (`ex`), biten dersler (`done`), puan, seri, tekrar takvimi. Sunucuda karşılığı yok; İlerlemem sayfasından dosyaya indirilir.
 
+- **Kim yazıyor?** `kesit-kayit.js`. Bu dosya beş Kesit'te aynıdır, kaynağı ysfdurak.com deposunda `sablonlar/kesit-cekirdek/`. Beş mağazanın aynı kasayı kullanması gibi: kasa bir yerde onarılır, hepsinde düzelir. Kopyayı elle değiştirirsen `tests/kesit-cekirdek.cjs` durdurur. SQL'de ortak parça ince bir katmandır: bozuk kaydı koruyan `recovery.js` ve birleştirme kuralı yerinde duruyor.
+- **Yer dolarsa:** Önce yarım taslaklar kayıttan çıkar, ilerleme yazılır ve ekranda söylenir. Beş Kesit aynı adresteki tek depoyu paylaşır (yaklaşık 5 milyon karakter).
+- **Yedek hatırlatması:** 30 gündür yedek almayan kişiye sayfanın üstünde şerit çıkar; o sırada ana sayfadaki "İlerlemeni yedekle" kartı gösterilmez.
+- **Tekrar:** 1, 3, 7, 16, 35 gün kuralı `kesit-tekrar.js` dosyasında. SQL'in kuralı ailenin kuralı oldu, burada davranış değişmedi. İki sekme açıkken bir sekmenin öbüründe yapılmış tekrarı geri alması düzeldi.
+
 ## 5. Teknoloji seçimleri
 
 | Seçim | Neden | Elenen ve nedeni |
@@ -209,6 +214,8 @@ Kurumlar için sürüm paketi ayrıdır: kullanım ölçümü çıkarılmış bi
 | `tests/sinir-verisi.cjs` | Maaş, izin ve son fiyat sınırlarında gerçek satır var | `progress-quality.yml` |
 | `tests/soru-denetimi.cjs` | Konuyu bilmeyen biri şıkların biçiminden cevabı bulamaz | `progress-quality.yml` |
 | `tests/tarayici_on_test.py` | İki sekme, geri alma, bozuk yedek, yanlış yöntem, sınır, sekme adı, telefonda liste boyu (gerçek tarayıcı) | İki dalda da |
+| `tests/kayit_test.py` | Önceki yayının dolu kaydı (817 alıştırma) ve yedeği eksiksiz açılır, tekrar kuralı, dolu depo, iki sekme, yedek hatırlatması | İki dalda da |
+| `tests/kesit-cekirdek.cjs` | Ortak kayıt ve tekrar dosyaları kaynakla aynı | İki dalda da |
 | `tests/ekran/` | 12 ekran telefonda ve bilgisayarda; taşma, sayı eşitliği, dil | İki dalda da |
 | `oracle-denetim.yml` | Çözümler gerçek Oracle'da | Elle ya da `dialect.js` değişince |
 
@@ -312,3 +319,4 @@ Sol üstte "‹ Kesit", her dersin sonunda Önceki/Sonraki. Kaldığın ders `ke
 | 2026-12-24 | Ortak gezinme |
 | 2026-12-24 | Sınır denetimi, `OUTER` isteğe bağlı, "X kullan" ve geçici tablo şartı, sekmede ders adı; bu belge `PROJE_REHBERI.md` yerine `PROJE.md` oldu ve baştan yazıldı |
 | 2026-12-24 | Telefonda Dersler ve Pratik listesi bölümlere katlanıyor (53 → 7, 74 → 8 ekran boyu); `lag-lead` 5. görevin çözümü metindeki gibi teslimleri sayıyor |
+| 2026-12-24 | Ortak kayıt ve tekrar parçası, 30 günlük yedek hatırlatması, iki sekmede tekrar kaybı düzeldi. Ders: kayıt kodunu değiştirmeden önce yayındaki sürümün kendi koduyla dolu bir kayıt yazdırıldı ve yeni sürümde alan alan karşılaştırıldı |
