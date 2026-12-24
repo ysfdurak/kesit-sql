@@ -1,4 +1,4 @@
-<!doctype html><html lang="tr"><head><meta charset=utf8><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://olcum.ysfdurak.com 'sha256-NXRDlJKVUnf0xjszSt9IEMwLgt3tEehnOoBM7oneYUg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://olcum.ysfdurak.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><script src="tasima.js"></script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!doctype html><html lang="tr"><head><meta charset=utf8><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://olcum.ysfdurak.com 'sha256-872osNnj35AwCXJAU8ck9bXB7d1wuntKRv9/tH/RQ1s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://olcum.ysfdurak.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><script src="tasima.js"></script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Kesit SQL: sıfırdan ileri seviyeye ücretsiz, Türkçe SQL eğitimi. Kurulum ve hesap yok; tarayıcında çalışan bir SQL veritabanıyla 297 ders, 2.015 otomatik denetlenen alıştırma, 5 SQL türü ve BigQuery modülü.">
 <meta name="theme-color" content="#D3352C">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -624,6 +624,8 @@ button.chip[aria-pressed="true"]{background:var(--ink); border-color:var(--ink);
 <script src="arena-data.js"></script>
 <script src="config.js"></script>
 <script src="ortak-gezinme.js"></script>
+<script src="kesit-kayit.js"></script>
+<script src="kesit-tekrar.js"></script>
 <script src="bilinen-sinirlar.js"></script>
 <script src="belge.js"></script>
 <script>
@@ -665,7 +667,7 @@ function pilotBos(){ return {tests:[], aktifDk:0, dersBaslangic:{}, dersBitis:{}
 function pilotKirp(t){ return t.length>20 ? [t[0]].concat(t.slice(-19)) : t; } /* ilk test silinmez */
 function pilotNorm(p){ const b=pilotBos(); p=(p&&typeof p==='object')?p:{}; return {tests:Array.isArray(p.tests)?pilotKirp(p.tests):[], aktifDk:Math.max(0,+p.aktifDk||0), dersBaslangic:p.dersBaslangic||b.dersBaslangic, dersBitis:p.dersBitis||b.dersBitis, takilma:p.takilma||b.takilma}; }
 function pilotBirlestir(a,b){ a=pilotNorm(a); b=pilotNorm(b); const g={}; a.tests.concat(b.tests).forEach(t=>{ g[[t.tarih,t.puan,t.toplam,t.seviye].join('|')]=t; }); const ilk=(x,y)=>{ const o=Object.assign({},x); for(const k in y) if(!o[k]||String(y[k])<String(o[k])) o[k]=y[k]; return o; }; const tk=Object.assign({},a.takilma); for(const k in b.takilma) tk[k]=Math.max(tk[k]||0,b.takilma[k]); return {tests:pilotKirp(Object.values(g).sort((x,y)=>String(x.tarih)<String(y.tarih)?-1:1)), aktifDk:Math.max(a.aktifDk,b.aktifDk), dersBaslangic:ilk(a.dersBaslangic,b.dersBaslangic), dersBitis:ilk(a.dersBitis,b.dersBitis), takilma:tk}; }
-const PILOT_SURUM='v14'; /* sw.js önbellek sürümüyle birlikte artır */
+const PILOT_SURUM='v15'; /* sw.js önbellek sürümüyle birlikte artır */
 const DEFAULTS = () => ({done:{}, ex:{}, xp:0, days:{}, placement:null, drafts:{}, last:null, seen:{}, dialect:'pg', dialectChosen:false, goal:null, goalChosen:false, rv:{}, rvc:0, dl:{}, theme:'auto', pilot:pilotBos()});
 let P = Object.assign(DEFAULTS(), load()); P.pilot=pilotNorm(P.pilot);
 function applyTheme(){ const r=document.documentElement; if(P.theme==='light'||P.theme==='dark') r.setAttribute('data-theme',P.theme); else r.removeAttribute('data-theme'); }
@@ -681,22 +683,19 @@ function collOf(d){ const o=COLL_OPTS[d]; if(!o) return null; const v=P.colls[d]
 try{ for(const d of COLL_DL) DX.setCollation(collOf(d),d); }catch(e){}
 if(P.placement && LVMAP[P.placement]) P.placement = LVMAP[P.placement];
 let saveT=null;
-let persistAsked=false;
-function askPersist(){ if(persistAsked) return; persistAsked=true; try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persisted().then(ok=>ok||navigator.storage.persist()).catch(()=>{}); }catch(e){} }
-let quotaWarned=false;
 /* Kayıt yazılamazsa (tur 2, 19 Aralık 2026): çok uzun taslak (MB'larca yapıştırılan metin) depolamayı doldurup bundan sonraki bütün
    ilerlemeyi sessizce kaydedilmez yapıyordu. TASLAK_SINIR'ı aşan taslak kayda yazılmaz (ekranda durur); hata iletisi gerçek nedeni söyler. */
 const TASLAK_SINIR=100000; let taslakUyarildi=false;
-function kayitMetni(){ return JSON.stringify(P,(k,v)=>{ if(k!=='drafts'||!v||typeof v!=='object') return v; const o={}; for(const x in v){ if(typeof v[x]==='string'&&v[x].length>TASLAK_SINIR){ if(!taslakUyarildi){ taslakUyarildi=true; try{ toast('Bu taslak çok uzun ('+v[x].length.toLocaleString('tr-TR')+' karakter), kaydedilmiyor. İlerlemen kaydedilmeye devam ediyor.'); }catch(er){} } continue; } o[x]=v[x]; } return o; }); }
-/* Kayıt yazılamayınca beş Kesit'te aynı tek ileti (ortak sözlük, kullanıcı kararı 19 Aralık 2026). */
-const KAYIT_YAZILAMADI='İlerleme bu tarayıcıya kaydedilemedi: depolama dolu ya da kapalı (gizli pencere). Kaybetmemek için İlerlemem sayfasından yedeği indir.';
-function save(){ if (KESIT_STORAGE.isBlocked()) return; askPersist(); clearTimeout(saveT); saveT=setTimeout(()=>{ try{ KESIT_STORAGE.setItem(KEY, kayitMetni()); }catch(e){ if(!quotaWarned){ quotaWarned=true; const dolu=e&&(e.name==='QuotaExceededError'||e.code===22); try{ toast(dolu?KAYIT_YAZILAMADI:'İlerleme kaydedilemedi: kayıtta okunamayan bir alan var ('+String(e&&e.message||e).slice(0,60)+'). İlerlemem sayfasından yedeği indir.'); }catch(er){} } } writeSummary(); },150); }
+function kayitMetni(p){ return JSON.stringify(p,(k,v)=>{ if(k!=='drafts'||!v||typeof v!=='object') return v; const o={}; for(const x in v){ if(typeof v[x]==='string'&&v[x].length>TASLAK_SINIR){ if(!taslakUyarildi){ taslakUyarildi=true; try{ toast('Bu taslak çok uzun ('+v[x].length.toLocaleString('tr-TR')+' karakter), kaydedilmiyor. İlerlemen kaydedilmeye devam ediyor.'); }catch(er){} } continue; } o[x]=v[x]; } return o; }); }
+/* Yazma, "kaydedilemedi" uyarısı, yer dolunca önce taslakların bırakılması, kalıcı saklama ve yedek hatırlatması beş Kesit'in ortak
+   parçasındadır (kesit-kayit.js, KGH-01). Burada kalan: bekletme süresi, kurtarma katmanı (KESIT_STORAGE), birleştirme (mergeP). */
+const KAYIT=KESIT_KAYIT.kur({uygulama:'sql', anahtar:KEY, depo:KESIT_STORAGE, uyar:m=>toast(m)});
+function save(){ if (KESIT_STORAGE.isBlocked()) return; clearTimeout(saveT); saveT=setTimeout(()=>{ KAYIT.yaz(()=>kayitMetni(P), ()=>kayitMetni(Object.assign({},P,{drafts:{}}))); writeSummary(); },150); }
 function writeSummary(){ try{ KESIT_STORAGE.setItem('kesit.ozet.sql', JSON.stringify({bitti:Object.keys(P.done).filter(k=>LMAP[k]).length, toplam:LESSONS.length, alistirma:Object.keys(P.ex).filter(k=>exByKey(k)).length})); }catch(e){} }
 const ymd = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today = () => ymd(new Date());
 function streak(){ let n=0; const d=new Date(); if(!P.days[today()]) d.setDate(d.getDate()-1); for(;;){ if(P.days[ymd(d)]){ n++; d.setDate(d.getDate()-1);} else break; } return n; }
 function bestStreak(){ const ds=Object.keys(P.days).filter(k=>P.days[k]).sort(); let best=0, cur=0, prev=null; for(const k of ds){ const d=new Date(k+'T00:00:00'); if(prev && (d-prev)/864e5===1) cur++; else cur=1; best=Math.max(best,cur); prev=d; } return best; }
-function addDays(s,n){ const d=new Date(s+'T00:00:00'); d.setDate(d.getDate()+n); return ymd(d); }
 function addXP(n){ if(!n) return; P.xp+=n; P.days[today()]=(P.days[today()]||0)+n; save(); renderStats(); }
 const DAILY_GOAL = 50;
 
@@ -829,12 +828,13 @@ let CURR_ORD=null;
 function currOrdered(){ if(CURR_ORD) return CURR_ORD; const out=[]; LEVELS.forEach(L=>coreOfLevel(L.id).forEach(m=>m.items.forEach(l=>out.push(l)))); LESSONS.forEach(l=>{ if(isExtraLesson(l)) out.push(l); }); return (CURR_ORD=out); }
 
 /* ---------- Aralıklı tekrar ---------- */
-const RV_INT=[1,3,7,16,35];
+/* Aralıklar, ilk kayıt ve sonuç işaretleme beş Kesit'in ortak kuralından (kesit-tekrar.js); davranış değişmedi */
+const RV_INT=KESIT_TEKRAR.ARALIK;
 function exByKey(k){ const i=k.lastIndexOf(':'); const l=LMAP[k.slice(0,i)]; const n=+k.slice(i+1); return l && l.ex && l.ex[n] ? {l, n, e:l.ex[n]} : null; }
 (function rvSeed(){ P.rv=P.rv||{}; for(const k of Object.keys(P.ex)) if(!P.rv[k] && exByKey(k)) P.rv[k]={b:0, d:today()}; })();
-function dueList(){ const t=today(); return Object.entries(P.rv||{}).filter(([k,v])=>v.d<=t && exByKey(k)).sort((a,b)=>a[1].d<b[1].d?-1:a[1].d>b[1].d?1:0).map(([k])=>k); }
-function rvFirst(k){ if(!P.rv[k]) P.rv[k]={b:0, d:addDays(today(),1)}; }
-function rvMark(k, good){ const r=P.rv[k]||{b:0}; r.b = good ? Math.min(r.b+1, RV_INT.length-1) : 0; r.d=addDays(today(), RV_INT[r.b]); P.rv[k]=r; P.rvc=(P.rvc||0)+1; save(); return RV_INT[r.b]; }
+function dueList(){ return KESIT_TEKRAR.bekleyen(P.rv, exByKey); }
+function rvFirst(k){ KESIT_TEKRAR.ilk(P.rv,k); }
+function rvMark(k, good){ const g=KESIT_TEKRAR.isaretle(P.rv,k,good); P.rvc=(P.rvc||0)+1; save(); return g; }
 const plain = h => String(h||'').replace(/<[^>]+>/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').replace(/\s+/g,' ').replace(/ ([,.;:!?)])/g,'$1').replace(/\( /g,'(').trim();
 
 /* ---------- Kabuk ---------- */
@@ -1009,7 +1009,7 @@ function viewHome(){
   if(nx && !welcoming) h+='<div class="continue">'+lvBadge(nx.L)+'<div class="grow"><b>'+esc(nx.title)+'</b><span class="muted" style="font-size:.85rem">'+esc(nx.mod)+' · '+dkAralik(nx)+'</span></div><button class="btn sm" data-lesson="'+nx.id+'"'+(goal?' data-ctx="'+goal.id+'"':'')+'>Aç</button></div>';
   if(due) h+='<div class="continue" style="border-style:solid">'+ICON.refresh.replace('<svg','<svg width="22" height="22" style="color:var(--warn);flex:none"')+'<div class="grow"><b>'+due+' alıştırma tekrar bekliyor</b><span class="muted" style="font-size:.85rem">Aralıklı tekrar, öğrendiğini kalıcı yapar.</span></div><button class="btn sm" data-go="review">Tekrar et</button></div>';
   if(goal){ const gp=pct(goal.lessons); h+='<button class="continue" data-go="path" data-id="'+goal.id+'" style="background:none;text-align:left;cursor:pointer"><span class="ic" style="background:'+goal.color+';min-width:34px;height:34px;font-size:.75rem">'+goal.short+'</span><span class="grow"><b>Hedef: '+esc(goal.name)+'</b><span class="bar" style="display:block;margin-top:6px"><i style="width:'+gp+'%;background:'+goal.color+'"></i></span></span><span class="muted num" style="font-size:.85rem">%'+gp+'</span></button>'; }
-  h+=((done>=10 && done-(P.bkDone||0)>=10 ? '<div class="continue" style="border-style:solid"><div class="grow"><b>İlerlemeni yedekle</b><span class="muted" style="font-size:.85rem">'+done+' ders bitirdin. İlerlemen bu tarayıcıda; küçük bir dosyaya kaydedersen kaybolmaz, başka cihazda da devam edersin.</span></div><button class="btn sm" data-act="exp">Yedeği indir</button></div>' : '<span class="muted" style="font-size:.8rem">İlerlemen bu tarayıcıda saklanır. <button class="btn ghost sm" style="padding:0" data-go="profile">Yedekleme</button></span>'))+'</div></section>';
+  h+=((done>=10 && done-(P.bkDone||0)>=10 && !KAYIT.gecikme() ? '<div class="continue" style="border-style:solid"><div class="grow"><b>İlerlemeni yedekle</b><span class="muted" style="font-size:.85rem">'+done+' ders bitirdin. İlerlemen bu tarayıcıda; küçük bir dosyaya kaydedersen kaybolmaz, başka cihazda da devam edersin.</span></div><button class="btn sm" data-act="exp">Yedeği indir</button></div>' : '<span class="muted" style="font-size:.8rem">İlerlemen bu tarayıcıda saklanır. <button class="btn ghost sm" style="padding:0" data-go="profile">Yedekleme</button></span>'))+'</div></section>';
   h+='<section class="lvl-block"><div class="sec-head"><div><span class="eyebrow">Seviye haritası</span><h2>Temelden ileriye üç basamak</h2></div>'+(myLevel()?'<span class="chip">Şu anki seviyen: '+lvName(myLevel())+'</span>':'')+'</div><div class="climb">';
   LEVELS.forEach(L=>{ const ids=levelIds(L.id), p=pct(ids); h+='<button class="stop" data-go="curr" data-lv="'+L.id+'"><span class="code" style="color:var(--'+L.c+')">'+L.name+'</span><small>'+L.desc+'</small><span class="muted num" style="font-size:.78rem">'+ids.filter(i=>P.done[i]).length+'/'+ids.length+' ders</span><span class="bar"><i style="width:'+p+'%;background:var(--'+L.c+')"></i></span></button>'; });
   h+='</div></section>';
@@ -1267,7 +1267,7 @@ function altHTML(p,d,ana){ if(!p.alt&&!p.kenar) return ''; let h='<div class="pa
 function altRun(t){ if(!engineReady()) return; const k=t.parentElement.querySelector('.alt-sonuc'); const db=fresh(); const r=run(db,t.dataset.kod,t.dataset.dil); db.close(); const s=lastSet(r); k.textContent=r.error?r.error:((s?s.values.length:0)+' satır, bu tarayıcıda '+r.ms+' ms. Süre tek ölçümdür, büyük veride fark açılabilir.'); }
 const MER=(window.SQLP_MERDIVEN||[]).reduce((a,b)=>a.concat(b[1]),[]);
 function merSonraki(){ return MER.map(id=>PRMAP[id]).find(x=>x&&!prDone(x))||null; }
-function merdivenHTML(){ const dn=MER.filter(id=>PRMAP[id]&&prDone(PRMAP[id])).length, nx=merSonraki(); let h='<section class="panel" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h2 style="margin:0;font-size:1.1rem">Merdiven</h2><span class="muted" style="font-size:.88rem">Konu seçmek istemiyorsan: kolaydan zora tek sıra, '+dn+' / '+MER.length+' basamak.</span></div>'+(nx?'<button class="btn pri" data-pr="'+nx.id+'">Sıradaki: '+esc(nx.title)+'</button>':'<span class="chip okc">Bitti</span>')+'</div><details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Basamakları göster</summary>'+(window.SQLP_MERDIVEN||[]).map(b=>'<div style="margin-top:8px"><b style="font-size:.9rem">'+esc(b[0])+'</b><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:4px">'+b[1].map(id=>{ const p=PRMAP[id]; return p?'<button class="btn sm'+(prDone(p)?' ghost':'')+'" data-pr="'+id+'">'+(prDone(p)?'✓ ':'')+esc(p.title)+'</button>':''; }).join('')+'</div></div>').join('')+'</details></section>'; return h; }
+function merdivenHTML(){ const dn=MER.filter(id=>PRMAP[id]&&prDone(PRMAP[id])).length, nx=merSonraki(); let h='<section class="panel" style="margin-bottom:14px;padding:16px clamp(14px,3vw,22px)"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h2 style="margin:0;font-size:1.1rem">Merdiven</h2><span class="muted" style="font-size:.88rem">Konu seçmek istemiyorsan: kolaydan zora tek sıra, '+dn+' / '+MER.length+' basamak.</span></div>'+(nx?'<button class="btn pri" data-pr="'+nx.id+'">Sıradaki: '+esc(nx.title)+'</button>':'<span class="chip okc">Bitti</span>')+'</div><details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Basamakları göster</summary>'+(window.SQLP_MERDIVEN||[]).map(b=>'<div style="margin-top:8px"><b style="font-size:.9rem">'+esc(b[0])+'</b><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:4px">'+b[1].map(id=>{ const p=PRMAP[id]; return p?'<button class="btn sm'+(prDone(p)?' ghost':'')+'" data-pr="'+id+'">'+(prDone(p)?'✓ ':'')+esc(p.title)+'</button>':''; }).join('')+'</div></div>').join('')+'</details></section>'; return h; }
 function afterSolve(l){
   if(l && l.pr){ const merde=MER.includes(LS.e.id); const nm=merde?merSonraki():null; const nx=nm||PRACTICE.find(x=>x._i>LS.e._i && !prDone(x)); const fb=$('#fb .msg'); if(fb && nx) fb.insertAdjacentHTML('beforeend','<div class="row" style="margin-top:8px"><button class="btn sm pri" data-pr="'+nx.id+'">'+(nm?'Sonraki basamak':'Sonraki görev')+'</button></div>'); const f0=$('#fb'); if(f0) f0.insertAdjacentHTML('beforeend',altHTML(LS.e,LS.d)); const b0=$('#fb .msg .btn.pri'); if(b0) b0.focus({preventScroll:true}); return; }
   { const f0=$('#fb'); if(f0&&(LS.e.alt||LS.e.kenar)) f0.insertAdjacentHTML('beforeend',altHTML(LS.e,LS.d)); }
@@ -2258,19 +2258,20 @@ document.addEventListener('click', ev=>{
   else if(a==='install'){ if(installEvt){ installEvt.prompt(); installEvt.userChoice.finally(()=>{ installEvt=null; renderStats(); }); } }
   else if(a==='rv-next'){ const due=dueList(); if(due.length) openReview(due[0]); else { go('review'); toast('Bugünlük tekrar kalmadı'); } }
   else if(a==='fmt'){ if(ED){ const v=fmtSQL(ED.get()); ED.set(v); ED.onChange&&ED.onChange(v); } }
-  else if(a==='exp'){ const txt=JSON.stringify({app:'kesit-sql', surum:2, tarih:today(), ilerleme:Object.assign({}, P, {drafts:{}})}); const fn='kesit-sql-ilerleme-'+today()+'.json'; P.bkDone=Object.keys(P.done).filter(k=>LMAP[k]).length; save(); if(S.view==='home') setTimeout(render,50);
-    const show=msg=>{ const b=$('#ioBox'); if(b) b.innerHTML='<p class="muted" style="margin:0 0 6px;font-size:.85rem">'+msg+'</p><textarea readonly id="expTa">'+esc(txt)+'</textarea>'; };
-    show('Dosya hazırlanıyor… İndirme olmazsa aşağıdaki metni kopyalayıp sakla.');
-    const viaLink=()=>{ try{ const b=new Blob([txt],{type:'application/json'}); const u=URL.createObjectURL(b); const el=document.createElement('a'); el.href=u; el.download=fn; document.body.appendChild(el); el.click(); el.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); }catch(e){} };
-    (window.claude && window.claude.use ? window.claude.use('downloads') : Promise.resolve(null)).then(dl=>{
-      if(dl) return dl.save({filename:fn, data:txt}).then(()=>show('Dosya kaydedildi. Yedek olarak aşağıdaki metni de saklayabilirsin.'), er=>show(er&&er.code==='declined'?'Kaydetme iptal edildi. İstersen aşağıdaki metni kopyalayıp sakla.':'Dosya kaydedilemedi; aşağıdaki metni kopyalayıp sakla.'));
-      viaLink(); show('İndirme başlatıldı. Olmadıysa aşağıdaki metni kopyalayıp sakla.');
-    }).catch(()=>{ viaLink(); }); }
+  else if(a==='exp') yedekIndir();
   else if(a==='imp-show'){ $('#ioBox').innerHTML='<p class="muted" style="margin:0 0 6px;font-size:.85rem">Kaydettiğin ilerleme metnini yapıştır. Bu cihazdaki ilerlemeyle birleştirilir; hiçbir şey silinmez.</p><textarea id="impTa" aria-label="İlerleme metni" placeholder="{&quot;xp&quot;: ...}"></textarea><div class="row" style="margin-top:8px"><button class="btn sm pri" data-act="imp-do">İçe aktar</button></div>'; }
   else if(a==='imp-do'){ importProgress($('#impTa').value); }
   else if(a==='imp-file'){ const inp=document.createElement('input'); inp.type='file'; inp.accept='.json,application/json,text/plain'; inp.onchange=()=>{ const f=inp.files&&inp.files[0]; if(!f) return; f.text().then(importProgress); }; inp.click(); }
   else if(a==='feedback'){ gcEvent('geri-bildirim-acildi', 'Geri bildirim formu açıldı'); openFeedback(t.dataset.ders||''); }
 });
+function yedekIndir(){ const txt=JSON.stringify({app:'kesit-sql', surum:2, tarih:today(), ilerleme:Object.assign({}, P, {drafts:{}})}); const fn='kesit-sql-ilerleme-'+today()+'.json'; P.bkDone=Object.keys(P.done).filter(k=>LMAP[k]).length; save(); if(S.view==='home') setTimeout(render,50);
+    const show=msg=>{ const b=$('#ioBox'); if(b) b.innerHTML='<p class="muted" style="margin:0 0 6px;font-size:.85rem">'+msg+'</p><textarea readonly id="expTa">'+esc(txt)+'</textarea>'; };
+    show('Dosya hazırlanıyor… İndirme olmazsa aşağıdaki metni kopyalayıp sakla.');
+    const viaLink=()=>{ try{ const b=new Blob([txt],{type:'application/json'}); const u=URL.createObjectURL(b); const el=document.createElement('a'); el.href=u; el.download=fn; document.body.appendChild(el); el.click(); el.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); }catch(e){} };
+    (window.claude && window.claude.use ? window.claude.use('downloads') : Promise.resolve(null)).then(dl=>{
+      if(dl) return dl.save({filename:fn, data:txt}).then(()=>{ KAYIT.yedekAlindi(); show('Dosya kaydedildi. Yedek olarak aşağıdaki metni de saklayabilirsin.'); }, er=>show(er&&er.code==='declined'?'Kaydetme iptal edildi. İstersen aşağıdaki metni kopyalayıp sakla.':'Dosya kaydedilemedi; aşağıdaki metni kopyalayıp sakla.'));
+      viaLink(); KAYIT.yedekAlindi(); show('İndirme başlatıldı. Olmadıysa aşağıdaki metni kopyalayıp sakla.');
+    }).catch(()=>{ viaLink(); }); }
 /* Yedek: önce doğrula. Başka uygulamanın dosyası hiçbir şeyi değiştirmeden reddedilir. Birleştirirken hiçbir şey silinmez. */
 function mergeP(a, b){
   if(a===undefined||a===null) return b; if(b===undefined||b===null) return a;
@@ -2280,6 +2281,8 @@ function mergeP(a, b){
   if(typeof a==='boolean'||typeof b==='boolean') return !!(a||b);
   return a;
 }
+/* Tekrar: iki kayıtta da varsa son tekrarı yeni olan kazanır (s). Zamansız eski kayıtlarda kural eskisi gibi */
+function birlesikP(a,b){ const o=mergeP(a,b), x=(a||{}).rv||{}, y=(b||{}).rv||{}; for(const k in x) if(x[k]&&y[k]&&(x[k].s||y[k].s)) o.rv[k]=Object.assign({}, (+y[k].s||0)>(+x[k].s||0)?y[k]:x[k]); return o; }
 function checkBackup(txt){
   let o; try{ o=JSON.parse(txt); }catch(e){ return {err:'Bu metin okunamadı. Kesit SQL\'den indirilen ilerleme dosyasını seç.'}; }
   if(!o||typeof o!=='object') return {err:'Bu dosya bir Kesit SQL ilerleme dosyası değil.'};
@@ -2288,7 +2291,7 @@ function checkBackup(txt){
   const ids=Object.keys(d.done||{}); if(!o.app && ids.length){ const ok=ids.filter(id=>LMAP[id]).length; if(ok<ids.length/2) return {err:'Bu dosya bir Kesit SQL ilerleme dosyası değil; ders kimliklerinin çoğu bu uygulamada yok. Hiçbir şey değiştirilmedi.'}; }
   /* Tur 2: tek alanı bozuk yedek "yüklendi" deniyor, ardından her kayıt reddediliyordu (oturumdaki bütün ilerleme kayboluyordu).
      Birleşmiş sonuç kurtarma katmanının kurallarından geçmiyorsa hiçbir şey değiştirilmez. */
-  const aday=Object.assign(DEFAULTS(), mergeP(P, d)), ms=((window.KESIT_RECOVERY_KEYS||{})[KEY]||{}).maps||[];
+  const aday=Object.assign(DEFAULTS(), birlesikP(P, d)), ms=((window.KESIT_RECOVERY_KEYS||{})[KEY]||{}).maps||[];
   const bozuk=ms.filter(k=>aday[k]!==undefined&&(aday[k]===null||typeof aday[k]!=='object'||Array.isArray(aday[k])));
   if(typeof aday.xp!=='number'||!Number.isFinite(aday.xp)||aday.xp<0) bozuk.push('xp');
   if(bozuk.length) return {err:'Bu yedekte okunamayan alan var ('+bozuk.join(', ')+'). Hiçbir şey değiştirilmedi.'};
@@ -2296,16 +2299,15 @@ function checkBackup(txt){
 }
 function importProgress(txt){
   const r=checkBackup(txt); if(r.err){ toast(r.err); const b=$('#ioBox'); if(b) b.insertAdjacentHTML('afterbegin','<div class="msg err" style="margin-bottom:8px">'+esc(r.err)+'</div>'); return false; }
-  const pl=pilotBirlestir(P.pilot, r.data.pilot); P=Object.assign(DEFAULTS(), mergeP(P, r.data)); P.pilot=pl; save(); applyTheme(); render(); renderStats(); toast('İlerleme yüklendi ve bu cihazdakiyle birleştirildi'); return true;
+  const pl=pilotBirlestir(P.pilot, r.data.pilot); P=Object.assign(DEFAULTS(), birlesikP(P, r.data)); P.pilot=pl; save(); applyTheme(); render(); renderStats(); toast('İlerleme yüklendi ve bu cihazdakiyle birleştirildi'); return true;
 }
 /* Aynı tarayıcıda iki sekme: öbür sekmenin kaydı bu sekmenin belleğine birleştirilir (hiçbir şey silinmez). Yoksa son yazan
    sekme, öbür sekmede çözülen alıştırmaları silerdi. Burada yazılmaz; bu sekmenin sonraki kaydı birleşmiş hâli yazar.
    Öbür sekmede ilerleme sıfırlandıysa (sifirlandi daha yeni) sıfırlama benimsenir, eski ilerleme geri gelmez. */
-window.addEventListener('storage', ev=>{
-  if(ev.key!==KEY||!ev.newValue||KESIT_STORAGE.isBlocked()) return;
-  let o; try{ o=JSON.parse(ev.newValue); }catch(e){ return; } if(!o||typeof o!=='object'||Array.isArray(o)) return;
+KAYIT.dinle(o=>{
+  if(KESIT_STORAGE.isBlocked()) return;
   if((+o.sifirlandi||0)>(+P.sifirlandi||0)){ P=Object.assign(DEFAULTS(), o); P.pilot=pilotNorm(P.pilot); applyTheme(); render(); renderStats(); return; }
-  const pl=pilotBirlestir(P.pilot, o.pilot); P=Object.assign(DEFAULTS(), mergeP(P, o)); P.pilot=pl; renderStats();
+  const pl=pilotBirlestir(P.pilot, o.pilot); P=Object.assign(DEFAULTS(), birlesikP(P, o)); P.pilot=pl; renderStats();
 });
 function giscusOn(){ const g=(window.KESIT_CONFIG||{}).giscus||{}; return !!(g.repo&&g.repoId&&g.category&&g.categoryId); }
 function mountGiscus(term){
@@ -2408,6 +2410,7 @@ try{ if('serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(locat
 writeSummary();
 if(window.KESIT_GEZINME) KESIT_GEZINME.kur('sql',()=>{ if(!P.last && !Object.keys(P.done).length) return null; const g=P.goal&&PMAP[P.goal]?P.goal:null, l=devamDersi(g); return l&&{ad:l.title, adres:'#ders-'+l.id+(g&&PMAP[g].lessons.includes(l.id)?'@'+g:''), sira:l.id!==P.last}; });
 fromHash();
+if(!KESIT_STORAGE.isBlocked()) KAYIT.hatirlat({ilerlemeVar:()=>!window.claude&&!!(P.last||Object.keys(P.done).length||Object.keys(P.ex).length), indir:yedekIndir});
 })();
 </script>
 

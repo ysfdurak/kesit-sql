@@ -60,7 +60,7 @@
       },
       "review": {
         "t": "Review",
-        "p": "Spaced repetition: questions you got wrong come back after increasing intervals until you answer them correctly several times."
+        "p": "Spaced repetition: every lesson exercise you solve comes back after 1, 3, 7, 16 and 35 days. A wrong answer returns the next day."
       },
       "test": {
         "t": "Placement test",
