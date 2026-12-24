@@ -4067,12 +4067,14 @@ function literalResultOnly(code) {
   }
   return selected;
 }
-/* Yöntem şartı (19 Aralık 2026, kullanıcı kararı): görev metni "X ile" ya da "X kullanarak" diyorsa ve anahtar çözüm X'i kullanıyorsa,
+/* Yöntem şartı (19 Aralık 2026, kullanıcı kararı): görev metni "X ile", "X kullanarak" ya da "X kullan" diyorsa ve anahtar çözüm X'i kullanıyorsa,
    cevap da X'i kullanmalı. Önce yalnız PIVOT'ta elle yazılmıştı; CROSS APPLY, DENSE_RANK, CTE gibi yöntem adı geçen 150'yi aşkın
    görevde aynı sonucu başka yöntemle veren cevap "Doğru" alıyordu, öğrenci konuyu öğrenmeden geçiyordu. Görevin kendi `must`
    şartları önce gelir; `yontemSerbest: true` olan görev muaftır. */
-const YONTEM_DESEN = /(?:^|[\s(,;:'"“])((?:[A-Z][A-Z_]{1,}(?:\s+[A-Z][A-Z_]{1,}){0,2})(?:\s*\(\))?|pencere (?:fonksiyonu|işlevi)|alt ?sorgu|özyinelemeli CTE)['"”]?\s+(?:ile|kullanarak)\b(?!\s+(?:değil|yapma|yazma|de|da|taşınabilir)\b)/g;
-const YONTEM_OZEL = { 'CTE': '\\bWITH\\b', 'özyinelemeli CTE': '\\bWITH\\b', 'alt sorgu': '\\(\\s*SELECT\\b', 'altsorgu': '\\(\\s*SELECT\\b', 'pencere fonksiyonu': '\\bOVER\\s*\\(', 'pencere işlevi': '\\bOVER\\s*\\(' };
+const YONTEM_DESEN = /(?:^|[\s(,;:'"“])((?:[A-Z][A-Z_]{1,}(?:\s+[A-Z][A-Z_]{1,}){0,2})(?:\s*\(\))?|pencere (?:fonksiyonu|işlevi)|alt ?sorgu|[öÖ]zyinelemeli CTE)['"”]?\s+(?:ile|kullanarak|kullan(?![A-Za-zÇĞİÖŞÜçğıöşü]))\b(?!\s+(?:değil|yapma|yazma|de|da|taşınabilir)\b)/g;
+/* JOIN adında OUTER isteğe bağlıdır: RIGHT JOIN = RIGHT OUTER JOIN, FULL JOIN = FULL OUTER JOIN (KSQ-02) */
+const yontemRe = ad => { const j = ad.match(/^(LEFT|RIGHT|FULL)(?:\s+OUTER)?\s+JOIN$/i); return j ? '\\b' + j[1] + '\\s+(?:OUTER\\s+)?JOIN\\b' : '\\b' + ad.split(/\s+/).join('\\s+') + '\\b'; };
+const YONTEM_OZEL = { 'CTE': '\\bWITH\\b', 'özyinelemeli CTE': '\\bWITH\\b', 'Özyinelemeli CTE': '\\bWITH\\b', 'alt sorgu': '\\(\\s*SELECT\\b', 'altsorgu': '\\(\\s*SELECT\\b', 'pencere fonksiyonu': '\\bOVER\\s*\\(', 'pencere işlevi': '\\bOVER\\s*\\(' };
 const yontemCache = new WeakMap();
 function yontemSartlari(e) {
   if (!e || typeof e !== 'object') return [];
@@ -4084,7 +4086,7 @@ function yontemSartlari(e) {
     const gorulen = new Set();
     for (const m of metin.matchAll(YONTEM_DESEN)) {
       const ad = m[1].replace(/\s*\(\)$/, '').trim();
-      const tek = x => YONTEM_OZEL[x] || '\\b' + x.split(/\s+/).join('\\s+') + '\\b';
+      const tek = x => YONTEM_OZEL[x] || yontemRe(x);
       // "ALL veya MAX ile": ikisinden biri yeter; "ROW_NUMBER ve COUNT ile": ikisi de gerekir
       const once = metin.slice(0, m.index + 1).match(/([A-Z][A-Z_]{1,})\s+(veya|ya da|ve)\s*$/);
       if (once && once[2] === 've' && new RegExp(tek(once[1]), 'i').test(sol) && !gorulen.has(tek(once[1]))) {
@@ -4094,6 +4096,11 @@ function yontemSartlari(e) {
       if (gorulen.has(re) || !new RegExp(re, 'i').test(sol)) continue;   // anahtar çözüm kullanmıyorsa şart koşulmaz
       gorulen.add(re);
       sonuc.push({ re, msg: `Bu görev ${ad} ile yapılmasını istiyor; aynı sonucu veren başka bir yöntem bu alıştırmada sayılmaz.`, turetildi: true });
+    }
+    /* "#sehir geçici tablosunu oluştur" (KSQ-03): metinde adı geçen ve çözümün kurduğu geçici tablo cevapta da kurulmalı */
+    for (const ad of new Set(metin.match(/#[A-Za-z_]\w*/g) || [])) {
+      const re = '(?:\\bCREATE\\s+TABLE|\\bINTO)\\s+(?:tempdb\\s*\\.\\s*\\w*\\s*\\.\\s*)?' + ad + '\\b';
+      if (new RegExp(re, 'i').test(sol)) sonuc.push({ re, msg: `Bu görev ${ad} geçici tablosunu oluşturmanı istiyor (CREATE TABLE ${ad} ya da SELECT ... INTO ${ad}); aynı sonucu geçici tablo olmadan vermek bu alıştırmada sayılmaz.`, turetildi: true });
     }
   }
   yontemCache.set(e, sonuc);
@@ -4125,7 +4132,7 @@ function varyantUygula(db, tablolar, mod, kalan) {
   const kuyruk = []; for (const t of tablolar) { db.run(`DELETE FROM "${t}" WHERE rowid % ${mod} = ${kalan}`); if (db.getRowsModified()) kuyruk.push(t); }
   for (let g = 0; g < 200 && kuyruk.length; g++) { const t = kuyruk.shift(); for (const [c, , f, u] of bag[t.toLowerCase()] || []) { const pk = u || 'rowid'; db.run(`DELETE FROM "${c}" WHERE "${f}" IS NOT NULL AND "${f}" NOT IN (SELECT "${pk}" FROM "${t}")`); if (db.getRowsModified() && !kuyruk.includes(c)) kuyruk.push(c); } }
 }
-function varyantFail(e, code, d, ctx) {
+function varyantGenel(e, code, d, ctx) {
   const taban = e.base || 'sqlite'; if (!e.sol || e.noVar || (!e.variants && String(code).trim() === String(e.sol).trim())) return ''; // noVar: sonucu veriden bağımsız (ör. mutabakat 0/0) ve çok yavaş görevler
   const son = (db, r) => { let s = r.sets && r.sets.length ? r.sets[r.sets.length - 1] : null; if (e.check) { try { s = db.exec(e.check).pop() || null; } catch (er) { s = null; } } return s; };
   /* Göreve özgü senaryolar, ortak tabanı değiştirmeyen ayrı kopyalarda çalışır.
@@ -4157,6 +4164,34 @@ function varyantFail(e, code, d, ctx) {
   }
   return '';
 }
+/* Sınır denetimi (24 Aralık 2026, KSQ-01): "500 TL ve üzeri" diyen görevde veride tam 500 yoksa `> 500` yazan yanlış cevap da aynı sonucu veriyordu.
+   e.sinir (sinir-senaryolari.js) sınırın üstüne satır koyan gizli kopyaları tutar: [işaretin çözümdeki yerleri, işaret, sınır, veri değişikliği].
+   Cevap yalnız iki şart birden tutunca reddedilir: o kopyada çözümden ayrılıyor VE işareti bir kaydırılmış çözümle birebir aynı.
+   Başka bir nedenle ayrılan (hata veren, eşitlikte başka satır seçen) cevap burada reddedilmez: doğru cevabı reddetmek yanlışı kabul etmekten kötüdür. */
+const SINIR_TERS = { '>': '>=', '>=': '>', '<': '<=', '<=': '<' };
+function sinirFail(e, code, d, ctx) {
+  if (!e.sinir || !e.sol || String(code).trim() === String(e.sol).trim()) return '';
+  const taban = e.base || 'sqlite', T = tokenize(e.sol);
+  const cevir = q => { if (d === taban) return [q, taban]; if (taban !== 'sqlite') return null; try { const t = forward(q, d); return t ? [t, d] : null; } catch (er) { return null; } };
+  const kos = (q, tur, sql) => { const db = ctx.fresh(); try { db.exec(sql); const r = ctx.run(db, q, tur); if (r.error) return null; let s = r.sets && r.sets.length ? r.sets[r.sets.length - 1] : null; if (e.check) s = db.exec(e.check).pop() || null; return s; } catch (er) { return null; } finally { db.close(); } };
+  const t0 = Date.now(); // ağır sorguda en az bir sınır denendikten sonra 4 sn'de durulur
+  for (const [yer, op, sinir, sql] of e.sinir) {
+    if (yer.some(i => !T[i] || T[i].v !== op)) continue; // çözüm değişmiş, senaryo eskimiş: karar verilmez (sinir_uret.js --denetle yakalar)
+    const u = kos(code, d, sql); if (!u) continue;
+    const kayik = T.map((t, j) => yer.includes(j) ? SINIR_TERS[op] : t.v).join('');
+    let ayrildi = false, ayni = false;
+    for (const yol of [[e.sol, taban, kayik, taban], cevir(e.sol) && cevir(kayik) && [...cevir(e.sol), ...cevir(kayik)]]) {
+      if (!yol) continue; const s = kos(yol[0], yol[1], sql); if (!s) continue;
+      if (ctx.esit(u, s, e.ord)) { ayrildi = ayni = false; break; }
+      ayrildi = true; if (!ayni) { const k = kos(yol[2], yol[3], sql); ayni = !!k && ctx.esit(u, k, e.ord); }
+      if (d === taban) break;
+    }
+    if (ayrildi && ayni) return 'Sınır değerinde sonuç değişiyor: değer tam ' + sinir + ' olunca sorgun başka satırları getiriyor ya da sayıyor. Bugünkü veride tam ' + sinir + ' olmadığı için fark görünmüyor. Soru metnini yeniden oku: sınırın kendisi dahil mi? Büyük (>) ile büyük ya da eşit (>=), küçük (<) ile küçük ya da eşit (<=) aynı şey değildir.';
+    if (Date.now() - t0 > 4000) break;
+  }
+  return '';
+}
+function varyantFail(e, code, d, ctx) { return varyantGenel(e, code, d, ctx) || sinirFail(e, code, d, ctx); }
 /* Plan denetimi: alıştırmanın e.plan alanı varsa sonuç doğru olduktan sonra SQLite planına da bakılır.
    e.plan = { setup: gizli hazırlık (ör. CREATE INDEX IF NOT EXISTS), q: planı alınacak sabit sorgu (yoksa cevabın son SELECT'i),
               must: planda geçmesi gereken düzenli ifade, not: geçmemesi gereken düzenli ifade, msg: geri bildirim }.
@@ -4178,7 +4213,7 @@ function planFail(e, db, res) {
   if (p.not && new RegExp(p.not, 'i').test(det)) return { msg, plan: det };
   return null;
 }
-root.SQLP_DIALECT = { DIALECTS, DNAME, mustFail, yontemSartlari, varyantFail, planFail, planOf, tokenize, forward, reverse, lint, runDialect, register, splitSemis, execOne, friendly,
+root.SQLP_DIALECT = { DIALECTS, DNAME, mustFail, yontemSartlari, varyantFail, sinirFail, planFail, planOf, tokenize, forward, reverse, lint, runDialect, register, splitSemis, execOne, friendly,
   convert, isProcedural, forwardCanon,
   setOraTrHarf(b) { ORA_TR_HARF = !!b; },
   setCollation(c, d) { if (!d || d === 'tsql') TSQL_COLL = c || null; else COLL_D[d] = c || null; ckCache.clear(); }, getCollation(d) { return !d || d === 'tsql' ? TSQL_COLL : COLL_D[d]; }, COLLATIONS: COLL_LIST, collKey, collateSql,

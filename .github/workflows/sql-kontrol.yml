@@ -13,13 +13,13 @@ concurrency:
 
 jobs:
   kontrol:
-    # Dört denetim sırayla 36–45 dk sürüyor ve 45 dk sınırına takılıyordu; ayrı işlerde paralel koşar.
+    # Denetimler sırayla 36–45 dk sürüyor ve 45 dk sınırına takılıyordu; ayrı işlerde paralel koşar.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        betik: [sabit_regresyon, alternatif, sabit_tara, run]
+        betik: [sabit_regresyon, alternatif, sabit_tara, run, sinir_denetle]
     name: kontrol (${{ matrix.betik }})
     steps:
       - uses: actions/checkout@v4

@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node sabit_regresyon.js && node alternatif.js && node sabit_tara.js && node run.js"
+    "test": "node sabit_regresyon.js && node alternatif.js && node sabit_tara.js && node run.js && node sinir_denetle.js"
   },
   "keywords": [],
   "author": "",

@@ -1,4 +1,4 @@
-<!doctype html><html lang="tr"><head><meta charset=utf8><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://olcum.ysfdurak.com 'sha256-SsJtR8qvLMjBrMQzfBNVpnXW2CFjLrrV6YEg+GslGig='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://olcum.ysfdurak.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><script src="tasima.js"></script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!doctype html><html lang="tr"><head><meta charset=utf8><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://olcum.ysfdurak.com 'sha256-9gbV+nGIXXL3ish3CrRize6ItpHQsaYbpeZ3p3ccmRM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://olcum.ysfdurak.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><script src="tasima.js"></script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Kesit SQL: sıfırdan ileri seviyeye ücretsiz, Türkçe SQL eğitimi. Kurulum ve hesap yok; tarayıcında çalışan bir SQL veritabanıyla 297 ders, 2.015 otomatik denetlenen alıştırma, 5 SQL türü ve BigQuery modülü.">
 <meta name="theme-color" content="#D3352C">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -321,7 +321,7 @@ button.chip[aria-pressed="true"]{background:var(--ink); border-color:var(--ink);
 .schema summary{padding:8px 12px; cursor:pointer; font-family:var(--f-mono); font-weight:600; display:flex; justify-content:space-between; gap:8px}
 .schema summary span{font-family:var(--f-body); font-weight:400; color:var(--muted); font-size:.78rem}
 .schema ul{list-style:none; margin:0; padding:2px 12px 10px; font-family:var(--f-mono); font-size:.8rem}
-.schema li{display:flex; justify-content:space-between; gap:8px; padding:2px 0}
+.schema li{display:flex; justify-content:space-between; gap:8px; padding:2px 0} .schema li>span{min-width:0; overflow-wrap:anywhere}
 .schema li i{color:var(--muted); font-style:normal}
 .schema p{margin:0 12px 8px; color:var(--muted); font-size:.8rem}
 .pk{color:var(--accent); font-weight:600; font-size:.75rem}
@@ -613,6 +613,7 @@ button.chip[aria-pressed="true"]{background:var(--ink); border-color:var(--ink);
 <script src="c44.js"></script>
 <script src="c45.js"></script>
 <script src="c46.js"></script>
+<script src="sinir-senaryolari.js"></script>
 <script src="ipuclari.js"></script>
 <script src="arena-data.js"></script>
 <script src="config.js"></script>
@@ -894,15 +895,17 @@ function olEkran(){
 }
 function olOlay(ad){ olYap(()=>window.olcum.olay(String(ad).replace(/\//g,':'))); }
 function gcSend(v){ if(!GC.code) return; if(GC.ready&&window.goatcounter&&window.goatcounter.count){ try{ window.goatcounter.count(v); }catch(e){} } else if(GC.q.length<50) GC.q.push(v); }
+/* Açık ekranın adı: tarayıcı sekmesi, geçmiş ve ekran okuyucu bunu okur (KSQ-05: sekmede hep "Kesit SQL" yazıyordu) */
+function ekranAdi(){ return S.view==='lesson'&&LMAP[S.id] ? LMAP[S.id].title : S.view==='path'&&PMAP[S.id] ? 'Öğrenme yolu: '+PMAP[S.id].name : S.view==='pratiksoru'&&PRMAP[S.id] ? 'Pratik: '+PRMAP[S.id].title : S.view==='play'&&S.id ? 'SQL Arena: '+S.id : NAVTITLE[S.view]||(S.view==='menu'?'Menü':S.view); }
+function sekmeAdi(){ document.title = S.view==='home' ? 'Kesit SQL' : ekranAdi()+' · Kesit SQL'; }
 function gcView(){
   if(!GC.code) return; const path=location.pathname+(location.hash||'').replace(/^#fiddle=.*/,'#fiddle'); if(path===GC.last) return; GC.last=path;
-  const t = S.view==='lesson'&&LMAP[S.id] ? LMAP[S.id].title : S.view==='path'&&PMAP[S.id] ? 'Öğrenme yolu: '+PMAP[S.id].name : S.view==='pratiksoru'&&PRMAP[S.id] ? 'Pratik: '+PRMAP[S.id].title : S.view==='play'&&S.id ? 'SQL Arena: '+S.id : NAVTITLE[S.view]||S.view;
-  gcSend({path, title:'Kesit SQL · '+t});
+  gcSend({path, title:'Kesit SQL · '+ekranAdi()});
 }
 function gcEvent(name, title){ olOlay(name); gcSend({path:name, title:title||name, event:true}); }
 function render(){
   if(S.view!=='home') startEngine();
-  renderNav(); renderStats(); setTimeout(gcView,0); setTimeout(olEkran,0);
+  sekmeAdi(); renderNav(); renderStats(); setTimeout(gcView,0); setTimeout(olEkran,0);
   const v=S.view, main=$('#main');
   try{
   if(v==='home') main.innerHTML=viewHome();
