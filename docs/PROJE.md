@@ -319,4 +319,4 @@ Sol üstte "‹ Kesit", her dersin sonunda Önceki/Sonraki. Kaldığın ders `ke
 | 2026-12-24 | Ortak gezinme |
 | 2026-12-24 | Sınır denetimi, `OUTER` isteğe bağlı, "X kullan" ve geçici tablo şartı, sekmede ders adı; bu belge `PROJE_REHBERI.md` yerine `PROJE.md` oldu ve baştan yazıldı |
 | 2026-12-24 | Telefonda Dersler ve Pratik listesi bölümlere katlanıyor (53 → 7, 74 → 8 ekran boyu); `lag-lead` 5. görevin çözümü metindeki gibi teslimleri sayıyor |
-| 2026-12-24 | Ortak kayıt ve tekrar parçası, 30 günlük yedek hatırlatması, iki sekmede tekrar kaybı düzeldi. Ders: kayıt kodunu değiştirmeden önce yayındaki sürümün kendi koduyla dolu bir kayıt yazdırıldı ve yeni sürümde alan alan karşılaştırıldı |
+| 2026-12-24 | Ortak kayıt ve tekrar parçası, 30 günlük yedek hatırlatması, iki sekmede tekrar kaybı düzeldi; Pratik'teki "Merdiven" kutusu iç boşluk aldı. Ders: kayıt kodunu değiştirmeden önce yayındaki sürümün kendi koduyla dolu bir kayıt yazdırıldı ve yeni sürümde alan alan karşılaştırıldı |
