@@ -12,6 +12,7 @@ Bu dal (`kaynak`), yayındaki sitenin (`main` dalı) bütün dosyalarını ve bu
 | `c1.js` … `c44.js`, `cx.js` | Dersler, öğrenme yolları, pratik görevleri, sınavlar. Sonra yüklenen dosya öncekileri yerinde değiştirebilir. `c35.js` son düzeltme katmanıdır: yol sırası, seviye testi, yöntem kuralları, yeni dersler. `c36.js` BT İş Analisti yolu ve onun on bir dersidir; metindeki sayılar `SQLP_BA_SAYI` nesnesinden gelir, `ba_sayilar.js` denetler. `c37.js` Sorgu Optimizasyonu dersleri, `c38.js` mevcut performans derslerinin genişletilmesi, yeni bitirme projeleri (`opt-proje`, `bv-proje`, `ai-proje`), `op*` pratik görevleri, sözlük ve yol bağlantılarıdır. `c39.js` SQL Server Operasyon ve Güvenlik yolu (`ops-*` dersleri, `sg*` pratik görevleri). `c45.js` ve `c46.js` güncellik radarı eklemeleri (PostgreSQL 19; SQL Server bulanık eşleme alıştırmaları ve DuckDB 2.0 `variant-json` dersi). |
 | `plan-ciktilari.js` | Derslerdeki PostgreSQL plan çıktıları. Üretilen dosya: `araclar/denetim/opt_cikti.mjs` PGlite ile çalıştırır, sorgular `opt_sorgular.json` içinde. Elle düzenlenmez. |
 | `ipuclari.js` | Alıştırma ipuçları. `araclar/denetim/ipucu_uret.js` üretir; elle yazılanlar `araclar/denetim/ipucu_elle.json` içinde. |
+| `sinir-senaryolari.js` | Sınırın üstüne satır koyan gizli kopyalar (4g). Üretilen dosya: `araclar/denetim/sinir_uret.js`. |
 | `bilinen-sinirlar.js` | Veri setleri sayfasındaki “Bilerek bırakılanlar ve bilinen sınırlamalar” metinleri. |
 | `arena-data.js` | SQL Arena: meydan okumalar, dedektif vakaları, tahmin, bulmaca. |
 | `belge.js` | Tamamlama belgesi. |
@@ -161,6 +162,15 @@ Sunucu ve ağ isteği yoktur. Her şey `sqlpatika.v1` içindeki geri uyumlu `pil
 - **Merdiven ve desen haritası:** `SQLP_MERDIVEN`, `SQLP_DESEN` (`c42.js`) var olan görevlere bağlanır. Yeni görev eklemez.
 - Tarayıcıda: `qa` içinde `node kiyas_tarayici.js`. Beklenen: `HATA 0`.
 
+### 4g. Sınır denetimi ve yöntem şartı (24 Aralık 2026)
+- **Sorun:** "500 TL ve üzeri" diyen görevde veride tam 500 yoksa `> 500` cevabı da aynı sonucu verir. Gizli varyant yalnız satır sildiği için bunu görmez.
+- **Senaryo:** `sinir-senaryolari.js` her kayıtta `[işaretin çözümdeki yerleri, işaret, sınır, veri değişikliği]` tutar; dosyanın sonu kayıtları görevlerin `sinir` alanına bağlar. `DX.sinirFail` (varyantFail'in son adımı) cevabı yalnız iki şart birden tutunca reddeder: o kopyada çözümden farklı **ve** işareti kaydırılmış çözümle birebir aynı.
+- **Üretim:** `node sinir_uret.js` (boş makinede yaklaşık 6 dakika), `FILTER='^ders#'` ile yalnız o görevler. Üç yol dener: sütunu sınıra eşitlemek; tarihi sabit günden tam N gün geriye ya da ikinci tarihten tam N saniye sonraya almak; satır silerek grup sayısını tam sınıra indirmek. Aynı `CASE` hem `SELECT`'te hem `GROUP BY`'da ise işaretler birlikte kaydırılır.
+- **Denetim:** `node sinir_denetle.js` (CI). Kaydırılmış cevaplar reddedilir; çözümün `NOT (...)`, ters yazım, `alt` ve öteki SQL türü biçimleri geçer; senaryosu olmayan yeni karşılaştırma `KAPSAMSIZ` diye düşer. Son sonuç: 120 yanlış reddedildi, 869 doğru geçti, HATA 0.
+- **Kapsam dışı:** Sınıra veri konamayan 114 karşılaştırma `sinir_kapsam.json` içinde yazılıdır (oran, yıl kesri, hesaplı sınır, veritabanı görünümü gibi). Tarih *sabitine* göre sınır (`>= '2024-11-01'`) hiç denetlenmez.
+- **Elle kapatma:** Metni sınırı açık söylemeyen görev `sinir_serbest.json` içine gerekçesiyle yazılır; önce metni düzeltmeyi dene.
+- **Yöntem şartı:** `yontemSartlari` metinde "X ile", "X kullanarak", "X kullan" ve `#tablo` arar. LEFT/RIGHT/FULL JOIN'de `OUTER` isteğe bağlıdır. `yontemSerbest: true` görevi muaf tutar. Denetim: `tests/yontem-sarti.cjs`.
+
 ### 4b. Önkoşul taraması
 ```bash
 node onkosul.js
@@ -294,13 +304,13 @@ Ders ve yol süreleri `index.html` içindeki `sureDk`, `dkAralik`, `saatAralik` 
 ## Yayına alma
 Site `main` dalından sunulur. `main` dalına **yalnız aşağıdaki dosyalar** gider; `araclar/` ve `NASIL.md` gitmez.
 
-Site dosyaları (tam liste): `index.html`, `db.js`, `hv.js`, `lk.js`, `ik.js`, `bk.js`, `ops.js`, `sis.js`, `dialect.js`, `c1.js` … `c44.js`, `cx.js`, `plan-ciktilari.js`, `ipuclari.js`, `arena-data.js`, `config.js`, `bilinen-sinirlar.js`, `belge.js`, `sw.js`, `base-<özet>.b64.txt`, `manifest.webmanifest`, `favicon.svg`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-512-maskable.png`, `og.png`, `vendor/`, `ekran/`, `README.md`, `LICENSE`, `LICENSE-ICERIK.md`, `.nojekyll`.
+Site dosyaları (tam liste): `index.html`, `db.js`, `hv.js`, `lk.js`, `ik.js`, `bk.js`, `ops.js`, `sis.js`, `dialect.js`, `c1.js` … `c46.js`, `cx.js`, `sinir-senaryolari.js`, `ortak-gezinme.js`, `plan-ciktilari.js`, `ipuclari.js`, `arena-data.js`, `config.js`, `bilinen-sinirlar.js`, `belge.js`, `sw.js`, `base-<özet>.b64.txt`, `manifest.webmanifest`, `favicon.svg`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-512-maskable.png`, `og.png`, `vendor/`, `ekran/`, `README.md`, `LICENSE`, `LICENSE-ICERIK.md`, `.nojekyll`.
 
 Eski sürümden kaldırılacaklar: `hesap.js`, `hesap-secenegi/`, `YAYIN.md`.
 
 ```bash
 git checkout main
-git checkout kaynak -- veri index.html db.js hv.js lk.js ik.js bk.js ops.js sis.js dialect.js c[0-9]*.js cx.js plan-ciktilari.js ipuclari.js arena-data.js config.js bilinen-sinirlar.js belge.js sw.js manifest.webmanifest favicon.svg apple-touch-icon.png icon-192.png icon-512.png icon-512-maskable.png og.png vendor ekran README.md LICENSE LICENSE-ICERIK.md .nojekyll base-*.b64.txt
+git checkout kaynak -- veri index.html db.js hv.js lk.js ik.js bk.js ops.js sis.js dialect.js c[0-9]*.js cx.js sinir-senaryolari.js ortak-gezinme.js plan-ciktilari.js ipuclari.js arena-data.js config.js bilinen-sinirlar.js belge.js sw.js manifest.webmanifest favicon.svg apple-touch-icon.png icon-192.png icon-512.png icon-512-maskable.png og.png vendor ekran README.md LICENSE LICENSE-ICERIK.md .nojekyll base-*.b64.txt
 git rm -r --ignore-unmatch hesap.js hesap-secenegi YAYIN.md
 git rm --cached --ignore-unmatch base-<eski-özet>.b64.txt   # veritabanı yenilendiyse eskisini kaldır
 git commit -m "..." && git push origin main

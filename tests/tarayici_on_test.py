@@ -6,7 +6,9 @@
 3) Tur 2 (19 Aralık 2026): tek alanı bozuk yedek "yüklendi" deniyordu, sonra her kayıt reddedildiği için oturumdaki bütün
    ilerleme kayboluyordu. Artık yedek hiçbir şey değiştirmeden reddedilir.
 4) Tur 2: MB'larca yapıştırılan taslak depolamayı doldurup sonraki bütün ilerlemeyi kaydedilmez yapıyordu.
-5) Tur 2: "PIVOT ile" isteyen görev CASE ile koşullu toplamı da kabul ediyordu."""
+5) Tur 2: "PIVOT ile" isteyen görev CASE ile koşullu toplamı da kabul ediyordu.
+6) 24 Aralık 2026: "500 TL ve üzeri" isteyen görev `> 500` cevabını, "geçici tablo" isteyen görev tablosuz cevabı kabul ediyor,
+   RIGHT JOIN görevi RIGHT OUTER JOIN yazımını reddediyordu. 7) Sekmede hep "Kesit SQL" yazıyordu."""
 import functools, http.server, json, os, sys, threading
 from playwright.sync_api import sync_playwright
 
@@ -41,7 +43,7 @@ def main():
         son = json.loads(a.evaluate('(k) => localStorage.getItem(k)', ANAHTAR) or '{}')
         # Sıfırla geri alınabilir mi
         c = ctx.new_page(); c.on('pageerror', lambda e: hatalar.append(str(e)))
-        c.goto(adres + '#ders-ds-olasilik/1'); c.wait_for_selector('#sqlEditor', timeout=120000)
+        c.goto(adres + '#ders-ds-olasilik/1'); c.wait_for_selector('#sqlEditor', timeout=120000); c.wait_for_selector('[data-act=submit]:not([disabled])', timeout=120000)   # motor hazır olunca ekran yeniden çizilir, erken basılan Sıfırla'nın iletisi silinirdi
         yazilan = 'SELECT channel, 123 AS emek FROM orders'
         c.fill('#sqlEditor', yazilan); c.wait_for_timeout(300)
         c.get_by_role('button', name='Sıfırla').click(); c.wait_for_timeout(300)
@@ -74,6 +76,21 @@ def main():
         d.fill('#sqlEditor', "SELECT channel, SUM(CASE WHEN status='delivered' THEN 1 ELSE 0 END) AS delivered, SUM(CASE WHEN status='shipped' THEN 1 ELSE 0 END) AS shipped, SUM(CASE WHEN status='cancelled' THEN 1 ELSE 0 END) AS cancelled, SUM(CASE WHEN status='returned' THEN 1 ELSE 0 END) AS returned FROM orders GROUP BY channel;")
         d.click('[data-act=submit]'); d.wait_for_timeout(1200)
         pivot_fb = d.evaluate("() => (document.querySelector('#fb') || {}).innerText || ''")
+        # 6) Cevap denetimi (24 Aralık 2026): sınır, aynı komutun öteki yazımı, geçici tablo. Yanlış reddedilir, doğru kabul edilir.
+        cevaplar = [
+            ('mantik/1', "SELECT name, price FROM products WHERE category = N'Giyim' AND price > 500;", 'Sınır değerinde'),
+            ('mantik/1', "SELECT name, price FROM products WHERE category = N'Giyim' AND NOT price < 500;", 'Doğru!'),
+            ('right-full-join/3', d.evaluate("() => window.SQLP_DIALECT.forward(window.SQLP_LESSONS.find(x => x.id === 'right-full-join').ex[2].sol, 'tsql').replace(/RIGHT JOIN/i, 'RIGHT OUTER JOIN')"), 'Doğru!'),
+            ('ts-gecici/3', 'SELECT TOP 3 city, COUNT(*) musteri FROM customers WHERE city IS NOT NULL GROUP BY city ORDER BY COUNT(*) DESC, city;', '#sehir geçici tablosunu'),
+            ('ts-gecici/3', 'SELECT city, COUNT(*) AS musteri INTO #sehir FROM customers WHERE city IS NOT NULL GROUP BY city; SELECT TOP 3 city, musteri FROM #sehir ORDER BY musteri DESC, city;', 'Doğru!')]
+        cevap_sonuc = []
+        for ders, sorgu, beklenen in cevaplar:
+            d.goto(adres + '#ders-' + ders); d.wait_for_timeout(400); d.wait_for_selector('[data-act=submit]:not([disabled])', timeout=120000)
+            d.fill('#sqlEditor', sorgu); d.click('[data-act=submit]'); d.wait_for_selector('#fb .msg', timeout=60000)
+            cevap_sonuc.append((ders, sorgu, beklenen, d.inner_text('#fb')))
+        # 7) Sekme adı: açık ekranın adı yazar, ana sayfada yalnız uygulama adı
+        ders_basligi = d.title(); d.goto(adres + '#curr'); d.wait_for_timeout(400); liste_basligi = d.title()
+        d.goto(adres + '#home'); d.wait_for_timeout(400); basliklar = (ders_basligi, liste_basligi)
         tarayici.close()
     srv.shutdown()
     sorun = []
@@ -94,11 +111,16 @@ def main():
         sorun.append(f'dev taslaktan sonra çözülen alıştırma kayda geçmedi (xp {xp_once} -> {xp_sonra})')
     if 'PIVOT' not in pivot_fb or 'Doğru!' in pivot_fb:
         sorun.append('PIVOT isteyen görev CASE ile koşullu toplamı kabul etti: ' + pivot_fb[:80].replace(chr(10), ' '))
+    for ders, sorgu, beklenen, fb in cevap_sonuc:
+        if beklenen not in fb:
+            sorun.append(f'{ders}: "{beklenen}" bekleniyordu, çıkan: {fb[:110]!r} · {sorgu[:90]}')
+    if basliklar[0] == 'Kesit SQL' or not basliklar[0].endswith(' · Kesit SQL') or basliklar[1] != 'Dersler · Kesit SQL':
+        sorun.append(f'sekmede açık ekranın adı yok: {basliklar}')
     if hatalar:
         sorun.append('sayfa hatası: ' + hatalar[0][:200])
     if sorun:
         print('TARAYICI ÖN TEST: KIRMIZI\n- ' + '\n- '.join(sorun)); sys.exit(1)
-    print('TARAYICI ÖN TEST: TEMİZ (iki sekme, Sıfırla, bozuk yedek, dev taslak, PIVOT)')
+    print('TARAYICI ÖN TEST: TEMİZ (iki sekme, Sıfırla, bozuk yedek, dev taslak, PIVOT, cevap denetimi, sekme adı)')
 
 
 if __name__ == '__main__':
