@@ -8,7 +8,8 @@
 4) Tur 2: MB'larca yapıştırılan taslak depolamayı doldurup sonraki bütün ilerlemeyi kaydedilmez yapıyordu.
 5) Tur 2: "PIVOT ile" isteyen görev CASE ile koşullu toplamı da kabul ediyordu.
 6) 24 Aralık 2026: "500 TL ve üzeri" isteyen görev `> 500` cevabını, "geçici tablo" isteyen görev tablosuz cevabı kabul ediyor,
-   RIGHT JOIN görevi RIGHT OUTER JOIN yazımını reddediyordu. 7) Sekmede hep "Kesit SQL" yazıyordu."""
+   RIGHT JOIN görevi RIGHT OUTER JOIN yazımını reddediyordu. 7) Sekmede hep "Kesit SQL" yazıyordu.
+8) 24 Aralık 2026: telefonda Dersler 52, Pratik 74 ekran boyuydu; bölümler artık kapalı gelir, kaldığın bölüm açık olur."""
 import functools, http.server, json, os, sys, threading
 from playwright.sync_api import sync_playwright
 
@@ -91,6 +92,16 @@ def main():
         # 7) Sekme adı: açık ekranın adı yazar, ana sayfada yalnız uygulama adı
         ders_basligi = d.title(); d.goto(adres + '#curr'); d.wait_for_timeout(400); liste_basligi = d.title()
         d.goto(adres + '#home'); d.wait_for_timeout(400); basliklar = (ders_basligi, liste_basligi)
+        # 8) Telefonda uzun listeler: bölümler kapalı, kaldığın bölüm açık; elle açılan hatırlanır; aramada düz liste
+        tel = tarayici.new_context(service_workers='block', viewport={'width': 390, 'height': 844}); t = tel.new_page(); t.on('pageerror', lambda e: hatalar.append(str(e)))
+        liste_sonuc = {}
+        for ekran in ('curr', 'pratik'):
+            t.goto(adres + '#' + ekran); t.wait_for_selector('#' + {'curr': 'currList', 'pratik': 'prList'}[ekran] + ' .litem', state='attached', timeout=60000); t.wait_for_timeout(400)
+            liste_sonuc[ekran] = (t.evaluate('document.documentElement.scrollHeight / innerHeight'), t.locator('.moddet').count(), t.locator('.moddet[open]').count())
+        if t.locator('.moddet').count() > 3:
+            t.locator('.moddet>summary').nth(3).click(); t.goto(adres + '#curr'); t.wait_for_timeout(300); t.goto(adres + '#pratik'); t.wait_for_timeout(300)
+        liste_sonuc['hatirla'] = t.locator('.moddet[open]').count() == 2
+        t.fill('#prQ', 'kohort'); t.wait_for_timeout(500); liste_sonuc['arama'] = (t.locator('.moddet').count(), t.locator('#prList .litem').count())
         tarayici.close()
     srv.shutdown()
     sorun = []
@@ -116,11 +127,19 @@ def main():
             sorun.append(f'{ders}: "{beklenen}" bekleniyordu, çıkan: {fb[:110]!r} · {sorgu[:90]}')
     if basliklar[0] == 'Kesit SQL' or not basliklar[0].endswith(' · Kesit SQL') or basliklar[1] != 'Dersler · Kesit SQL':
         sorun.append(f'sekmede açık ekranın adı yok: {basliklar}')
+    for ekran in ('curr', 'pratik'):
+        boy, bolum, acik = liste_sonuc[ekran]
+        if boy > 12 or bolum < 10 or acik != 1:
+            sorun.append(f'telefonda {ekran} listesi uzun ya da bölümsüz: {boy:.0f} ekran, {bolum} bölüm, {acik} açık (beklenen: en çok 12 ekran, yalnız kaldığın bölüm açık)')
+    if not liste_sonuc['hatirla']:
+        sorun.append('telefonda elle açılan bölüm başka ekrana gidip dönünce kapandı')
+    if liste_sonuc['arama'][0] or not liste_sonuc['arama'][1]:
+        sorun.append(f"arama sırasında sonuçlar kapalı bölümde kaldı: {liste_sonuc['arama']}")
     if hatalar:
         sorun.append('sayfa hatası: ' + hatalar[0][:200])
     if sorun:
         print('TARAYICI ÖN TEST: KIRMIZI\n- ' + '\n- '.join(sorun)); sys.exit(1)
-    print('TARAYICI ÖN TEST: TEMİZ (iki sekme, Sıfırla, bozuk yedek, dev taslak, PIVOT, cevap denetimi, sekme adı)')
+    print('TARAYICI ÖN TEST: TEMİZ (iki sekme, Sıfırla, bozuk yedek, dev taslak, PIVOT, cevap denetimi, sekme adı, telefonda liste boyu)')
 
 
 if __name__ == '__main__':
