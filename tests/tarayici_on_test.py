@@ -22,6 +22,10 @@ class Sessiz(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+DAR_KUTU = """() => { const o = []; for (const p of document.querySelectorAll('.panel')) { const r = p.getBoundingClientRect(); if (!r.width) continue; const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let n, m = 99, t = '';
+  while ((n = w.nextNode())) { if (!n.data.trim() || n.parentElement.closest('.sr-only')) continue; const g = document.createRange(); g.selectNodeContents(n); const q = g.getClientRects()[0]; if (q && q.width && q.left - r.left < m) { m = q.left - r.left; t = n.data.trim().slice(0, 40); } }
+  if (m < 8) o.push(t); } return o; }"""
+
 def main():
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Sessiz, directory=KOK))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -94,17 +98,23 @@ def main():
         d.goto(adres + '#home'); d.wait_for_timeout(400); basliklar = (ders_basligi, liste_basligi)
         # 8) Telefonda uzun listeler: bölümler kapalı, kaldığın bölüm açık; elle açılan hatırlanır; aramada düz liste
         tel = tarayici.new_context(service_workers='block', viewport={'width': 390, 'height': 844}); t = tel.new_page(); t.on('pageerror', lambda e: hatalar.append(str(e)))
-        liste_sonuc = {}
+        liste_sonuc, dar_kutu = {}, []
         for ekran in ('curr', 'pratik'):
             t.goto(adres + '#' + ekran); t.wait_for_selector('#' + {'curr': 'currList', 'pratik': 'prList'}[ekran] + ' .litem', state='attached', timeout=60000); t.wait_for_timeout(400)
             liste_sonuc[ekran] = (t.evaluate('document.documentElement.scrollHeight / innerHeight'), t.locator('.moddet').count(), t.locator('.moddet[open]').count())
         if t.locator('.moddet').count() > 3:
             t.locator('.moddet>summary').nth(3).click(); t.goto(adres + '#curr'); t.wait_for_timeout(300); t.goto(adres + '#pratik'); t.wait_for_timeout(300)
         liste_sonuc['hatirla'] = t.locator('.moddet[open]').count() == 2
+        # 9) Kutu yazısı kenara yapışmasın (Pratik'teki "Merdiven" kutusunun iç boşluğu yoktu)
+        for ekran in ('home', 'paths', 'curr', 'pratik', 'review', 'profile', 'test', 'sinav', 'data', 'dict', 'hakkinda'):
+            t.evaluate("(g) => { const b = document.createElement('button'); b.dataset.go = g; document.querySelector('#main').append(b); b.click(); }", ekran); t.wait_for_timeout(500)
+            dar_kutu += [f'{ekran}: {x}' for x in t.evaluate(DAR_KUTU)]
+        t.goto(adres + '#curr'); t.wait_for_timeout(300); t.goto(adres + '#pratik'); t.wait_for_selector('#prQ')
         t.fill('#prQ', 'kohort'); t.wait_for_timeout(500); liste_sonuc['arama'] = (t.locator('.moddet').count(), t.locator('#prList .litem').count())
         tarayici.close()
     srv.shutdown()
     sorun = []
+    if dar_kutu: sorun.append('kutu yazısı kenara 8 pikselden yakın: ' + '; '.join(dar_kutu[:6]))
     if 'iki-sekme-a:0' not in (son.get('ex') or {}):
         sorun.append("B sekmesinin kaydı A sekmesinde çözülen alıştırmayı sildi (ex['iki-sekme-a:0'] yok)")
     if not any('SELECT 42' in str(v) for v in (son.get('drafts') or {}).values()):
