@@ -1,4 +1,4 @@
-<!doctype html><html lang="tr"><head><meta charset=utf8><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://olcum.ysfdurak.com 'sha256-9gbV+nGIXXL3ish3CrRize6ItpHQsaYbpeZ3p3ccmRM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://olcum.ysfdurak.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><script src="tasima.js"></script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!doctype html><html lang="tr"><head><meta charset=utf8><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://olcum.ysfdurak.com 'sha256-NXRDlJKVUnf0xjszSt9IEMwLgt3tEehnOoBM7oneYUg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://olcum.ysfdurak.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><script src="tasima.js"></script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Kesit SQL: sıfırdan ileri seviyeye ücretsiz, Türkçe SQL eğitimi. Kurulum ve hesap yok; tarayıcında çalışan bir SQL veritabanıyla 297 ders, 2.015 otomatik denetlenen alıştırma, 5 SQL türü ve BigQuery modülü.">
 <meta name="theme-color" content="#D3352C">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -208,6 +208,12 @@ button.chip[aria-pressed="true"]{background:var(--ink); border-color:var(--ink);
 .lvl-head{display:flex; gap:12px; align-items:center; flex-wrap:wrap}
 .mod-head{padding:10px 14px 6px; font-size:.75rem; text-transform:uppercase; letter-spacing:.09em; font-weight:600; color:var(--muted); border-top:1px solid var(--line); background:var(--surface-2)}
 .mod-head:first-child{border-top:0; border-radius:var(--r) var(--r) 0 0}
+.moddet{border-top:1px solid var(--line)} .moddet:first-child{border-top:0}
+.moddet>summary{border-top:0; min-height:48px; padding:8px 14px; display:flex; align-items:center; gap:10px; cursor:pointer; list-style:none; color:var(--ink); font-size:.8rem; letter-spacing:.04em}
+.moddet>summary::-webkit-details-marker{display:none}
+.moddet>summary small{margin-left:auto; font-weight:400; letter-spacing:0; white-space:nowrap}
+.moddet>summary::after{content:"\25BE"; color:var(--muted)} .moddet:not([open])>summary::after{transform:rotate(-90deg)}
+.moddet+.moddet>summary{border-radius:0}
 .filters{display:flex; gap:8px; flex-wrap:wrap}
 .filters button{border:1px solid var(--line); background:var(--surface); padding:6px 12px; border-radius:99px; font-size:.84rem; font-weight:500; color:var(--muted)}
 .filters button[aria-pressed="true"]{background:var(--ink); color:var(--bg); border-color:var(--ink)}
@@ -659,7 +665,7 @@ function pilotBos(){ return {tests:[], aktifDk:0, dersBaslangic:{}, dersBitis:{}
 function pilotKirp(t){ return t.length>20 ? [t[0]].concat(t.slice(-19)) : t; } /* ilk test silinmez */
 function pilotNorm(p){ const b=pilotBos(); p=(p&&typeof p==='object')?p:{}; return {tests:Array.isArray(p.tests)?pilotKirp(p.tests):[], aktifDk:Math.max(0,+p.aktifDk||0), dersBaslangic:p.dersBaslangic||b.dersBaslangic, dersBitis:p.dersBitis||b.dersBitis, takilma:p.takilma||b.takilma}; }
 function pilotBirlestir(a,b){ a=pilotNorm(a); b=pilotNorm(b); const g={}; a.tests.concat(b.tests).forEach(t=>{ g[[t.tarih,t.puan,t.toplam,t.seviye].join('|')]=t; }); const ilk=(x,y)=>{ const o=Object.assign({},x); for(const k in y) if(!o[k]||String(y[k])<String(o[k])) o[k]=y[k]; return o; }; const tk=Object.assign({},a.takilma); for(const k in b.takilma) tk[k]=Math.max(tk[k]||0,b.takilma[k]); return {tests:pilotKirp(Object.values(g).sort((x,y)=>String(x.tarih)<String(y.tarih)?-1:1)), aktifDk:Math.max(a.aktifDk,b.aktifDk), dersBaslangic:ilk(a.dersBaslangic,b.dersBaslangic), dersBitis:ilk(a.dersBitis,b.dersBitis), takilma:tk}; }
-const PILOT_SURUM='v13'; /* sw.js önbellek sürümüyle birlikte artır */
+const PILOT_SURUM='v14'; /* sw.js önbellek sürümüyle birlikte artır */
 const DEFAULTS = () => ({done:{}, ex:{}, xp:0, days:{}, placement:null, drafts:{}, last:null, seen:{}, dialect:'pg', dialectChosen:false, goal:null, goalChosen:false, rv:{}, rvc:0, dl:{}, theme:'auto', pilot:pilotBos()});
 let P = Object.assign(DEFAULTS(), load()); P.pilot=pilotNorm(P.pilot);
 function applyTheme(){ const r=document.documentElement; if(P.theme==='light'||P.theme==='dark') r.setAttribute('data-theme',P.theme); else r.removeAttribute('data-theme'); }
@@ -1054,6 +1060,11 @@ function viewPath(id){
 
 /* ---------- Müfredat ---------- */
 let currFilter={lv:'all', q:''};
+/* Telefonda uzun listeler (KSQ-04): Dersler 52, Pratik 74 ekran boyuydu. Dar ekranda bölümler kapalı gelir, kaldığın bölüm açık olur;
+   arama ve konu seçimi varken liste düz açılır. Elle açılıp kapanan bölüm sayfada kalındığı sürece hatırlanır. Kesit Power BI'daki düzen. */
+const darEkran=()=>window.innerWidth<=760, FOLD={};
+function foldHTML(key, ad, n, dn, open, body){ const o=FOLD[key]===undefined?open:FOLD[key]; return '<details class="moddet" data-fold="'+esc(key)+'"'+(o?' open':'')+'><summary class="mod-head"><span>'+esc(ad)+'</span><small class="muted num">'+dn+'/'+n+'</small></summary>'+body+'</details>'; }
+document.addEventListener('click', ev=>{ const m=ev.target.closest&&ev.target.closest('.moddet>summary'); if(m) FOLD[m.parentNode.dataset.fold]=!m.parentNode.open; });
 function viewCurr(){
   return '<div class="wrap"><div><h1>Dersler</h1><p class="muted" style="max-width:66ch;margin:6px 0 0">Çekirdek dersler üç seviyede, önkoşul sırasıyla dizilir. Rol ve veri seti dersleri ayrı bölümdedir. İstediğin dersi açabilirsin.</p></div><div class="row"><input class="input" id="currQ" aria-label="Ders ara" placeholder="Ders ara: JOIN, pencere (window), T-SQL, kohort…" value="'+esc(currFilter.q)+'" style="max-width:360px"><div class="filters">'+['all'].concat(LEVELS.map(l=>l.id)).map(x=>'<button data-lvf="'+x+'" aria-pressed="'+(currFilter.lv===x)+'">'+(x==='all'?'Tümü':lvName(x))+'</button>').join('')+'</div></div><div id="currList">'+currList()+'</div></div>';
 }
@@ -1066,14 +1077,16 @@ function lessonMatch(l,terms){ const h=lessonHay(l); return terms.some(t=>h.incl
 function glossHits(terms){ return GLOSSARY.filter(g=>{ const h=trl(g[0]+' '+g[1]); return terms.some(t=>h.includes(t)); }); }
 function currList(){
   const q=currFilter.q.trim(), terms=q?searchTerms(q):[]; const on=l=>!q||lessonMatch(l,terms); let h='';
+  const fold=!q&&darEkran(), nx=fold?devamDersi():null;
+  const modHTML=m=>fold?foldHTML('d:'+m.items[0].L+':'+m.n, m.n, m.items.length, m.items.filter(l=>P.done[l.id]).length, !!nx&&m.items.some(l=>l.id===nx.id), m.items.map(l=>lessonRow(l)).join('')):'<div class="mod-head">'+esc(m.n)+'</div>'+m.items.map(l=>lessonRow(l)).join('');
   LEVELS.forEach(L=>{
     if(currFilter.lv!=='all' && currFilter.lv!==L.id) return;
     const mods=coreOfLevel(L.id).map(m=>({n:m.n, items:m.items.filter(on)})).filter(m=>m.items.length);
     if(!mods.length) return;
-    h+='<section class="lvl-block" style="margin-bottom:28px"><div class="lvl-head"><h2>'+L.name+'</h2><span class="muted" style="font-size:.88rem">'+L.desc+'</span></div><div class="panel lessons">'+mods.map(m=>'<div class="mod-head">'+esc(m.n)+'</div>'+m.items.map(l=>lessonRow(l)).join('')).join('')+'</div></section>';
+    h+='<section class="lvl-block" style="margin-bottom:28px"><div class="lvl-head"><h2>'+L.name+'</h2><span class="muted" style="font-size:.88rem">'+L.desc+'</span></div><div class="panel lessons">'+mods.map(modHTML).join('')+'</div></section>';
   });
   const ex=LESSONS.filter(l=>isExtraLesson(l)&&on(l)&&(currFilter.lv==='all'||currFilter.lv===l.L));
-  if(ex.length){ const mods=[]; ex.forEach(l=>{ let m=mods.find(x=>x.n===l.mod); if(!m){ m={n:l.mod,items:[]}; mods.push(m); } m.items.push(l); }); h+='<section class="lvl-block" style="margin-bottom:28px"><div class="lvl-head"><h2>Rol ve veri seti dersleri</h2><span class="muted" style="font-size:.88rem">Çekirdek dersleri varsayar; öğrenme yolları bunları doğru sıraya koyar.</span></div><div class="panel lessons">'+mods.map(m=>'<div class="mod-head">'+esc(m.n)+'</div>'+m.items.map(l=>lessonRow(l)).join('')).join('')+'</div></section>'; }
+  if(ex.length){ const mods=[]; ex.forEach(l=>{ let m=mods.find(x=>x.n===l.mod); if(!m){ m={n:l.mod,items:[]}; mods.push(m); } m.items.push(l); }); h+='<section class="lvl-block" style="margin-bottom:28px"><div class="lvl-head"><h2>Rol ve veri seti dersleri</h2><span class="muted" style="font-size:.88rem">Çekirdek dersleri varsayar; öğrenme yolları bunları doğru sıraya koyar.</span></div><div class="panel lessons">'+mods.map(modHTML).join('')+'</div></section>'; }
   const gl=q?glossHits(terms).slice(0,6):[];
   if(gl.length) h+='<section class="lvl-block"><div class="lvl-head"><h2>Sözlükte</h2></div><div class="gl">'+gl.map(g=>'<div class="panel term"><b>'+esc(g[0])+'</b><p>'+g[1]+'</p></div>').join('')+'</div></section>';
   return h || '<div class="panel empty">Aramana uyan ders bulunamadı.</div>';
@@ -1925,9 +1938,12 @@ function viewPratik(){
 }
 function prListHTML(){
   const ls=prList(); if(!ls.length) return '<div class="panel empty">Bu filtrelere uyan görev yok.</div>';
+  const fold=!prFilter.q.trim()&&!prFilter.t&&darEkran(), nx=fold?ls.find(p=>!prDone(p)):null; /* dar ekranda konulara bölünür (KSQ-04) */
+  const konular=it=>{ const m=new Map(); it.forEach(p=>{ if(!m.has(p.t)) m.set(p.t,[]); m.get(p.t).push(p); }); return [...m]; };
+  const satir=p=>'<button class="litem pritem" data-pr="'+p.id+'"><span class="check '+(prDone(p)?'done':'')+'">'+(prDone(p)?ICON.tick:'')+'</span><span style="min-width:0"><b>'+esc(p.title)+'</b><small>'+esc(plain(p.q)).slice(0,120)+'</small></span><span class="row" style="gap:6px;flex-wrap:nowrap"><span class="chip">'+esc(PRT[p.t]||p.t)+'</span>'+(p.dl&&p.dl.length===1?'<span class="chip">'+esc(DNAME[p.dl[0]])+'</span>':'')+stars(p.d)+'</span></button>';
   let h='';
   LEVELS.forEach(L=>{ const items=ls.filter(p=>p.L===L.id); if(!items.length) return;
-    h+='<section class="lvl-block" style="margin-bottom:22px"><div class="lvl-head"><h2>'+L.name+'</h2><span class="muted" style="font-size:.85rem">'+items.length+' görev · '+items.filter(prDone).length+' çözüldü</span></div><div class="panel lessons">'+items.map(p=>'<button class="litem pritem" data-pr="'+p.id+'"><span class="check '+(prDone(p)?'done':'')+'">'+(prDone(p)?ICON.tick:'')+'</span><span style="min-width:0"><b>'+esc(p.title)+'</b><small>'+esc(plain(p.q)).slice(0,120)+'</small></span><span class="row" style="gap:6px;flex-wrap:nowrap"><span class="chip">'+esc(PRT[p.t]||p.t)+'</span>'+(p.dl&&p.dl.length===1?'<span class="chip">'+esc(DNAME[p.dl[0]])+'</span>':'')+stars(p.d)+'</span></button>').join('')+'</div></section>'; });
+    h+='<section class="lvl-block" style="margin-bottom:22px"><div class="lvl-head"><h2>'+L.name+'</h2><span class="muted" style="font-size:.85rem">'+items.length+' görev · '+items.filter(prDone).length+' çözüldü</span></div><div class="panel lessons">'+(fold?konular(items).map(([k,it])=>foldHTML('p:'+L.id+':'+k, PRT[k]||k, it.length, it.filter(prDone).length, !!nx&&it.includes(nx), it.map(satir).join(''))).join(''):items.map(satir).join(''))+'</div></section>'; });
   return h;
 }
 function viewPratikSoru(){

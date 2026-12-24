@@ -162,6 +162,10 @@ ayrildi = true; if (!ayni) { const k = kos(yol[2], yol[3], sql); ayni = !!k && c
 const yontemRe = ad => { const j = ad.match(/^(LEFT|RIGHT|FULL)(?:\s+OUTER)?\s+JOIN$/i); return j ? '\\b' + j[1] + '\\s+(?:OUTER\\s+)?JOIN\\b' : ...
 ```
 
+### Akış 5: Telefonda uzun liste (24 Aralık 2026)
+
+297 ders ve 602 görev düz liste olunca telefonda 53 ve 74 ekran boyu sürüyordu. `index.html` › `foldHTML` dar ekranda (en çok 760 px) her bölümü kapalı bir başlığa çevirir; başlıkta biten/toplam sayısı durur, yalnız kaldığın bölüm açık gelir. Arama yazılınca ya da konu seçilince liste düz açılır: sonuç kapalı bölümde kalsaydı "bulunamadı" sanılırdı. Bilgisayarda hiçbir şey değişmez. Elle açtığın bölüm `FOLD` içinde sayfa kapanana kadar tutulur, ilerleme kaydına yazılmaz.
+
 ### Öteki dosyalar
 
 | Dosya | İşi |
@@ -204,7 +208,7 @@ Kurumlar için sürüm paketi ayrıdır: kullanım ölçümü çıkarılmış bi
 | `tests/yontem-sarti.cjs` | Yöntem şartı kendi çözümünü reddetmez; `OUTER` isteğe bağlı; geçici tablo aranır | `progress-quality.yml` |
 | `tests/sinir-verisi.cjs` | Maaş, izin ve son fiyat sınırlarında gerçek satır var | `progress-quality.yml` |
 | `tests/soru-denetimi.cjs` | Konuyu bilmeyen biri şıkların biçiminden cevabı bulamaz | `progress-quality.yml` |
-| `tests/tarayici_on_test.py` | İki sekme, geri alma, bozuk yedek, yanlış yöntem, sınır, sekme adı (gerçek tarayıcı) | İki dalda da |
+| `tests/tarayici_on_test.py` | İki sekme, geri alma, bozuk yedek, yanlış yöntem, sınır, sekme adı, telefonda liste boyu (gerçek tarayıcı) | İki dalda da |
 | `tests/ekran/` | 12 ekran telefonda ve bilgisayarda; taşma, sayı eşitliği, dil | İki dalda da |
 | `oracle-denetim.yml` | Çözümler gerçek Oracle'da | Elle ya da `dialect.js` değişince |
 
@@ -307,3 +311,4 @@ Sol üstte "‹ Kesit", her dersin sonunda Önceki/Sonraki. Kaldığın ders `ke
 | 2026-12-22 | Dosya tarihi cihazın gününe göre (gece 00.00–03.00 arası bir önceki gün yazılıyordu) |
 | 2026-12-24 | Ortak gezinme |
 | 2026-12-24 | Sınır denetimi, `OUTER` isteğe bağlı, "X kullan" ve geçici tablo şartı, sekmede ders adı; bu belge `PROJE_REHBERI.md` yerine `PROJE.md` oldu ve baştan yazıldı |
+| 2026-12-24 | Telefonda Dersler ve Pratik listesi bölümlere katlanıyor (53 → 7, 74 → 8 ekran boyu); `lag-lead` 5. görevin çözümü metindeki gibi teslimleri sayıyor |

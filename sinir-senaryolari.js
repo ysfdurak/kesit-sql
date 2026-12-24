@@ -15,7 +15,7 @@ window.SQLP_SINIR = {
 "proje-hava#6": [[[162],">=","20","DELETE FROM \"hv_flights\" WHERE rowid > 81"]],
 "non-equi#3": [[[90],">=","250","UPDATE OR IGNORE \"products\" SET \"price\" = 250 WHERE rowid % 7 = 0"],[[102],"<","250","UPDATE OR IGNORE \"products\" SET \"price\" = 250 WHERE rowid % 7 = 0"]],
 "non-equi#6": [[[84],">=","1000","UPDATE OR IGNORE \"hv_routes\" SET \"distance_km\" = 1000 WHERE rowid % 7 = 0"],[[96],"<","1000","UPDATE OR IGNORE \"hv_routes\" SET \"distance_km\" = 1000 WHERE rowid % 7 = 0"]],
-"lag-lead#5": [[[116],">=","20","DELETE FROM \"lk_orders\" WHERE rowid > 841"]],
+"lag-lead#5": [[[106],">=","20","DELETE FROM \"lk_orders\" WHERE rowid > 801"]],
 "view-ileri#4": [[[61],">","1000","UPDATE OR IGNORE \"products\" SET \"price\" = 1000"]],
 "view-ileri#7": [[[64],">","3000","UPDATE OR IGNORE \"products\" SET \"price\" = 3000 WHERE rowid % 7 = 0"]],
 "sargable#2": [[[19],">","5000","UPDATE OR IGNORE \"products\" SET \"price\" = 5000 WHERE rowid % 7 = 0"]],
