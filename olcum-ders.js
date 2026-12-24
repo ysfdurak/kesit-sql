@@ -20,9 +20,9 @@
   document.head.appendChild(s);
 
   if (b.hasAttribute('data-uygulama')) {
-    // #ders-join, #ders-join/1, #ders/x (Excel), #/lesson/x/alistirma, #lesson/x, #info/x → ders:<x>; #pratik → pratik; boş → ana
+    // #ders-join, #ders-join/1, #ders-join@yol (Power BI'da öğrenme yolundan açılan ders), #ders/x (Excel), #/lesson/x/alistirma, #lesson/x, #info/x → ders:<x>; #pratik → pratik; boş → ana
     var ekranAdi = function () {
-      var h = decodeURIComponent(location.hash.replace(/^#\/?/, '').split('?')[0]), p = h.split('/');
+      var h = decodeURIComponent(location.hash.replace(/^#\/?/, '').split('?')[0]), p = h.replace(/@[^/]*/, '').split('/');
       var d = /^ders-(.+)$/.exec(p[0]);
       if (d) return temiz('ders:' + d[1]);
       if ((p[0] === 'lesson' || p[0] === 'info' || p[0] === 'ders') && p[1]) return temiz('ders:' + p[1]);
@@ -31,6 +31,13 @@
     var son = null;
     var izle = function () { var a = ekranAdi(); if (a !== son) { son = a; kuyruk(['ekran', a]); } };
     addEventListener('hashchange', izle);
+    addEventListener('popstate', izle);
+    // Python ve Power BI adresi pushState ile değiştirir; bu "hashchange" üretmez. 21-24 Aralık 2026 arasında ders
+    // geçişleri hiç ölçülmedi, bütün süre ilk açılan derse yazıldı.
+    ['pushState', 'replaceState'].forEach(function (f) {
+      var asil = history[f];
+      history[f] = function () { var r = asil.apply(this, arguments); setTimeout(izle, 0); return r; };
+    });
     izle();
     // Başka bir Kesit uygulamasına geçiş (ör. ana sayfadan /sql/): "gecis:<uygulama>"; panelde "uygulamaya geçiş" olarak sayılır.
     var bolum = function (yol) { return yol.split('/')[1] || ''; };
