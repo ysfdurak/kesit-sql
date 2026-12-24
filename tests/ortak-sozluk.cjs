@@ -3,7 +3,7 @@
 // Çalıştırma: node tests/ortak-sozluk.cjs
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path');
-const DOSYALAR = ["index.html"];
+const DOSYALAR = ["index.html", "kesit-kayit.js"];
 const kok = path.resolve(__dirname, '..');
 const metin = DOSYALAR.map(f => fs.readFileSync(path.join(kok, f), 'utf8')).join('\n');
 const KAYIT_YAZILAMADI = 'İlerleme bu tarayıcıya kaydedilemedi: depolama dolu ya da kapalı (gizli pencere). Kaybetmemek için İlerlemem sayfasından yedeği indir.';

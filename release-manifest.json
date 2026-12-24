@@ -9,19 +9,21 @@
     "Chromium ilk görev / ilk ekran axe kontrolü"
   ],
   "files": {
-    ".github/workflows/progress-quality.yml": "a6817607677323ada9d254c5c5dd52ce931ce97918765336b5be6c7f15549aa4",
+    ".github/workflows/progress-quality.yml": "b3a4d910d6e25609522ba8896ffc45111e77a4293729a8b873f851425cb39293",
     "recovery.js": "ef7fc7a695802e75e55d83e101a2e0ab472c88126607c28229c9cea0ea60f870",
     "tests/artifact.cjs": "1ab82740817f37d2934e90f25997c4a6e7d07d50138d538c70de82f27fa0ddfc",
     "tests/recovery.cjs": "9990ef25ded436773fef0d4659d287bdbb3a3caa94817eb768a0b4ac129a31f8",
-    "index.html": "111a111b3e6a2d30982b9c482ac83308abf6a1dae6349106ec7f2a3a9d0123c2",
-    "sw.js": "3079c1344d9a5351da11aea1b56f876699f7ddf19502d9211644f20770c8bf88",
-    "en-tour.js": "139fd488e23c257ecda3c802ec901853f83aba2a31c3c4b513106d308675d6ae",
+    "index.html": "382b493d97a6dab4ba23184efa208243a840cbd005135688bf27ab40dd35cf5d",
+    "sw.js": "64099270d12d8d7067ea6df9906a6f192763f0f08264ed61c667a237943f1ddd",
+    "en-tour.js": "3a510cd9ebfd15e30cbae1fab80d15a588d0567e2e488a0007062b7484114c2d",
     "vaka/depo/index.html": "e6427219634b0ff452fcf737207088eb4ef5ab183d37b9b434bceab357089e33",
     "vaka/depo/beklenen.json": "491c33107a7dc22aaa897c1b219a012510b2e224e889e257b2be7a6342a426f3",
     "tests/vaka-depo.cjs": "d877a3e8e06272e9f1c640ed5454540cd60a5cb93b2b0693d2958f36df309aeb",
     "sitemap.xml": "6353937982674e8e117a90774d635d00fc7823834300e2499ea23fdc231cea3d",
     "c44.js": "cfdf1dbc31ae7d4f45966c454f6c1a8cc64550cbe5b1155894c0d7c1b7e2791c",
-    "ortak-gezinme.js": "0f51430964d2d4c3db9a02a06dc3404f5f255e8bf95490d99d79e2fa0b10b78b"
+    "ortak-gezinme.js": "0f51430964d2d4c3db9a02a06dc3404f5f255e8bf95490d99d79e2fa0b10b78b",
+    "kesit-kayit.js": "62e162059f150e58dcc00d368dcb213154bf22839359857ab97091a2edb4b69e",
+    "kesit-tekrar.js": "031505e2761ef068e932445e583ba7deee41cfaf192ab83c47037197502988f6"
   },
   "sourceCommit": "791e229745fce0afda26241032dee552fd196403",
   "sourceBranch": "kaynak",
@@ -182,6 +184,16 @@
         "sinir-senaryolari.js"
       ],
       "note": "Telefonda (en çok 760 px) Dersler ve Pratik listesi bölümlere katlanır, kaldığın bölüm açık gelir (KSQ-04): 53 ve 74 ekran boyu 7 ve 8'e indi. lag-lead 5. görevde çözüm artık metindeki gibi teslimleri sayıyor. Önbellek v34."
+    },
+    {
+      "date": "2026-12-24",
+      "files": [
+        "index.html",
+        "sw.js",
+        "kesit-kayit.js",
+        "kesit-tekrar.js"
+      ],
+      "note": "Beş Kesit'in ortak kayıt ve tekrar parçası (KGH-01, KGH-05): yer dolunca önce taslaklar, 30 günlük yedek hatırlatması. Tekrar davranışı aynı. Önceki yayının dolu kaydı ve yedeği alan alan aynı açılıyor. Önbellek v35."
     }
   ]
 }
