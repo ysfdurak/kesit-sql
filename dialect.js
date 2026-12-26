@@ -1162,7 +1162,7 @@ function revType(type, d, tryMode) { // CAST hedef tipi → {fn} ya da SQLite ti
   if (/^JSONB?$/.test(T)) return { wrap: x => x };
   return { wrap: x => `CAST(${x} AS ${type})` };
 }
-const PARTMAP = { YEAR: 'year', YY: 'year', YYYY: 'year', QUARTER: 'quarter', QQ: 'quarter', Q: 'quarter', MONTH: 'month', MM: 'month', M: 'month', DAYOFYEAR: 'dayofyear', DY: 'dayofyear', Y: 'dayofyear', DAY: 'day', DD: 'day', D: 'day', WEEK: 'week', WK: 'week', WW: 'week', WEEKDAY: 'weekday', DW: 'weekday', HOUR: 'hour', HH: 'hour', MINUTE: 'minute', MI: 'minute', N: 'minute', SECOND: 'second', SS: 'second', S: 'second', ISO_WEEK: 'isoweek', ISOWK: 'isoweek', DOW: 'dow', DOY: 'dayofyear', EPOCH: 'epoch', ISODOW: 'isodow', DAYS: 'day', MONTHS: 'month', YEARS: 'year', HOURS: 'hour', MINUTES: 'minute', SECONDS: 'second', WEEKS: 'week', DAYOFWEEK: 'weekday', ISOWEEK: 'isoweek' };
+const PARTMAP = { YEAR: 'year', YY: 'year', YYYY: 'year', QUARTER: 'quarter', QQ: 'quarter', Q: 'quarter', MONTH: 'month', MM: 'month', M: 'month', DAYOFYEAR: 'dayofyear', DY: 'dayofyear', Y: 'dayofyear', DAY: 'day', DD: 'day', D: 'day', WEEK: 'week', WK: 'week', WW: 'week', WEEKDAY: 'weekday', DW: 'weekday', HOUR: 'hour', HH: 'hour', MINUTE: 'minute', MI: 'minute', N: 'minute', SECOND: 'second', SS: 'second', S: 'second', ISO_WEEK: 'isoweek', ISOWK: 'isoweek', DOW: 'dow', DOY: 'dayofyear', EPOCH: 'epoch', ISODOW: 'isodow', DAYS: 'day', MONTHS: 'month', YEARS: 'year', HOURS: 'hour', MINUTES: 'minute', SECONDS: 'second', WEEKS: 'week', DAYOFWEEK: 'weekday', ISOWEEK: 'isoweek', ISOYEAR: 'isoyear' };
 const part = s => { const k = String(s).replace(/^'|'$/g, '').trim().toUpperCase(); return PARTMAP[k] || k.toLowerCase(); };
 const asInt = x => `CAST(${x} AS INTEGER)`;
 
@@ -1213,7 +1213,7 @@ function revCall(N, a, A, d, ctx) {
     case 'NEWID': case 'UUID': case 'GEN_RANDOM_UUID': return `newid_()`;
     case 'SOUNDEX': if (d === 'tsql' && a.length === 1) return `tsoundex_(${a[0]})`; return null;
     case 'DIFFERENCE': if (d === 'tsql' && a.length === 2) return `tdifference_(${a[0]}, ${a[1]})`; return null;
-    case 'ROUND': if (d === 'oracle' && a.length === 2 && /^'/.test(a[1].trim())) return `round_date_(${a[0]}, ${a[1]})`; if ((d === 'pg' || d === 'mysql' || d === 'oracle') && a.length >= 1 && a.length <= 2) return `tround_(${a[0]}, ${a[1] || 0})`; /* NUMERIC/DECIMAL yarıda yukarı tam yuvarlar (gerçek sunucuyla doğrulandı) */ if (d === 'tsql' && a.length >= 2) return `(CASE WHEN typeof(${a[0]}) = 'integer' THEN CAST(ROUND(${a[0]}, ${a[1]}) AS INTEGER) ELSE tround_(${a[0]}, ${a[1]}) END)`; return null;
+    case 'ROUND': if (d === 'oracle' && a.length === 2 && /^'/.test(a[1].trim())) return `round_date_(${a[0]}, ${a[1]})`; if (d === 'pg' && a.length === 1 && pgCiftDuyarlik(A[0])) return `roundeven_(${a[0]})`; /* double precision yarımı en yakın çifte yuvarlar: ROUND(2.5::double precision) = 2 (kesit-04) */ if ((d === 'pg' || d === 'mysql' || d === 'oracle') && a.length >= 1 && a.length <= 2) return `tround_(${a[0]}, ${a[1] || 0})`; /* NUMERIC/DECIMAL yarıda yukarı tam yuvarlar (gerçek sunucuyla doğrulandı) */ if (d === 'tsql' && a.length >= 2) return `(CASE WHEN typeof(${a[0]}) = 'integer' THEN CAST(ROUND(${a[0]}, ${a[1]}) AS INTEGER) ELSE tround_(${a[0]}, ${a[1]}) END)`; return null;
     case 'TRUNC': case 'TRUNCATE': return d === 'oracle' || d === 'pg' || d === 'mysql' ? `trunc_(${a.join(', ')})` : null;
     case 'ISNUMERIC': return `isnumeric_(${a[0]})`;
     case 'QUOTENAME': return `quotename_(${a.join(', ')})`;
@@ -1233,8 +1233,8 @@ function revCall(N, a, A, d, ctx) {
     case 'DATEPART': return asInt(`datepart_('${part(a[0])}', ${a[1]})`);
     case 'DATENAME': return `datename_('${part(a[0])}', ${a[1]})`;
     case 'DATETRUNC': return `datetrunc_('${part(a[0])}', ${a[1]})`;
-    case 'DATE_TRUNC': case 'DATETIME_TRUNC': case 'TIMESTAMP_TRUNC': return /^'[A-Za-z_]+'$/.test(a[0] || '') ? `datetrunc_(${a[0]}, ${a[1]})` : `datetrunc_('${part(a[1])}', ${a[0]})`;
-    case 'DATE_PART': return asInt(`extract_(${a[0]}, ${a[1]})`);
+    case 'DATE_TRUNC': case 'DATETIME_TRUNC': case 'TIMESTAMP_TRUNC': if (d === 'pg' && /^'[A-Za-z_]+'$/.test(a[0] || '') && part(a[0]) === 'week') return `datetrunc_('isoweek', ${a[1]})`; /* PostgreSQL'de hafta pazartesi başlar (kesit-02) */ return /^'[A-Za-z_]+'$/.test(a[0] || '') ? `datetrunc_(${a[0]}, ${a[1]})` : `datetrunc_('${part(a[1])}', ${a[0]})`;
+    case 'DATE_PART': if (d === 'pg' && /^'[A-Za-z_]+'$/.test(a[0] || '') && part(a[0]) === 'week') return asInt(`extract_('isoweek', ${a[1]})`); /* PostgreSQL haftası ISO 8601 haftasıdır (kesit-02) */ return asInt(`extract_(${a[0]}, ${a[1]})`);
     case 'EOMONTH': case 'LAST_DAY': return d === 'bq' ? `eomonth_(${a[0]})` : `eomonth_(${a.join(', ')})`;
     case 'DATEFROMPARTS': case 'MAKE_DATE': return `datefromparts_(${a.join(', ')})`;
     case 'YEAR': return asInt(`datepart_('year', ${a[0]})`);
@@ -1263,12 +1263,21 @@ function revCall(N, a, A, d, ctx) {
     }
     case 'EXTRACT': {
       const toks = A[0] || []; const fi = toks.findIndex(t => isW(t, 'FROM')); if (fi < 0) return null;
-      const p = part(txt(toks.slice(0, fi)).trim()); const inner = trimT(toks.slice(fi + 1));
+      let p = part(txt(toks.slice(0, fi)).trim()); const inner = trimT(toks.slice(fi + 1));
+      if (d === 'pg' && p === 'week') p = 'isoweek'; /* PostgreSQL: EXTRACT(WEEK) ISO 8601 haftasıdır; yıl başında 52 ya da 53 olabilir (kesit-02) */
+      /* PostgreSQL: iki zaman damgasının farkı aralıktır; EXTRACT(DAY FROM (a - b)) tam günü, HOUR kalan saati verir (kesit-04) */
+      if (d === 'pg' && /^(day|hour|minute|second)$/.test(p) && inner.length > 2 && isP(inner[0], '(') && closeP(inner, 0) === inner.length - 1) {
+        const body = trimT(inner.slice(1, inner.length - 1)); const parts = splitTop(body, '-');
+        if (parts.length === 2) { const bt = txt(body).trim();
+          if (/^julianday\s*\(/i.test(bt) && /^\s*julianday\s*\(/i.test(txt(parts[1]))) return asInt(`ivpart_('${p}', (${revInner(bt, d, ctx)}))`);
+          const tek = x => { const g = trimT(x).filter(sigk); return g.length === 1 && g[0].k === 'n'; };
+          if (!tek(parts[0]) && !tek(parts[1]) && trimT(parts[0]).length && trimT(parts[1]).length) return asInt(`ivpart_('${p}', (julianday(${revInner(txt(parts[0]), d, ctx)}) - julianday(${revInner(txt(parts[1]), d, ctx)})))`); } }
       if (p === 'epoch' && /^\(\s*\(?\s*julianday/i.test(txt(inner).trim())) return `(${revInner(txt(inner), d, ctx)} * 86400)`;
       if (p === 'epoch') { const it = inner; if (isP(it[0], '(')) { const body = trimT(it.slice(1, it.length - 1)); const parts = splitTop(body, '-'); if (parts.length === 2) return `((julianday(${revInner(txt(parts[0]), d, ctx)}) - julianday(${revInner(txt(parts[1]), d, ctx)})) * 86400)`; } return `((julianday(${revInner(txt(inner), d, ctx)}) - 2440587.5) * 86400)`; }
       return asInt(`extract_('${p}', ${revInner(txt(inner), d, ctx)})`);
     }
-    case 'CAST': case 'TRY_CAST': case 'SAFE_CAST': { const c = castParts(A); if (!c) return null; return revType(c.type, d, N !== 'CAST').wrap(revInner(txt(c.xt), d, ctx)); }
+    case 'CAST': case 'TRY_CAST': case 'SAFE_CAST': { const c = castParts(A); if (!c) return null;
+      if (d === 'pg' && N === 'CAST' && /^\s*(DATE|TIMESTAMP)\b/i.test(String(c.type))) { const g = trimT(c.xt).filter(sigk); if (g.length === 1 && g[0].k === 's') { const bad = pgGecersizTarih(g[0].v); if (bad) throw bad; } } /* CAST('2024-02-30' AS DATE): PostgreSQL hata verir (kesit-04) */ return revType(c.type, d, N !== 'CAST').wrap(revInner(txt(c.xt), d, ctx)); }
     case 'CONVERT': case 'TRY_CONVERT': {
       if (d === 'mysql') { const c = A[0] ? txt(A[0]) : ''; void c; return null; }
       const type = txt(A[0] || []).trim(); const x = a[1]; const style = a[2];
@@ -1356,6 +1365,7 @@ function revCall(N, a, A, d, ctx) {
   return null;
 }
 function splitJson(x, sep) { return `'["' || replace(replace(replace(CAST(${x} AS TEXT), '\\', '\\\\'), '"', '\\"'), ${sep}, '","') || '"]'`; }
+function pgCiftDuyarlik(toks) { let g = trimT(toks || []); while (g.length && isP(g[0], '-')) g = trimT(g.slice(1)); /* -2.5::float8 = -(2.5::float8) */ const s = g.filter(sigk); if (!s.length || !isW(s[0], 'CAST')) return false; const a = g.indexOf(s[1]); if (!isP(g[a], '(') || closeP(g, a) !== g.length - 1) return false; return /\bAS\s+(DOUBLE\s+PRECISION|FLOAT8|FLOAT4|FLOAT|REAL)\s*\)$/i.test(txt(g).trim()); }
 function revInner(sql, d, ctx) { return renderCalls(rt(sql), (N, a, A) => revCall(N, a, A, d, ctx)); }
 
 function revPercentile(sql) { // PERCENTILE_CONT(p) WITHIN GROUP (ORDER BY x) [OVER ()]
@@ -1471,18 +1481,60 @@ function revPgCast(sql) { // x::tip → CAST(x AS tip)
   }
   return txt(T);
 }
+/* Sağ işlenenin sonu: * / % zinciri toplama ve çıkarmadan önce gelir (tarih - n * 2 → tarih - (n * 2)) */
+function pgCarpimSonu(T, e) { for (;;) { const o = nx(T, e); if (!(T[o] && (isP(T[o], '*') || isP(T[o], '/') || isP(T[o], '%')))) return e; const s2 = nx(T, o); if (!T[s2]) return e; e = primEndFwd(T, s2); } }
+const pgGecersizTarih = v => { const m = String(v).match(/^'(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T][\d:.]*)?'$/); if (!m) return null; const y = +m[1], mo = +m[2], g = +m[3]; const son = mo >= 1 && mo <= 12 ? new Date(Date.UTC(y, mo, 0)).getUTCDate() : 0; return g >= 1 && g <= son ? null : new DErr('ERROR: date/time field value out of range: "' + String(v).slice(1, -1) + '"', 'Takvimde olmayan bir tarih (ör. 30 Şubat). PostgreSQL böyle bir değeri tarihe çevirmez, hata verir.'); };
+/* PostgreSQL: DATE '…' sabitiyle aritmetik. revDateLits DATE sözcüğünü atınca geriye düz metin kalıyordu ve SQLite metni sayıya çevirip
+   yılları çıkarıyordu (DATE '2024-03-10' - DATE '2024-02-10' = 0). Sözcük atılmadan önce işlem pgdsub_/pgdadd_ çağrısına çevrilir (kesit-04) */
+function revPgDateLit(sql) {
+  let T = rt(sql);
+  const ar = t => t && (isP(t, '+') || isP(t, '-') || isP(t, '*') || isP(t, '/') || isP(t, '%'));
+  const ok = t => t && (t.k === 'w' || t.k === 'q' || t.k === 's' || t.k === 'n');
+  for (let g = 0; g < 60; g++) {
+    let changed = false;
+    for (let i = 0; i < T.length; i++) {
+      if (!isW(T[i], 'DATE')) continue; const k = nx(T, i); if (!(T[k] && T[k].k === 's')) continue; const lo = pv(T, i); if (lo >= 0 && isP(T[lo], '.')) continue;
+      const bad = pgGecersizTarih(T[k].v); if (bad) throw bad;
+      if (lo >= 0 && (isP(T[lo], '+') || isP(T[lo], '-'))) { // sol + DATE '…'  /  sol - DATE '…'
+        const le = pv(T, lo); if (le < 0 || !(ok(T[le]) || isP(T[le], ')'))) continue; const ls = primStartBack(T, le); const once = pv(T, ls);
+        if (once >= 0 && ar(T[once])) continue; if (isW(T[ls], 'SELECT', 'WHERE', 'AND', 'OR', 'ON', 'BY', 'THEN', 'ELSE', 'WHEN', 'HAVING', 'BETWEEN', 'IN', 'NOT', 'AS', 'FROM')) continue;
+        T = rt(txt(T.slice(0, ls)) + `${isP(T[lo], '-') ? 'pgdsub_' : 'pgdadd_'}(${txt(T.slice(ls, le + 1))}, ${T[k].v})` + txt(T.slice(k + 1))); changed = true; break;
+      }
+      if (lo >= 0 && ar(T[lo])) continue;
+      const op = nx(T, k); if (!(T[op] && (isP(T[op], '+') || isP(T[op], '-')))) continue; // DATE '…' ± sağ
+      const rs = nx(T, op); if (!T[rs] || isW(T[rs], 'INTERVAL')) continue;
+      let re, sag;
+      if (isW(T[rs], 'DATE') && T[nx(T, rs)] && T[nx(T, rs)].k === 's') { re = nx(T, rs); const b2 = pgGecersizTarih(T[re].v); if (b2) throw b2; sag = T[re].v; }
+      else if (ok(T[rs]) || isP(T[rs], '(')) { re = pgCarpimSonu(T, primEndFwd(T, rs)); if (T[rs].k === 'n' && re === rs) continue; /* DATE '…' ± 3: revDateLits */ sag = txt(T.slice(rs, re + 1)); }
+      else continue;
+      T = rt(txt(T.slice(0, i)) + `${isP(T[op], '-') ? 'pgdsub_' : 'pgdadd_'}(${T[k].v}, ${sag})` + txt(T.slice(re + 1))); changed = true; break;
+    }
+    if (!changed) break;
+  }
+  return txt(T);
+}
 function revDateArith(sql, d) { // oracle/pg: tarih_sütunu ± n  ve  tarih - tarih
   if (d !== 'oracle' && d !== 'pg') return sql;
   let T = rt(sql);
   const isDateExpr = (s, e) => { const toks = T.slice(s, e + 1).filter(sigk); if (!toks.length) return false; const last = toks[toks.length - 1]; if (toks.length === 1 && last.k === 'w' && DATE_COLS.has(last.u.toLowerCase())) return true; if (toks.length >= 3 && isP(toks[toks.length - 2], '.') && DATE_COLS.has(last.u ? last.u.toLowerCase() : '')) return true; if (toks.length === 2 && isW(toks[0], 'DATE') && toks[1].k === 's') return true; if (toks[0].k === 'w' && /^(DATEADD_|DATE|DATETIME|SYSDATE|TRUNC|DATETRUNC_|TO_DATE)$/i.test(toks[0].u) && !isP(toks[0], '.')) return true; if (toks[0].k === 'w' && toks[0].u === 'CAST' && /AS\s+(DATE|TIMESTAMP)\s*\)$/i.test(txt(T.slice(s, e + 1)))) return true; if (toks[0].k === 'w' && /^(MAX|MIN)$/.test(toks[0].u) && toks.length >= 4 && DATE_COLS.has((toks[toks.length - 2].u || '').toLowerCase())) return true; return false; };
+  /* PostgreSQL: sorgunun kendi verdiği tarih takma adları (SELECT order_date AS d ... d - ROW_NUMBER()): ada (gaps and islands) yazımı.
+     Takma ad başka yerde sayı için de kullanılmış olabilir; bu yüzden takma adlı işlem her zaman türe çalışırken bakan pgdsub_/pgdadd_ ile yapılır */
+  const yerel = new Set();
+  if (d === 'pg') for (let i = 0; i < T.length; i++) { if (!isW(T[i], 'AS')) continue; const an = nx(T, i); if (!(T[an] && T[an].k === 'w')) continue; const le = pv(T, i); if (le < 0) continue; const ls = primStartBack(T, le); const on = pv(T, ls); if (on >= 0 && (isP(T[on], ',') || isW(T[on], 'SELECT', 'DISTINCT')) && isDateExpr(ls, le)) yerel.add(T[an].u.toLowerCase()); }
+  const yerelMi = (s, e) => { if (!yerel.size) return false; const toks = T.slice(s, e + 1).filter(sigk); const last = toks[toks.length - 1]; return !!last && last.k === 'w' && yerel.has(last.u.toLowerCase()) && (toks.length === 1 || (toks.length === 3 && isP(toks[1], '.'))); };
   for (let g = 0; g < 40; g++) {
     let changed = false;
     for (let i = 0; i < T.length; i++) {
       if (!(isP(T[i], '+') || isP(T[i], '-'))) continue;
       const le = pv(T, i); if (le < 0) continue; const ls = primStartBack(T, le);
+      if (d === 'pg' && !isDateExpr(ls, le) && yerelMi(ls, le)) { const rs0 = nx(T, i); if (T[rs0] && !isW(T[rs0], 'INTERVAL') && (T[rs0].k === 'w' || T[rs0].k === 'q' || T[rs0].k === 's' || T[rs0].k === 'n' || isP(T[rs0], '('))) { const re0 = pgCarpimSonu(T, primEndFwd(T, rs0)); T = rt(txt(T.slice(0, ls)) + `${isP(T[i], '-') ? 'pgdsub_' : 'pgdadd_'}(${txt(T.slice(ls, le + 1))}, ${txt(T.slice(rs0, re0 + 1))})` + txt(T.slice(re0 + 1))); changed = true; break; } }
       let rs = nx(T, i); if (isW(T[rs], 'DATE') && T[nx(T, rs)] && T[nx(T, rs)].k === 's') { /* DATE 'x' */ }
       const re = isW(T[rs], 'DATE') ? nx(T, rs) : primEndFwd(T, rs);
       const L = isDateExpr(ls, le), Rr = isDateExpr(rs, re);
+      /* PostgreSQL: tarih - sütun, tarih - CAST(...), tarih - işlev(...), tarih - n * 2. Sağ tarafın türü çeviri sırasında bilinmez;
+         pgdsub_/pgdadd_ çalışırken bakar: sayıysa gün ekler ya da çıkarır (tarih döner), tarihse gün farkını verir (kesit-01, 27 Aralık 2026) */
+      if (d === 'pg' && L && !Rr && T[rs] && !isW(T[rs], 'INTERVAL')) { const re2 = pgCarpimSonu(T, re); const duzSayi = T[rs].k === 'n' && re2 === re;
+        if (!duzSayi && (T[rs].k === 'w' || T[rs].k === 'q' || T[rs].k === 's' || T[rs].k === 'n' || isP(T[rs], '('))) { T = rt(txt(T.slice(0, ls)) + `${isP(T[i], '-') ? 'pgdsub_' : 'pgdadd_'}(${txt(T.slice(ls, le + 1))}, ${txt(T.slice(rs, re2 + 1))})` + txt(T.slice(re2 + 1))); changed = true; break; } }
       if (L && Rr && isP(T[i], '-')) { T = rt(txt(T.slice(0, ls)) + `(julianday(${txt(T.slice(ls, le + 1))}) - julianday(${txt(T.slice(rs, re + 1))}))` + txt(T.slice(re + 1))); changed = true; break; }
       if (L && !Rr && T[rs] && (T[rs].k === 'n' || isP(T[rs], '('))) { const n = txt(T.slice(rs, re + 1)); T = rt(txt(T.slice(0, ls)) + `${d === 'oracle' ? 'dayaddf_(' : "dateadd_('day', "}${isP(T[i], '-') ? '-' : ''}(${n}), ${txt(T.slice(ls, le + 1))})` + txt(T.slice(re + 1))); changed = true; break; }
     }
@@ -2347,6 +2399,7 @@ function revSimple(sql, d, ctx) {
   if (d === 'pg') s = s.replace(/\bOFFSET\s+(\d+|\([^()]*\))\s+LIMIT\s+(\d+|ALL|\([^()]*\))/gi, (m, o, l) => /^ALL$/i.test(l) ? 'LIMIT -1 OFFSET ' + o : 'LIMIT ' + l + ' OFFSET ' + o);
   if (d !== 'mysql') s = revOffsetFetch(s);
   s = s.replace(/\bCURRENT_DATE\b(?!\s*\()/gi, 'CURRENT_DATE()').replace(/\bCURRENT_TIMESTAMP\b(?!\s*\()/gi, (m, off, str) => /DEFAULT\s+$/i.test(str.slice(0, off)) ? m : 'CURRENT_TIMESTAMP()');
+  if (d === 'pg') s = revPgDateLit(s);
   s = revDateLits(s);
   if (d === 'pg' || d === 'oracle' || d === 'mysql') s = revInterval(s, d);
   if (d === 'oracle' || d === 'pg') s = revDateArith(s, d);
@@ -3399,6 +3452,7 @@ function datepart(pt, v) {
     case 'year': return p.y; case 'quarter': return Math.floor((p.mo - 1) / 3) + 1; case 'month': return p.mo; case 'day': return p.d;
     case 'dayofyear': return doy; case 'weekday': return dow + 1; case 'dow': return dow; case 'isodow': return dow === 0 ? 7 : dow;
     case 'week': { const j1 = new Date(Date.UTC(p.y, 0, 1)).getUTCDay(); return Math.floor((doy - 1 + j1) / 7) + 1; }
+    case 'isoyear': { const t = new Date(Date.UTC(p.y, p.mo - 1, p.d)); t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7) + 3); return t.getUTCFullYear(); }
     case 'isoweek': { const t = new Date(Date.UTC(p.y, p.mo - 1, p.d)); const dn = (t.getUTCDay() + 6) % 7; t.setUTCDate(t.getUTCDate() - dn + 3); const fy = new Date(Date.UTC(t.getUTCFullYear(), 0, 4)); return 1 + Math.round(((t - fy) / 86400000 - 3 + ((fy.getUTCDay() + 6) % 7)) / 7); }
     case 'hour': return p.H; case 'minute': return p.Mi; case 'second': return p.S;
   }
@@ -3409,6 +3463,7 @@ function datetrunc(pt, v) {
   switch (pt) {
     case 'year': return `${p.y}-01-01`; case 'quarter': return `${p.y}-${p2(Math.floor((p.mo - 1) / 3) * 3 + 1)}-01`; case 'month': return `${p.y}-${p2(p.mo)}-01`;
     case 'week': { const dt = D(Object.assign({}, p, { H: 0, Mi: 0, S: 0 })); return fmtD(new Date(dt.getTime() - dt.getUTCDay() * 86400000), false); }
+    case 'isoweek': { const dt = D(Object.assign({}, p, { H: 0, Mi: 0, S: 0 })); return fmtD(new Date(dt.getTime() - ((dt.getUTCDay() + 6) % 7) * 86400000), false); } /* pazartesi */
     case 'day': return `${p.y}-${p2(p.mo)}-${p2(p.d)}`;
     case 'hour': return `${p.y}-${p2(p.mo)}-${p2(p.d)} ${p2(p.H)}:00:00`;
   }
@@ -3441,7 +3496,7 @@ function oraFormat(v, f) {
   if (!p) return String(v);
   const dt = D(p); const dow = dt.getUTCDay();
   /* Çift tırnak içindeki metin olduğu gibi yazılır ('YYYY-"Q"Q' -> 2024-Q1) */
-  const tek = f => f.replace(/YYYY|YY|Q|MONTH|Month|MON|Mon|MM|DDD|DD|DAY|Day|DY|Dy|D|HH24|HH12|HH|MI|SS|WW|IW|AM|PM/g, t => ({ YYYY: p.y, YY: String(p.y).slice(2), Q: Math.floor((p.mo - 1) / 3) + 1, MONTH: MONTHS_EN[p.mo - 1].toUpperCase().padEnd(9), Month: MONTHS_EN[p.mo - 1].padEnd(9), MON: MONTHS_EN[p.mo - 1].slice(0, 3).toUpperCase(), Mon: MONTHS_EN[p.mo - 1].slice(0, 3), MM: p2(p.mo), DDD: String(datepart('dayofyear', v)).padStart(3, '0'), DD: p2(p.d), DAY: DAYS_EN[dow].toUpperCase().padEnd(9), Day: DAYS_EN[dow].padEnd(9), DY: DAYS_EN[dow].slice(0, 3).toUpperCase(), Dy: DAYS_EN[dow].slice(0, 3), D: dow + 1, HH24: p2(p.H), HH12: p2((p.H % 12) || 12), HH: p2((p.H % 12) || 12), MI: p2(p.Mi), SS: p2(p.S), WW: p2(Math.floor((datepart('dayofyear', v) - 1) / 7) + 1), IW: p2(datepart('isoweek', v)), AM: p.H < 12 ? 'AM' : 'PM', PM: p.H < 12 ? 'AM' : 'PM' })[t]).replace(/^FM/, '');
+  const tek = f => f.replace(/IYYY|YYYY|YY|Q|MONTH|Month|MON|Mon|MM|DDD|DD|DAY|Day|DY|Dy|D|HH24|HH12|HH|MI|SS|WW|IW|AM|PM/g, t => ({ IYYY: datepart('isoyear', v), YYYY: p.y, YY: String(p.y).slice(2), Q: Math.floor((p.mo - 1) / 3) + 1, MONTH: MONTHS_EN[p.mo - 1].toUpperCase().padEnd(9), Month: MONTHS_EN[p.mo - 1].padEnd(9), MON: MONTHS_EN[p.mo - 1].slice(0, 3).toUpperCase(), Mon: MONTHS_EN[p.mo - 1].slice(0, 3), MM: p2(p.mo), DDD: String(datepart('dayofyear', v)).padStart(3, '0'), DD: p2(p.d), DAY: DAYS_EN[dow].toUpperCase().padEnd(9), Day: DAYS_EN[dow].padEnd(9), DY: DAYS_EN[dow].slice(0, 3).toUpperCase(), Dy: DAYS_EN[dow].slice(0, 3), D: dow + 1, HH24: p2(p.H), HH12: p2((p.H % 12) || 12), HH: p2((p.H % 12) || 12), MI: p2(p.Mi), SS: p2(p.S), WW: p2(Math.floor((datepart('dayofyear', v) - 1) / 7) + 1), IW: p2(datepart('isoweek', v)), AM: p.H < 12 ? 'AM' : 'PM', PM: p.H < 12 ? 'AM' : 'PM' })[t]).replace(/^FM/, '');
   return f.split(/("[^"]*")/).map(x => /^".*"$/.test(x) ? x.slice(1, -1) : tek(x)).join('');
 }
 function mysqlFormat(v, f) {
@@ -3863,6 +3918,22 @@ function register(db) {
   F('ozy_tur_', () => (++OZY_N > OZY_SINIR ? fnErr('Özyinelemeli sorgu 1.000.000 satırı aştı ve durduruldu. Özyinelemeli bölümde durma koşulu eksik olabilir (ör. WHERE n < 100).') : 1));
   F('ascii_upper_', s => s === null || s === undefined ? null : String(s).toUpperCase());
   F('dateadd_', (pt, n, v) => dateadd(part(pt), n, v));
+  /* PostgreSQL tarih ± değer: türe çalışırken bakılır. tarih ± sayı → tarih; tarih - tarih → gün (tam sayı), saat varsa kesirli gün; ikisi de sayıysa düz işlem */
+  const pgTarihIslem = (a, b, yon) => {
+    if (a === null || a === undefined || b === null || b === undefined) return null;
+    const as = typeof a === 'number', bs = typeof b === 'number';
+    if (as && bs) return a + yon * b;
+    const pa = as ? null : pd(a), pb = bs ? null : pd(b);
+    if (pa && bs) return dateadd('day', yon * b, a);
+    if (as && pb && yon > 0) return dateadd('day', a, b);
+    if (pa && pb && yon < 0) return !pa.t && !pb.t ? dayNum(pa) - dayNum(pb) : (D(pa).getTime() - D(pb).getTime()) / 86400000;
+    if (pa && typeof b === 'string' && /^\s*-?\d+\s*$/.test(b)) return dateadd('day', yon * Number(b), a);
+    const r = Number(a) + yon * Number(b); return Number.isFinite(r) ? r : null;
+  };
+  F('pgdsub_', (a, b) => pgTarihIslem(a, b, -1));
+  F('pgdadd_', (a, b) => pgTarihIslem(a, b, 1));
+  F('ivpart_', (pt, gun) => { if (gun === null || gun === undefined) return null; const sn = Math.round(Number(gun) * 86400); if (!Number.isFinite(sn)) return null; const y = sn < 0 ? -1 : 1, m = Math.abs(sn); const r = pt === 'day' ? Math.floor(m / 86400) : pt === 'hour' ? Math.floor((m % 86400) / 3600) : pt === 'minute' ? Math.floor((m % 3600) / 60) : m % 60; return r === 0 ? 0 : y * r; });
+  F('roundeven_', v => { if (v === null || v === undefined) return null; const n = Number(v); if (!Number.isFinite(n)) return null; const k = Math.floor(n); const f = n - k; return f === 0.5 ? (k % 2 === 0 ? k : k + 1) : Math.round(n); });
   /* Oracle DATE + kesirli gün: 0.5 = 12 saat (saat kısmı oluşursa yazılır) */
   F('dayaddf_', (n, v) => { const p = pd(v); if (!p || n === null) return null; const r = new Date(D(p).getTime() + Math.round(Number(n) * 86400) * 1000); return fmtD(r, p.t || r.getUTCHours() + r.getUTCMinutes() + r.getUTCSeconds() > 0); });
   F('substring_index_', (str, delim, cnt) => { if (str === null || delim === null || cnt === null) return null; str = String(str); delim = String(delim); const n = Math.trunc(Number(cnt)); if (!delim || !n) return ''; const parts = str.split(delim); return n > 0 ? parts.slice(0, n).join(delim) : parts.slice(n).join(delim); });
