@@ -9,6 +9,7 @@ const DURUMLAR = [
   ['tsql', 'WITH r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r) SELECT COUNT(*) AS c FROM r', 'hata', /1\.000\.000/],
   ['oracle', 'WITH r(n) AS (SELECT 1 FROM dual UNION ALL SELECT n + 1 FROM r) SELECT COUNT(*) AS c FROM r', 'hata', /1\.000\.000/],
   ['pg', 'WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 10) SELECT SUM(n) AS t FROM r', 'sonuc', [[55]]],
+  ['tsql', "SELECT CONVERT(CHAR(7), CAST('2026-03-05' AS DATE), 120) AS a, CONVERT(VARCHAR(10), CAST('2026-03-05' AS DATE), 104) AS b, CONVERT(CHAR(4), CAST('2026-03-05' AS DATE), 112) AS c", 'sonuc', [['2026-03', '05.03.2026', '2026']]], // CONVERT uzunluğa keser (SQL Server ile aynı)
   ['sqlite', 'WITH r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n % 2 = 1 OR n < 5) SELECT COUNT(*) FROM r', 'sonuc', [[6]]],
   ['pg', 'WITH RECURSIVE a(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM a WHERE n < 3), b(m) AS (SELECT n FROM a UNION ALL SELECT m + 10 FROM b WHERE m < 20) SELECT COUNT(*) FROM b', 'sonuc', [[9]]],
   ['pg', 'SELECT a.x FROM (WITH RECURSIVE s(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM s) SELECT x FROM s) a', 'hata', /1\.000\.000|2\.000\.000/],

@@ -1272,7 +1272,11 @@ function revCall(N, a, A, d, ctx) {
     case 'CONVERT': case 'TRY_CONVERT': {
       if (d === 'mysql') { const c = A[0] ? txt(A[0]) : ''; void c; return null; }
       const type = txt(A[0] || []).trim(); const x = a[1]; const style = a[2];
-      if (style && /CHAR/i.test(type)) return `convert_style_(${x}, ${style})`;
+      if (style && /CHAR/i.test(type)) {
+        /* CHAR(7) ile yıl-ay almak gibi: tip biçimden kısaysa SQL Server sonucu keser (26 Aralık 2026) */
+        const uz = (/\(\s*(\d+)\s*\)/.exec(type) || [])[1], tam = { 101: 10, 103: 10, 104: 10, 105: 10, 23: 10, 126: 10, 106: 11, 112: 8, 108: 8, 120: 19, 121: 19 }[parseInt(style, 10)];
+        return uz && tam && uz < tam ? `substr(convert_style_(${x}, ${style}), 1, ${uz})` : `convert_style_(${x}, ${style})`;
+      }
       return revType(type, d, N === 'TRY_CONVERT').wrap(x);
     }
     case 'STRING_AGG': return `string_agg(${a[0]}, ${a[1] || "','"})`;
