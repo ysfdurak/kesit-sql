@@ -1510,11 +1510,13 @@ function pgTipi(x) {
   return null;
 }
 const PG_AYIR = new Set(('SELECT DISTINCT ALL AND OR NOT IS ISNULL NOTNULL IN LIKE ILIKE SIMILAR GLOB REGEXP BETWEEN SYMMETRIC EXISTS ANY SOME AS ASC DESC NULLS BY ORDER PARTITION GROUP ROWS RANGE GROUPS PRECEDING FOLLOWING UNBOUNDED ESCAPE WHEN THEN ELSE END FILTER WHERE ON USING FROM COLLATE SET VALUES RETURNING TO LIMIT OFFSET FETCH HAVING WINDOW UNION EXCEPT INTERSECT JOIN LEFT RIGHT FULL INNER OUTER CROSS NATURAL LATERAL OVER WITHIN WITH RECURSIVE FOR CONFLICT DO UPDATE NOTHING BOTH LEADING TRAILING').split(' '));
+const PG_BIRIM = ['YEAR', 'MONTH', 'DAY', 'HOUR', 'MINUTE', 'SECOND'];
 const PG_AYNI = new Set(['MIN', 'MAX', 'COALESCE', 'GREATEST', 'LEAST', 'NULLIF', 'LAG', 'LEAD', 'FIRST_VALUE', 'LAST_VALUE', 'NTH_VALUE', 'ANY_VALUE']);
 const PG_ISLEV = { MAKE_DATE: 'date', TO_DATE: 'date', DATE: 'date', NOW: 'ts', TO_TIMESTAMP: 'ts', DATE_TRUNC: 'ts', MAKE_TIMESTAMP: 'ts', CLOCK_TIMESTAMP: 'ts', STATEMENT_TIMESTAMP: 'ts', MAKE_INTERVAL: 'iv', AGE: 'iv', JUSTIFY_DAYS: 'iv', JUSTIFY_HOURS: 'iv', COUNT: 'int', ROW_NUMBER: 'int', RANK: 'int', DENSE_RANK: 'int', NTILE: 'int', LENGTH: 'int', CHAR_LENGTH: 'int', POSITION: 'int', STRPOS: 'int', ROUND: 'num', CEIL: 'num', CEILING: 'num', FLOOR: 'num', TRUNC: 'num', SQRT: 'num', POWER: 'num', EXTRACT: 'num', DATE_PART: 'num', RANDOM: 'num', TO_NUMBER: 'num', TO_CHAR: 'text', UPPER: 'text', LOWER: 'text', TRIM: 'text', CONCAT: 'text', SUBSTRING: 'text', REPLACE: 'text', STRING_AGG: 'text' };
 const PG_SAYI = new Set(['int', 'num', 'numeric']);
 /* SQL Server kipinde aynı çözümleyici yalnız bölme için çalışır: orada işlev sonucu bağımsız değişkenin türündedir (ROUND(tam sayı) tam sayıdır) */
 const TS_ISLEV = { COUNT: 'int', COUNT_BIG: 'int', LEN: 'int', DATALENGTH: 'int', DATEDIFF: 'int', DATEPART: 'int', YEAR: 'int', MONTH: 'int', DAY: 'int', CHARINDEX: 'int', ROW_NUMBER: 'int', RANK: 'int', DENSE_RANK: 'int', NTILE: 'int', SQRT: 'num', EXP: 'num', LOG: 'num', LOG10: 'num', RAND: 'num', PERCENT_RANK: 'num', CUME_DIST: 'num' };
+const TS_YERLI = /^(COUNT|SUM|MIN|MAX|ROW_NUMBER|RANK|DENSE_RANK|NTILE|COALESCE|ISNULL|NULLIF|IIF|LAG|LEAD|OVER|CASE|WHEN|THEN|ELSE|IN|AND|OR|NOT|BY|SELECT|FROM|WHERE|ON|AS)$/i;
 /* Oracle kipi: DATE saat taşır; DATE - DATE kesirli gün sayısıdır, DATE ± sayı DATE'tir (1/24 = 1 saat), TIMESTAMP - TIMESTAMP aralıktır, bölme hep ondalıktır */
 const ORA_ISLEV = { TO_DATE: 'date', ADD_MONTHS: 'date', LAST_DAY: 'date', NEXT_DAY: 'date', SYSDATE: 'date', TO_TIMESTAMP: 'ts', NUMTODSINTERVAL: 'iv', NUMTOYMINTERVAL: 'iv', TO_DSINTERVAL: 'iv', TO_YMINTERVAL: 'iv', COUNT: 'num', ROW_NUMBER: 'num', RANK: 'num', DENSE_RANK: 'num', NTILE: 'num', LENGTH: 'num', INSTR: 'num', CEIL: 'num', FLOOR: 'num', SQRT: 'num', POWER: 'num', MOD: 'num', SIGN: 'num', EXTRACT: 'num', MONTHS_BETWEEN: 'num', TO_NUMBER: 'num', TO_CHAR: 'text', UPPER: 'text', LOWER: 'text', TRIM: 'text', CONCAT: 'text', SUBSTR: 'text', REPLACE: 'text', LISTAGG: 'text' };
 const TS_AYNI = new Set(['SUM', 'AVG', 'MIN', 'MAX', 'ABS', 'ROUND', 'CEILING', 'FLOOR', 'POWER', 'SIGN', 'LAG', 'LEAD', 'FIRST_VALUE', 'LAST_VALUE', 'NULLIF', 'ISNULL']);
@@ -1529,7 +1531,7 @@ function pgTabloTur(db, ad) { // Map(sütun → tür) ya da null (tablo yok)
 }
 function revPgTur(sql, kip) {
   PG_KIP = kip || 'pg'; const TS = PG_KIP === 'tsql', ORA = PG_KIP === 'oracle';
-  PG_DEGIL = new Set(); if (TS ? !/\//.test(sql) : !/[-+/]|\bEXTRACT\b/i.test(sql) && !/^\s*(CREATE|ALTER)\b/i.test(sql)) return sql;
+  PG_DEGIL = new Set(); if (TS ? !/\//.test(sql) : !/[-+/]|\|\||\bEXTRACT\b/i.test(sql) && !/^\s*(CREATE|ALTER)\b/i.test(sql)) return sql;
   const T = rt(sql), N = T.length, tarih = new Set(), degil = new Set(), onbellek = new Map();
   const raw = (a, b) => txt(T.slice(a, b)); const sg = (i, b) => { while (i < b && !sigk(T[i])) i++; return i; };
   const son = (a, b) => { while (b > a && !sigk(T[b - 1])) b--; return b; };
@@ -1549,18 +1551,19 @@ function revPgTur(sql, kip) {
     return null;
   }
   function ifadeler(a, b, S) { // bir ya da çok ifade ve aralarındaki sözcükler
-    let out = '', i = a, n = 0, ty = null, ayr = null;
+    let out = '', i = a, n = 0, ty = null, ayr = null, birlesti = false;
     while (i < b) {
       const k = sg(i, b); out += raw(i, k); if (k >= b) break; const t = T[k];
-      if (t.k === 's' || t.k === 'n' || kimlik(t) || isP(t, '(') || ((op(k, '-') || op(k, '+')) && sg(k + 1, b) < b)) { const r = topla(k, b, S); out += r.t; i = r.e; n++; ty = r.ty; }
+      if (t.k === 's' || t.k === 'n' || kimlik(t) || isP(t, '(') || ((op(k, '-') || op(k, '+')) && sg(k + 1, b) < b)) { const r = topla(k, b, S); if (r.e > b) throw new Error('sınır aşıldı'); /* parça kendi sınırının dışını okuduysa çeviri yapılmaz: metin iki kez yazılırdı (kesit-5-01) */ /* PostgreSQL'de || aritmetikten SONRA gelir: 7 / 2 || ' koli' = '3 koli'. SQLite'ta || en önce gelir, 2 || ' koli' sayıya çevrilir ve metin kaybolurdu (kesit-5-02) */
+        const kom = r.kar && !TS && (ORA && birlesti ? !r.top : op(sg(r.e, b), '||') || birlesti); /* Oracle'da || ile + aynı öncelikte, soldan sağa: 'a' || n * 2 sarılır, 'a' || n + 1 sarılmaz */ out += kom ? '(' + r.t + ')' : r.t; i = r.e; n++; ty = r.ty; birlesti = false; }
       else if (isW(t, 'LEFT', 'RIGHT') && isP(T[sg(k + 1, b)], '(')) { const o = sg(k + 1, b), c = kap(o, b); out += raw(k, o + 1) + ifadeler(o + 1, c, S).t + ')'; i = c + 1; n++; ty = 'text'; }
-      else { out += tv(t); i = k + 1; ayr = t.v === '||' ? 'text' : /^(=|<|>|<=|>=|<>|!=)$/.test(t.v) || isW(t, 'AND', 'OR', 'NOT', 'IS', 'IN', 'LIKE', 'BETWEEN', 'EXISTS') ? 'bool' : ayr || 'x'; }
+      else { out += tv(t); i = k + 1; birlesti = t.v === '||'; ayr = t.v === '||' ? 'text' : /^(=|<|>|<=|>=|<>|!=)$/.test(t.v) || isW(t, 'AND', 'OR', 'NOT', 'IS', 'IN', 'LIKE', 'BETWEEN', 'EXISTS') ? 'bool' : ayr || 'x'; }
     }
     return { t: out, ty: n === 1 && !ayr ? ty : ayr === 'text' || ayr === 'bool' ? ayr : null };
   }
   function topla(k, b, S) {
     let A = carp(k, b, S);
-    for (;;) { const j = sg(A.e, b); if (j >= b || !(op(j, '-') || op(j, '+'))) return A; const m = sg(j + 1, b); if (m >= b) return A; const B = carp(m, b, S); A = birles(A, raw(A.e, j), T[j].v, raw(j + 1, m), B); }
+    for (;;) { const j = sg(A.e, b); if (j >= b || !(op(j, '-') || op(j, '+'))) return A; const m = sg(j + 1, b); if (m >= b) return A; const B = carp(m, b, S); A = birles(A, raw(A.e, j), T[j].v, raw(j + 1, m), B); A.kar = A.top = true; }
   }
   function birles(A, w1, o, w2, B) {
     let L = A.ty, R = B.ty; const e = B.e, duz = ty => ({ t: A.t + w1 + o + w2 + B.t, ty, e }); if (TS) return duz(PG_SAYI.has(L) && PG_SAYI.has(R) ? pgOrtak([L, R]) : null);
@@ -1589,14 +1592,16 @@ function revPgTur(sql, kip) {
     return duz(null);
   }
   function carp(k, b, S) {
-    if (op(k, '-') || op(k, '+')) { const m = sg(k + 1, b), r = carp(m, b, S); return { t: raw(k, m) + r.t, ty: PG_SAYI.has(r.ty) || r.ty === 'ivg' ? r.ty : null, e: r.e }; }
+    if (op(k, '-') || op(k, '+')) { const m = sg(k + 1, b), r = carp(m, b, S); return { kar: true, t: raw(k, m) + r.t, ty: PG_SAYI.has(r.ty) || r.ty === 'ivg' ? r.ty : null, e: r.e }; }
     let A = birincil(k, b, S);
     for (;;) { const j = sg(A.e, b); if (j >= b || !(op(j, '*') || op(j, '/') || op(j, '%'))) return A; const m = sg(j + 1, b); if (m >= b) return A;
       const B = op(m, '-') || op(m, '+') ? carp(m, b, S) : birincil(m, b, S), L = A.ty, R = B.ty;
       /* NUMERIC / tam sayı ondalık bölmedir. SQLite 500000.00 değerini tam sayı saklar ve 500000 / 12 bölmesini keser (41666); bir taraf
          ondalık türdeyse bölme ondalık yapılır, tam sayı / tam sayı olduğu gibi kalır (kesit-4-01) */
       const ondalik = !ORA && op(j, '/') && [L, R].some(x => x === 'numeric' || x === 'num') && ![A.t, B.t].some(x => /^\s*\d*\.\d*\s*$/.test(x));
-      A = { t: A.t + raw(A.e, j) + (ondalik ? '* 1.0 /' : T[j].v) + raw(j + 1, m) + B.t, e: B.e, ty: ORA && PG_SAYI.has(L) && PG_SAYI.has(R) ? 'num' : L === 'ivg' || R === 'ivg' ? 'ivg' : L === 'iv' || R === 'iv' ? 'iv' : PG_SAYI.has(L) && PG_SAYI.has(R) ? (L === 'numeric' || R === 'numeric' ? 'numeric' : L === 'int' && R === 'int' ? 'int' : 'num') : null }; }
+      /* SQL Server: LEN, POWER, CONVERT(INT, …) gibi sonucu tam sayı olan işlevler burada JavaScript'te hesaplanır ve ondalık döner; SQLite'ta x | 0 tam sayıya çevirir, NULL kalır (kesit-5-06) */
+      const tam = TS && op(j, '/') && L === 'int' && R === 'int' ? x => { const f = x.match(/\b\w+(?=\s*\()/g) || []; return f.some(y => !TS_YERLI.test(y)) ? `((${x.trim()}) | 0)` : x; } : x => x;
+      A = { kar: true, t: tam(A.t) + raw(A.e, j) + (ondalik ? '* 1.0 /' : T[j].v) + raw(j + 1, m) + tam(B.t), e: B.e, ty: ORA && PG_SAYI.has(L) && PG_SAYI.has(R) ? 'num' : L === 'ivg' || R === 'ivg' ? 'ivg' : L === 'iv' || R === 'iv' ? 'iv' : PG_SAYI.has(L) && PG_SAYI.has(R) ? (L === 'numeric' || R === 'numeric' ? 'numeric' : L === 'int' && R === 'int' ? 'int' : 'num') : null }; }
   }
   function sonek(r, b) { // AT TIME ZONE '…'
     const j = sg(r.e, b); if (isW(T[j], 'AT') && isW(T[sg(j + 1, b)], 'TIME')) { const z = sg(sg(sg(j + 1, b) + 1, b) + 1, b); if (z < b) return { t: r.t + raw(r.e, z + 1), ty: 'ts', e: z + 1 }; } return r;
@@ -1611,7 +1616,7 @@ function revPgTur(sql, kip) {
     if (t.k === 'w') {
       const sab = k2 < b && T[k2].k === 's';
       if (sab && (t.u === 'DATE' || t.u === 'TIMESTAMP' || t.u === 'TIMESTAMPTZ')) return { t: raw(k, k2 + 1), ty: t.u === 'DATE' ? 'date' : 'ts', e: k2 + 1 };
-      if (t.u === 'INTERVAL' && sab) { const u = sg(k2 + 1, b); const bir = isW(T[u], 'YEAR', 'MONTH', 'DAY', 'HOUR', 'MINUTE', 'SECOND'); return { t: raw(k, (bir ? u : k2) + 1), ty: 'iv', e: (bir ? u : k2) + 1 }; }
+      if (t.u === 'INTERVAL' && sab) { let s2 = k2; const u = sg(k2 + 1, b); if (u < b && isW(T[u], ...PG_BIRIM)) { s2 = u; const to = sg(u + 1, b), v = sg(to + 1, b); if (v < b && isW(T[to], 'TO') && isW(T[v], ...PG_BIRIM)) s2 = v; } return { t: raw(k, s2 + 1), ty: 'iv', e: s2 + 1 }; }
       if (ORA && (t.u === 'SYSDATE' || t.u === 'SYSTIMESTAMP') && !isP(T[k2], '(')) return { t: tv(t), ty: t.u === 'SYSDATE' ? 'date' : 'ts', e: k + 1 };
       if (t.u === 'CURRENT_DATE') return { t: tv(t), ty: 'date', e: k + 1 }; if (t.u === 'CURRENT_TIMESTAMP' || t.u === 'LOCALTIMESTAMP') return { t: tv(t), ty: 'ts', e: k + 1 };
       if (t.u === 'TRUE' || t.u === 'FALSE') return { t: tv(t), ty: 'bool', e: k + 1 }; if (t.u === 'NULL') return { t: tv(t), ty: 'null', e: k + 1 };
@@ -1698,7 +1703,7 @@ function revPgTur(sql, kip) {
       const e = son(x, y), g = sg(x, y), l = e - 1; let ad = null, z = y; sira++;
       const yildiz = T[l] && T[l].v === '*' && T[l].k !== 's' && (l === g || isP(T[pv(T, l)], '.'));
       if (yildiz) { const nit = l === g ? null : pgAd(T[pv(T, pv(T, l))]); for (const o of S.ogeler) if (!nit || o.ad === nit) { if (!o.kol || o.kol.acik) kol.acik = true; if (o.kol) for (const [n, t] of o.kol) if (!kol.has(n)) kol.set(n, t); } return raw(x, y); }
-      if (l > g && (T[l].k === 'w' || T[l].k === 'q')) { const p = pv(T, l); if (isW(T[p], 'AS')) { ad = pgAd(T[l]); z = p; } else if (kimlik(T[l]) && !isW(T[l], 'NULL', 'TRUE', 'FALSE', 'CURRENT_DATE', 'CURRENT_TIMESTAMP') && (T[p].k === 's' || T[p].k === 'n' || T[p].k === 'q' || isP(T[p], ')') || isW(T[p], 'END') || kimlik(T[p])) && !isW(T[p], 'ZONE')) { ad = pgAd(T[l]); z = l; } }
+      if (l > g && (T[l].k === 'w' || T[l].k === 'q')) { const p = pv(T, l); if (isW(T[p], 'AS')) { ad = pgAd(T[l]); z = p; } else if (isW(T[l], ...PG_BIRIM) && T[p].k === 's' && isW(T[pv(T, p)], 'INTERVAL')) { /* INTERVAL '3' DAY: DAY aralığın birimidir, takma ad değil (kesit-5-01) */ } else if (kimlik(T[l]) && !isW(T[l], 'NULL', 'TRUE', 'FALSE', 'CURRENT_DATE', 'CURRENT_TIMESTAMP') && (T[p].k === 's' || T[p].k === 'n' || T[p].k === 'q' || isP(T[p], ')') || isW(T[p], 'END') || kimlik(T[p])) && !isW(T[p], 'ZONE')) { ad = pgAd(T[l]); z = l; } }
       const r = ifadeler(x, z, S); if (!ad) { if (kimlik(T[l]) || T[l].k === 'q') ad = pgAd(T[l]); else if (T[g].k === 'w' && T[g].u === 'CAST') { const o = sg(g + 1, y), m = sg(o + 1, y); ad = T[m] && kimlik(T[m]) ? pgAd(T[m]) : null; } else if (T[g].k === 'w') ad = T[g].v.toLowerCase(); }
       kol.set(ad && !kol.has(ad) ? ad : '?' + sira, r.ty === 'str' ? 'text' : r.ty === 'null' ? null : r.ty); return r.t + raw(z, y);
     }).join(',');
