@@ -1598,7 +1598,7 @@ function revPgTur(sql, kip) {
   const op = (i, v) => !!T[i] && (T[i].k !== 'w' && T[i].k !== 's' && T[i].k !== 'q') && T[i].v === v;
   const kap = (i, b) => { const c = closeP(T, i); if (c >= b) throw new Error('parantez'); return c; };
   const isT = t => t === 'date' || t === 'ts', kimlik = t => !!t && (t.k === 'q' || (t.k === 'w' && (!PG_AYIR.has(t.u) || (TS && t.u === 'ISNULL')) && !(ORA && t.u === 'MINUS')));
-  const sorguMu = (a, b) => { let i = sg(a, b); while (i < b && isP(T[i], '(')) i = sg(i + 1, b); return i < b && isW(T[i], 'SELECT', 'WITH', 'VALUES'); };
+  const sorguMu = (a, b) => { let i = sg(a, b); while (i < b && isP(T[i], '(')) { const z = sg(kap(i, b) + 1, b); if (z < b && !isW(T[z], 'UNION', 'EXCEPT', 'INTERSECT', 'MINUS', 'ORDER', 'LIMIT', 'OFFSET', 'FETCH')) return false; /* ((SELECT …) - x): sorgu değil, ifade */ b = Math.min(b, z < b ? b : z); i = sg(i + 1, b); } return i < b && isW(T[i], 'SELECT', 'WITH', 'VALUES'); };
   const bol = (a, b) => { const o = []; let s = a; for (let i = a; i < b; i++) { if (isP(T[i], '(')) i = kap(i, b); else if (isP(T[i], ',')) { o.push([s, i]); s = i + 1; } } o.push([s, b]); return o; };
   const ust = (a, b, ...ws) => { for (let i = a; i < b; i++) { if (isP(T[i], '(')) i = kap(i, b); else if (isW(T[i], ...ws)) return i; } return b; };
   const tablo = (ad, cte) => { if (cte.has(ad)) return cte.get(ad); if (!onbellek.has(ad)) onbellek.set(ad, pgTabloTur(PG_DB, ad)); return onbellek.get(ad); };

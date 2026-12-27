@@ -1184,5 +1184,33 @@
    ["rovans-147", "SELECT id FROM koli WHERE bas >= '2024-05-05T08:00' ORDER BY id", [[2.0], [3.0], [4.0], [6.0]], ""],
    ["rovans-148", "SELECT id FROM koli WHERE g > 2024-01-01", null, ""],
    ["rovans-149", "SELECT id, adet || '' FROM koli ORDER BY id", [[1.0, "10"], [2.0, "7"], [3.0, "0"], [4.0, "5"], [5.0, null], [6.0, "12"]], ""]
+  ]},
+  {"ad": "rovans-b",
+  "kur": ["CREATE TABLE t (id INT, d DATE, z TIMESTAMP, n INT)", "INSERT INTO t VALUES (1,'2024-01-31','2024-02-28 23:30:00',3),(2,'2023-12-30','2023-12-31 12:15:30',7),(3,NULL,NULL,2),(4,'2024-02-29','2024-02-01 00:00:00',5)"],
+  "sorgular": [
+   ["rovans-b-1", "SELECT id, ((SELECT MAX(d) FROM t) - '2024-02-29'::date) * 2 AS s FROM t ORDER BY id", [[1.0, 0.0], [2.0, 0.0], [3.0, 0.0], [4.0, 0.0]], ""],
+   ["rovans-b-2", "SELECT id, ((SELECT MAX(d) FROM t) - DATE '2024-02-01') / 7 AS s FROM t ORDER BY id", [[1.0, 4.0], [2.0, 4.0], [3.0, 4.0], [4.0, 4.0]], ""],
+   ["rovans-b-3", "SELECT id, ((SELECT MAX(d) FROM t) - d) * 2 AS s FROM t ORDER BY id", [[1.0, 58.0], [2.0, 122.0], [3.0, null], [4.0, 0.0]], ""],
+   ["rovans-b-4", "SELECT id, ((SELECT MAX(d) FROM t) + 1) - d AS s FROM t ORDER BY id", [[1.0, 30.0], [2.0, 62.0], [3.0, null], [4.0, 1.0]], ""],
+   ["rovans-b-5", "SELECT id, ((SELECT MAX(n) FROM t) - n) / 2 AS s FROM t ORDER BY id", [[1.0, 2.0], [2.0, 0.0], [3.0, 2.0], [4.0, 1.0]], ""],
+   ["rovans-b-6", "SELECT id, (SELECT MAX(d) FROM t) * 2 AS s FROM t ORDER BY id", null, ""],
+   ["rovans-b-7", "SELECT id, ((SELECT MAX(d) FROM t)) * 2 AS s FROM t ORDER BY id", null, ""],
+   ["rovans-b-8", "SELECT id, ((SELECT MAX(d) FROM t)) - d AS s FROM t ORDER BY id", [[1.0, 29.0], [2.0, 61.0], [3.0, null], [4.0, 0.0]], ""],
+   ["rovans-b-9", "SELECT id, (d - (SELECT MIN(d) FROM t)) / 7 AS s FROM t ORDER BY id", [[1.0, 4.0], [2.0, 0.0], [3.0, null], [4.0, 8.0]], ""],
+   ["rovans-b-10", "SELECT id, ((SELECT MAX(z) FROM t) - z) * 2 AS s FROM t ORDER BY id", [[1.0, "00:00:00"], [2.0, "118 days 22:29:00"], [3.0, null], [4.0, "54 days 47:00:00"]], ""],
+   ["rovans-b-11", "SELECT id, ((SELECT MAX(z) FROM t) - z) > INTERVAL '1 day' AS s FROM t ORDER BY id", [[1.0, false], [2.0, true], [3.0, null], [4.0, true]], ""],
+   ["rovans-b-12", "SELECT id, ((SELECT MAX(n) FROM t) * 1.0) / 3 AS s FROM t ORDER BY id", [[1.0, 2.3333333333333335], [2.0, 2.3333333333333335], [3.0, 2.3333333333333335], [4.0, 2.3333333333333335]], ""],
+   ["rovans-b-13", "SELECT id, (d - d) * 5 AS s FROM t ORDER BY id", [[1.0, 0.0], [2.0, 0.0], [3.0, null], [4.0, 0.0]], ""],
+   ["rovans-b-14", "SELECT id, (d + 3) * 2 AS s FROM t ORDER BY id", null, ""],
+   ["rovans-b-15", "SELECT id, d / 2 AS s FROM t ORDER BY id", null, ""],
+   ["rovans-b-16", "SELECT id, (CASE WHEN id = 1 THEN d END) * 2 AS s FROM t ORDER BY id", null, ""],
+   ["rovans-b-17", "SELECT id, EXTRACT(DAY FROM d) * 2 AS s FROM t ORDER BY id", [[1.0, 62.0], [2.0, 60.0], [3.0, null], [4.0, 58.0]], ""],
+   ["rovans-b-18", "SELECT id, (d - DATE '2024-01-01') * 24 AS s FROM t ORDER BY id", [[1.0, 720.0], [2.0, -48.0], [3.0, null], [4.0, 1416.0]], ""],
+   ["rovans-b-19", "SELECT id, COALESCE(d - DATE '2024-01-01', 0) * 3 AS s FROM t ORDER BY id", [[1.0, 90.0], [2.0, -6.0], [3.0, 0.0], [4.0, 177.0]], ""],
+   ["rovans-b-20", "SELECT id, (MAX(d) OVER () - d) * 2 AS s FROM t ORDER BY id", [[1.0, 58.0], [2.0, 122.0], [3.0, null], [4.0, 0.0]], ""],
+   ["rovans-b-21", "SELECT (MAX(d) - MIN(d)) / 7 FROM t", [[8.0]], ""],
+   ["rovans-b-22", "SELECT MAX(d) * 2 FROM t", null, ""],
+   ["rovans-b-23", "SELECT ((SELECT 1) + (SELECT 2)) * 3", [[9.0]], ""],
+   ["rovans-b-24", "SELECT id FROM t WHERE ((SELECT MAX(d) FROM t) - d) * 2 > 50 ORDER BY id", [[1.0], [2.0]], ""]
   ]}
  ]}
