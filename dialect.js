@@ -1204,7 +1204,7 @@ function revCall(N, a, A, d, ctx) {
     case 'CONCAT': return d === 'mysql' || d === 'bq' ? `mysql_concat_(${a.join(', ')})` : `concat(${a.join(', ')})`;
     case 'GREATEST': return `max(${a.join(', ')})`;
     case 'LEAST': return `min(${a.join(', ')})`;
-    case 'MOD': return `((${a[0]}) % (${a[1]}))`;
+    case 'MOD': if (d === 'oracle' && a.length === 2) return `oramod_(${a[0]}, ${a[1]})`; /* SQLite % ondalığı atar: MOD(250.50, 7) = 5.5 (kesit-5-05) */ return `((${a[0]}) % (${a[1]}))`;
     case 'CEILING': return `ceil(${a[0]})`;
     case 'SQUARE': return `((${a[0]}) * (${a[0]}))`;
     case 'LOG': if (d === 'pg') return a.length === 1 ? `log10(${a[0]})` : `(ln(${a[1]}) / ln(${a[0]}))`; if (d === 'oracle') return `(ln(${a[1]}) / ln(${a[0]}))`; return a.length === 1 ? `ln(${a[0]})` : (d === 'tsql' || d === 'bq' ? `(ln(${a[0]}) / ln(${a[1]}))` : `(ln(${a[1]}) / ln(${a[0]}))`);
@@ -1255,7 +1255,7 @@ function revCall(N, a, A, d, ctx) {
     case 'TO_NUMBER': return `CAST(${a[0]} AS REAL)`;
     case 'DATE_FORMAT': return `date_format_(${a.join(', ')})`;
     case 'STR_TO_DATE': return `to_date_(${a[0]})`;
-    case 'ADD_MONTHS': return `dateadd_('month', ${a[1]}, ${a[0]})`;
+    case 'ADD_MONTHS': if (d === 'oracle') return `oraaddmonths_(${a[0]}, ${a[1]})`; return `dateadd_('month', ${a[1]}, ${a[0]})`;
     case 'MONTHS_BETWEEN': return `months_between_(${a[0]}, ${a[1]})`;
     case 'DATE_ADD': case 'ADDDATE': case 'DATE_SUB': case 'SUBDATE': case 'DATETIME_ADD': case 'DATETIME_SUB': case 'TIMESTAMP_ADD': case 'TIMESTAMP_SUB': {
       const toks = A[1] || []; if (isW(toks[0], 'INTERVAL')) { const n = txt(toks.slice(1, toks.length - 1)).trim(); const u = toks[toks.length - 1].u; return `dateadd_('${part(u)}', ${N.includes('SUB') ? '-' : ''}(${revInner(n, d, ctx)}), ${a[0]})`; }
@@ -4191,6 +4191,10 @@ function register(db) {
   F('pgdsub_', (a, b) => pgTarihIslem(a, b, -1));
   F('pgdadd_', (a, b) => pgTarihIslem(a, b, 1));
   /* Oracle: tarih - tarih = kesirli gün (saniye hassasiyeti), tarih ± sayı = tarih (kesir saat olur); iki taraf da sayıysa düz işlem */
+  /* Oracle: bölünen sıfırsa MOD(a, 0) = a; sonuç bölünenin işaretini taşır */
+  F('oramod_', (a, b) => { if (a === null || a === undefined || b === null || b === undefined) return null; const x = Number(a), y = Number(b); if (!Number.isFinite(x) || !Number.isFinite(y)) return null; return y === 0 ? x : Number((x % y).toPrecision(12)); });
+  /* Oracle ADD_MONTHS: tarih ayın son günüyse sonuç da ayın son günüdür (29 Şubat 2024 + 1 ay = 31 Mart), saat korunur (kesit-5-04) */
+  F('oraaddmonths_', (v, n) => { const p = pd(v); if (!p || n === null || n === undefined) return null; const son = new Date(Date.UTC(p.y, p.mo, 0)).getUTCDate(); const r = addMonths(p, Math.trunc(Number(n))); if (p.d === son) r.d = new Date(Date.UTC(r.y, r.mo, 0)).getUTCDate(); return fmtD(D(r), p.t); });
   F('oratarih_', (a, b, yon) => {
     if (a === null || a === undefined || b === null || b === undefined) return null;
     const pa = typeof a === 'number' ? null : pd(a), pb = typeof b === 'number' ? null : pd(b), an = p => D(p).getTime();
@@ -4267,7 +4271,7 @@ function register(db) {
   F('instr4_', function (s, sub, pos, occ) { if (s === null || sub === null) return null; s = String(s); sub = String(sub); pos = Number(pos || 1); occ = Number(occ || 1); if (pos > 0) { let i = pos - 2; for (let k = 0; k < occ; k++) { i = s.indexOf(sub, i + 1); if (i < 0) return 0; } return i + 1; } let i = s.length + pos + 1; for (let k = 0; k < occ; k++) { i = s.lastIndexOf(sub, i - 1); if (i < 0) return 0; } return i + 1; }, true);
   F('next_day_', function (v, dn) { const p = pd(v); if (!p || dn === null) return null; const names = { SUN: 0, MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5, SAT: 6, PAZ: 0, PZT: 1, SAL: 2, ÇAR: 3, CAR: 3, PER: 4, CUM: 5, CMT: 6 }; const key = String(dn).trim().toUpperCase(); let t = names[key.slice(0, 3)]; if (/^PAZARTES/.test(key)) t = 1; if (/^CUMARTES/.test(key)) t = 6; if (t === undefined) return null; const dt = D(p); let k = (t - dt.getUTCDay() + 7) % 7; if (k === 0) k = 7; return fmtD(new Date(dt.getTime() + k * 86400000), p.t); }, true);
   F('round_date_', function (v, f) { const p = pd(v); if (!p) return null; const ff = String(f || 'DD').toUpperCase(); if (/^(MM|MONTH|MON)$/.test(ff)) { const q = p.d >= 16 ? addMonths(Object.assign({}, p, { d: 1 }), 1) : p; return `${q.y}-${p2(q.mo)}-01`; } if (/^(YYYY|YEAR|YY|Y)$/.test(ff)) return `${p.mo >= 7 ? p.y + 1 : p.y}-01-01`; return `${p.y}-${p2(p.mo)}-${p2(p.d)}`; }, true);
-  F('trunc_', function (v, f) { const p = typeof v === 'string' ? pd(v) : null; if (p) { const ff = (f || 'DD').toUpperCase(); if (/^(MM|MONTH|MON)$/.test(ff)) return datetrunc('month', v); if (/^(YYYY|YEAR|YY|Y)$/.test(ff)) return datetrunc('year', v); if (/^(Q)$/.test(ff)) return datetrunc('quarter', v); if (/^(IW|WW|W|DAY|DY|D)$/.test(ff)) return datetrunc('week', v); return datetrunc('day', v); } if (v === null) return null; const k = Math.pow(10, Number(f || 0)); return Math.trunc(Number(v) * k) / k; }, true);
+  F('trunc_', function (v, f) { const p = typeof v === 'string' ? pd(v) : null; if (p) { const ff = (f || 'DD').toUpperCase(); if (/^(MM|MONTH|MON)$/.test(ff)) return datetrunc('month', v); if (/^(YYYY|YEAR|YY|Y)$/.test(ff)) return datetrunc('year', v); if (/^(Q)$/.test(ff)) return datetrunc('quarter', v); if (ff === 'IW') return datetrunc('isoweek', v); /* ISO haftası pazartesi başlar (kesit-5-03) */ if (/^(WW|W|DAY|DY|D)$/.test(ff)) return datetrunc('week', v); return datetrunc('day', v); } if (v === null) return null; const k = Math.pow(10, Number(f || 0)); return Math.trunc(Number(v) * k) / k; }, true);
   F('isnumeric_', v => v !== null && v !== '' && !isNaN(Number(v)) ? 1 : 0);
   F('newid_', () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16).toUpperCase(); }));
   F('tsql_int_', (v, tr, ty) => { if (v === null) return null; if (typeof v === 'number') return Math.trunc(v); const t = String(v).trim(); if (t === '') return 0; if (/^[-+]?\d+$/.test(t)) return parseInt(t, 10); if (tr) return null; return fnErr(`Msg 245, Level 16, State 1: Conversion failed when converting the varchar value '${v}' to data type ${ty}.`); });
