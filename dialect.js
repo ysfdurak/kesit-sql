@@ -1516,6 +1516,7 @@ const PG_ISLEV = { MAKE_DATE: 'date', TO_DATE: 'date', DATE: 'date', NOW: 'ts', 
 const PG_SAYI = new Set(['int', 'num', 'numeric']);
 /* SQL Server kipinde aynı çözümleyici yalnız bölme için çalışır: orada işlev sonucu bağımsız değişkenin türündedir (ROUND(tam sayı) tam sayıdır) */
 const TS_ISLEV = { COUNT: 'int', COUNT_BIG: 'int', LEN: 'int', DATALENGTH: 'int', DATEDIFF: 'int', DATEPART: 'int', YEAR: 'int', MONTH: 'int', DAY: 'int', CHARINDEX: 'int', ROW_NUMBER: 'int', RANK: 'int', DENSE_RANK: 'int', NTILE: 'int', SQRT: 'num', EXP: 'num', LOG: 'num', LOG10: 'num', RAND: 'num', PERCENT_RANK: 'num', CUME_DIST: 'num' };
+const TS_YERLI = /^(COUNT|SUM|MIN|MAX|ROW_NUMBER|RANK|DENSE_RANK|NTILE|COALESCE|ISNULL|NULLIF|IIF|LAG|LEAD|OVER|CASE|WHEN|THEN|ELSE|IN|AND|OR|NOT|BY|SELECT|FROM|WHERE|ON|AS)$/i;
 const TS_AYNI = new Set(['SUM', 'AVG', 'MIN', 'MAX', 'ABS', 'ROUND', 'CEILING', 'FLOOR', 'POWER', 'SIGN', 'LAG', 'LEAD', 'FIRST_VALUE', 'LAST_VALUE', 'NULLIF', 'ISNULL']);
 /* CASE, COALESCE, UNION gibi birden çok değerin ortak türü: sayılar arasında biri ondalıksa sonuç ondalıktır (0 ile NUMERIC → NUMERIC) */
 const pgOrtak = v => { const b = v.filter(x => x && x !== 'str' && x !== 'null'); if (!b.length) return null; if (PG_SAYI.has(b[0]) && b.every(x => PG_SAYI.has(x))) return b.includes('numeric') ? 'numeric' : b.includes('num') ? 'num' : 'int'; return b[0]; };
@@ -1528,7 +1529,7 @@ function pgTabloTur(db, ad) { // Map(sütun → tür) ya da null (tablo yok)
 }
 function revPgTur(sql, kip) {
   PG_KIP = kip || 'pg'; const TS = PG_KIP === 'tsql';
-  PG_DEGIL = new Set(); if (TS ? !/\//.test(sql) : !/[-+/]|\bEXTRACT\b/i.test(sql) && !/^\s*(CREATE|ALTER)\b/i.test(sql)) return sql;
+  PG_DEGIL = new Set(); if (TS ? !/\//.test(sql) : !/[-+/]|\|\||\bEXTRACT\b/i.test(sql) && !/^\s*(CREATE|ALTER)\b/i.test(sql)) return sql;
   const T = rt(sql), N = T.length, tarih = new Set(), degil = new Set(), onbellek = new Map();
   const raw = (a, b) => txt(T.slice(a, b)); const sg = (i, b) => { while (i < b && !sigk(T[i])) i++; return i; };
   const son = (a, b) => { while (b > a && !sigk(T[b - 1])) b--; return b; };
@@ -1548,18 +1549,19 @@ function revPgTur(sql, kip) {
     return null;
   }
   function ifadeler(a, b, S) { // bir ya da çok ifade ve aralarındaki sözcükler
-    let out = '', i = a, n = 0, ty = null, ayr = null;
+    let out = '', i = a, n = 0, ty = null, ayr = null, birlesti = false;
     while (i < b) {
       const k = sg(i, b); out += raw(i, k); if (k >= b) break; const t = T[k];
-      if (t.k === 's' || t.k === 'n' || kimlik(t) || isP(t, '(') || ((op(k, '-') || op(k, '+')) && sg(k + 1, b) < b)) { const r = topla(k, b, S); if (r.e > b) throw new Error('sınır aşıldı'); /* parça kendi sınırının dışını okuduysa çeviri yapılmaz: metin iki kez yazılırdı (kesit-5-01) */ out += r.t; i = r.e; n++; ty = r.ty; }
+      if (t.k === 's' || t.k === 'n' || kimlik(t) || isP(t, '(') || ((op(k, '-') || op(k, '+')) && sg(k + 1, b) < b)) { const r = topla(k, b, S); if (r.e > b) throw new Error('sınır aşıldı'); /* parça kendi sınırının dışını okuduysa çeviri yapılmaz: metin iki kez yazılırdı (kesit-5-01) */ /* PostgreSQL'de || aritmetikten SONRA gelir: 7 / 2 || ' koli' = '3 koli'. SQLite'ta || en önce gelir, 2 || ' koli' sayıya çevrilir ve metin kaybolurdu (kesit-5-02) */
+        const kom = r.kar && !TS && (op(sg(r.e, b), '||') || birlesti); out += kom ? '(' + r.t + ')' : r.t; i = r.e; n++; ty = r.ty; birlesti = false; }
       else if (isW(t, 'LEFT', 'RIGHT') && isP(T[sg(k + 1, b)], '(')) { const o = sg(k + 1, b), c = kap(o, b); out += raw(k, o + 1) + ifadeler(o + 1, c, S).t + ')'; i = c + 1; n++; ty = 'text'; }
-      else { out += tv(t); i = k + 1; ayr = t.v === '||' ? 'text' : /^(=|<|>|<=|>=|<>|!=)$/.test(t.v) || isW(t, 'AND', 'OR', 'NOT', 'IS', 'IN', 'LIKE', 'BETWEEN', 'EXISTS') ? 'bool' : ayr || 'x'; }
+      else { out += tv(t); i = k + 1; birlesti = t.v === '||'; ayr = t.v === '||' ? 'text' : /^(=|<|>|<=|>=|<>|!=)$/.test(t.v) || isW(t, 'AND', 'OR', 'NOT', 'IS', 'IN', 'LIKE', 'BETWEEN', 'EXISTS') ? 'bool' : ayr || 'x'; }
     }
     return { t: out, ty: n === 1 && !ayr ? ty : ayr === 'text' || ayr === 'bool' ? ayr : null };
   }
   function topla(k, b, S) {
     let A = carp(k, b, S);
-    for (;;) { const j = sg(A.e, b); if (j >= b || !(op(j, '-') || op(j, '+'))) return A; const m = sg(j + 1, b); if (m >= b) return A; const B = carp(m, b, S); A = birles(A, raw(A.e, j), T[j].v, raw(j + 1, m), B); }
+    for (;;) { const j = sg(A.e, b); if (j >= b || !(op(j, '-') || op(j, '+'))) return A; const m = sg(j + 1, b); if (m >= b) return A; const B = carp(m, b, S); A = birles(A, raw(A.e, j), T[j].v, raw(j + 1, m), B); A.kar = true; }
   }
   function birles(A, w1, o, w2, B) {
     let L = A.ty, R = B.ty; const e = B.e, duz = ty => ({ t: A.t + w1 + o + w2 + B.t, ty, e }); if (TS) return duz(PG_SAYI.has(L) && PG_SAYI.has(R) ? pgOrtak([L, R]) : null); if (L === 'str' && isT(R) && o === '-') L = R; if (R === 'str' && isT(L) && o === '-') R = L;
@@ -1577,14 +1579,16 @@ function revPgTur(sql, kip) {
     return duz(null);
   }
   function carp(k, b, S) {
-    if (op(k, '-') || op(k, '+')) { const m = sg(k + 1, b), r = carp(m, b, S); return { t: raw(k, m) + r.t, ty: PG_SAYI.has(r.ty) || r.ty === 'ivg' ? r.ty : null, e: r.e }; }
+    if (op(k, '-') || op(k, '+')) { const m = sg(k + 1, b), r = carp(m, b, S); return { kar: true, t: raw(k, m) + r.t, ty: PG_SAYI.has(r.ty) || r.ty === 'ivg' ? r.ty : null, e: r.e }; }
     let A = birincil(k, b, S);
     for (;;) { const j = sg(A.e, b); if (j >= b || !(op(j, '*') || op(j, '/') || op(j, '%'))) return A; const m = sg(j + 1, b); if (m >= b) return A;
       const B = op(m, '-') || op(m, '+') ? carp(m, b, S) : birincil(m, b, S), L = A.ty, R = B.ty;
       /* NUMERIC / tam sayı ondalık bölmedir. SQLite 500000.00 değerini tam sayı saklar ve 500000 / 12 bölmesini keser (41666); bir taraf
          ondalık türdeyse bölme ondalık yapılır, tam sayı / tam sayı olduğu gibi kalır (kesit-4-01) */
       const ondalik = op(j, '/') && [L, R].some(x => x === 'numeric' || x === 'num') && ![A.t, B.t].some(x => /^\s*\d*\.\d*\s*$/.test(x));
-      A = { t: A.t + raw(A.e, j) + (ondalik ? '* 1.0 /' : T[j].v) + raw(j + 1, m) + B.t, e: B.e, ty: L === 'ivg' || R === 'ivg' ? 'ivg' : L === 'iv' || R === 'iv' ? 'iv' : PG_SAYI.has(L) && PG_SAYI.has(R) ? (L === 'numeric' || R === 'numeric' ? 'numeric' : L === 'int' && R === 'int' ? 'int' : 'num') : null }; }
+      /* SQL Server: LEN, POWER, CONVERT(INT, …) gibi sonucu tam sayı olan işlevler burada JavaScript'te hesaplanır ve ondalık döner; SQLite'ta x | 0 tam sayıya çevirir, NULL kalır (kesit-5-06) */
+      const tam = TS && op(j, '/') && L === 'int' && R === 'int' ? x => { const f = x.match(/\b\w+(?=\s*\()/g) || []; return f.some(y => !TS_YERLI.test(y)) ? `((${x.trim()}) | 0)` : x; } : x => x;
+      A = { kar: true, t: tam(A.t) + raw(A.e, j) + (ondalik ? '* 1.0 /' : T[j].v) + raw(j + 1, m) + tam(B.t), e: B.e, ty: L === 'ivg' || R === 'ivg' ? 'ivg' : L === 'iv' || R === 'iv' ? 'iv' : PG_SAYI.has(L) && PG_SAYI.has(R) ? (L === 'numeric' || R === 'numeric' ? 'numeric' : L === 'int' && R === 'int' ? 'int' : 'num') : null }; }
   }
   function sonek(r, b) { // AT TIME ZONE '…'
     const j = sg(r.e, b); if (isW(T[j], 'AT') && isW(T[sg(j + 1, b)], 'TIME')) { const z = sg(sg(sg(j + 1, b) + 1, b) + 1, b); if (z < b) return { t: r.t + raw(r.e, z + 1), ty: 'ts', e: z + 1 }; } return r;
