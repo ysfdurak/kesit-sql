@@ -1515,25 +1515,27 @@ const PG_ISLEV = { MAKE_DATE: 'date', TO_DATE: 'date', DATE: 'date', NOW: 'ts', 
 const PG_SAYI = new Set(['int', 'num', 'numeric']);
 /* SQL Server kipinde aynı çözümleyici yalnız bölme için çalışır: orada işlev sonucu bağımsız değişkenin türündedir (ROUND(tam sayı) tam sayıdır) */
 const TS_ISLEV = { COUNT: 'int', COUNT_BIG: 'int', LEN: 'int', DATALENGTH: 'int', DATEDIFF: 'int', DATEPART: 'int', YEAR: 'int', MONTH: 'int', DAY: 'int', CHARINDEX: 'int', ROW_NUMBER: 'int', RANK: 'int', DENSE_RANK: 'int', NTILE: 'int', SQRT: 'num', EXP: 'num', LOG: 'num', LOG10: 'num', RAND: 'num', PERCENT_RANK: 'num', CUME_DIST: 'num' };
+/* Oracle kipi: DATE saat taşır; DATE - DATE kesirli gün sayısıdır, DATE ± sayı DATE'tir (1/24 = 1 saat), TIMESTAMP - TIMESTAMP aralıktır, bölme hep ondalıktır */
+const ORA_ISLEV = { TO_DATE: 'date', ADD_MONTHS: 'date', LAST_DAY: 'date', NEXT_DAY: 'date', SYSDATE: 'date', TO_TIMESTAMP: 'ts', NUMTODSINTERVAL: 'iv', NUMTOYMINTERVAL: 'iv', TO_DSINTERVAL: 'iv', TO_YMINTERVAL: 'iv', COUNT: 'num', ROW_NUMBER: 'num', RANK: 'num', DENSE_RANK: 'num', NTILE: 'num', LENGTH: 'num', INSTR: 'num', CEIL: 'num', FLOOR: 'num', SQRT: 'num', POWER: 'num', MOD: 'num', SIGN: 'num', EXTRACT: 'num', MONTHS_BETWEEN: 'num', TO_NUMBER: 'num', TO_CHAR: 'text', UPPER: 'text', LOWER: 'text', TRIM: 'text', CONCAT: 'text', SUBSTR: 'text', REPLACE: 'text', LISTAGG: 'text' };
 const TS_AYNI = new Set(['SUM', 'AVG', 'MIN', 'MAX', 'ABS', 'ROUND', 'CEILING', 'FLOOR', 'POWER', 'SIGN', 'LAG', 'LEAD', 'FIRST_VALUE', 'LAST_VALUE', 'NULLIF', 'ISNULL']);
 /* CASE, COALESCE, UNION gibi birden çok değerin ortak türü: sayılar arasında biri ondalıksa sonuç ondalıktır (0 ile NUMERIC → NUMERIC) */
 const pgOrtak = v => { const b = v.filter(x => x && x !== 'str' && x !== 'null'); if (!b.length) return null; if (PG_SAYI.has(b[0]) && b.every(x => PG_SAYI.has(x))) return b.includes('numeric') ? 'numeric' : b.includes('num') ? 'num' : 'int'; return b[0]; };
 function pgTabloTur(db, ad) { // Map(sütun → tür) ya da null (tablo yok)
   if (!db) return null; let r; try { r = db.exec(`PRAGMA table_info("${ad.replace(/"/g, '""')}")`); } catch (e) { return null; }
   if (!r.length) return null; const meta = root.SQLP_COLMETA && root.SQLP_COLMETA[ad], kayit = PG_KAYIT.has(db) ? PG_KAYIT.get(db).get(ad) : null; const m = new Map();
-  for (const x of r[0].values) { const k = pgKucuk(x[1]); let t = pgTipi(x[2]) || (PG_KIP === 'tsql' && /^NUM$/i.test(x[2]) ? 'numeric' : null); /* SELECT INTO ile kurulan tabloda SQLite ondalık türü NUM diye yazar */
+  for (const x of r[0].values) { const k = pgKucuk(x[1]); let t = pgTipi(x[2]) || (PG_KIP === 'oracle' && /^(NUMBER|BINARY_(DOUBLE|FLOAT))/i.test(x[2]) ? 'numeric' : null) || (PG_KIP === 'tsql' && /^NUM$/i.test(x[2]) ? 'numeric' : null); /* SELECT INTO ile kurulan tabloda SQLite ondalık türü NUM diye yazar */
     if (!t && kayit) t = kayit.get(k) || null; if (!t && meta) { const c = meta.find(y => String(y[0]).toLowerCase() === k); if (c) t = pgTipi(c[1]); } m.set(k, t); }
   return m;
 }
 function revPgTur(sql, kip) {
-  PG_KIP = kip || 'pg'; const TS = PG_KIP === 'tsql';
+  PG_KIP = kip || 'pg'; const TS = PG_KIP === 'tsql', ORA = PG_KIP === 'oracle';
   PG_DEGIL = new Set(); if (TS ? !/\//.test(sql) : !/[-+/]|\bEXTRACT\b/i.test(sql) && !/^\s*(CREATE|ALTER)\b/i.test(sql)) return sql;
   const T = rt(sql), N = T.length, tarih = new Set(), degil = new Set(), onbellek = new Map();
   const raw = (a, b) => txt(T.slice(a, b)); const sg = (i, b) => { while (i < b && !sigk(T[i])) i++; return i; };
   const son = (a, b) => { while (b > a && !sigk(T[b - 1])) b--; return b; };
   const op = (i, v) => !!T[i] && (T[i].k !== 'w' && T[i].k !== 's' && T[i].k !== 'q') && T[i].v === v;
   const kap = (i, b) => { const c = closeP(T, i); if (c >= b) throw new Error('parantez'); return c; };
-  const isT = t => t === 'date' || t === 'ts', kimlik = t => !!t && (t.k === 'q' || (t.k === 'w' && (!PG_AYIR.has(t.u) || (TS && t.u === 'ISNULL'))));
+  const isT = t => t === 'date' || t === 'ts', kimlik = t => !!t && (t.k === 'q' || (t.k === 'w' && (!PG_AYIR.has(t.u) || (TS && t.u === 'ISNULL')) && !(ORA && t.u === 'MINUS')));
   const sorguMu = (a, b) => { let i = sg(a, b); while (i < b && isP(T[i], '(')) i = sg(i + 1, b); return i < b && isW(T[i], 'SELECT', 'WITH', 'VALUES'); };
   const bol = (a, b) => { const o = []; let s = a; for (let i = a; i < b; i++) { if (isP(T[i], '(')) i = kap(i, b); else if (isP(T[i], ',')) { o.push([s, i]); s = i + 1; } } o.push([s, b]); return o; };
   const ust = (a, b, ...ws) => { for (let i = a; i < b; i++) { if (isP(T[i], '(')) i = kap(i, b); else if (isW(T[i], ...ws)) return i; } return b; };
@@ -1561,7 +1563,18 @@ function revPgTur(sql, kip) {
     for (;;) { const j = sg(A.e, b); if (j >= b || !(op(j, '-') || op(j, '+'))) return A; const m = sg(j + 1, b); if (m >= b) return A; const B = carp(m, b, S); A = birles(A, raw(A.e, j), T[j].v, raw(j + 1, m), B); }
   }
   function birles(A, w1, o, w2, B) {
-    let L = A.ty, R = B.ty; const e = B.e, duz = ty => ({ t: A.t + w1 + o + w2 + B.t, ty, e }); if (TS) return duz(PG_SAYI.has(L) && PG_SAYI.has(R) ? pgOrtak([L, R]) : null); if (L === 'str' && isT(R) && o === '-') L = R; if (R === 'str' && isT(L) && o === '-') R = L;
+    let L = A.ty, R = B.ty; const e = B.e, duz = ty => ({ t: A.t + w1 + o + w2 + B.t, ty, e }); if (TS) return duz(PG_SAYI.has(L) && PG_SAYI.has(R) ? pgOrtak([L, R]) : null);
+    if (ORA) {
+      const sayi = x => PG_SAYI.has(x), cagri = ty => ({ t: `oratarih_(${A.t}, ${B.t}, ${o === '-' ? -1 : 1})`, ty, e });
+      if (isT(A.ty) && isT(B.ty) && o === '-') return { t: `oratarih_(${A.t}, ${B.t}, -1)`, ty: A.ty === 'ts' || B.ty === 'ts' ? 'ivg' : 'num', e };
+      if (isT(A.ty) && sayi(B.ty)) return cagri('date'); if (sayi(A.ty) && isT(B.ty) && o === '+') return cagri('date');
+      if (isT(A.ty) && B.ty === 'iv' || A.ty === 'iv' && isT(B.ty) && o === '+') return duz(A.ty === 'iv' ? B.ty : A.ty);
+      if (isT(A.ty) && B.ty === 'ivg') return cagri(A.ty); if (A.ty === 'ivg' && isT(B.ty) && o === '+') return cagri(B.ty);
+      /* öteki tarafın türü bilinmiyor: çalışırken değere bakılır (tarihse gün farkı, sayıysa gün ekleme) */
+      if (isT(A.ty) && B.ty === null || isT(B.ty) && A.ty === null) return cagri(o === '+' ? 'date' : null);
+      if (sayi(A.ty) && sayi(B.ty) && /^\s*TRUNC\s*\(/i.test(A.t)) return cagri('num'); /* TRUNC(sayı) - 1: sonraki eski kural TRUNC'u ada bakıp tarih sanıyordu */
+      if (A.ty === 'ivg' && B.ty === 'ivg') return duz('ivg'); return duz(sayi(A.ty) && sayi(B.ty) ? 'num' : null);
+    } if (L === 'str' && isT(R) && o === '-') L = R; if (R === 'str' && isT(L) && o === '-') R = L;
     if (L === 'date' && R === 'numeric') throw new DErr('ERROR: operator does not exist: date ' + o + ' numeric', 'PostgreSQL tarihe yalnız tam sayı (gün) ekler ya da çıkarır. Ondalık değeri ::int ile çevir ya da INTERVAL kullan.');
     if (o === '-') {
       if (L === 'date' && R === 'date') return { t: A.ty === 'str' || B.ty === 'str' ? `CAST(pgdsub_(${A.t}, ${B.t}) AS INTEGER)` : `CAST(julianday(${A.t}) - julianday(${B.t}) AS INTEGER)`, ty: 'int', e }; /* gün sayısı tam sayıdır: (tarih - tarih) / 7 tam bölünür */
@@ -1582,8 +1595,8 @@ function revPgTur(sql, kip) {
       const B = op(m, '-') || op(m, '+') ? carp(m, b, S) : birincil(m, b, S), L = A.ty, R = B.ty;
       /* NUMERIC / tam sayı ondalık bölmedir. SQLite 500000.00 değerini tam sayı saklar ve 500000 / 12 bölmesini keser (41666); bir taraf
          ondalık türdeyse bölme ondalık yapılır, tam sayı / tam sayı olduğu gibi kalır (kesit-4-01) */
-      const ondalik = op(j, '/') && [L, R].some(x => x === 'numeric' || x === 'num') && ![A.t, B.t].some(x => /^\s*\d*\.\d*\s*$/.test(x));
-      A = { t: A.t + raw(A.e, j) + (ondalik ? '* 1.0 /' : T[j].v) + raw(j + 1, m) + B.t, e: B.e, ty: L === 'ivg' || R === 'ivg' ? 'ivg' : L === 'iv' || R === 'iv' ? 'iv' : PG_SAYI.has(L) && PG_SAYI.has(R) ? (L === 'numeric' || R === 'numeric' ? 'numeric' : L === 'int' && R === 'int' ? 'int' : 'num') : null }; }
+      const ondalik = !ORA && op(j, '/') && [L, R].some(x => x === 'numeric' || x === 'num') && ![A.t, B.t].some(x => /^\s*\d*\.\d*\s*$/.test(x));
+      A = { t: A.t + raw(A.e, j) + (ondalik ? '* 1.0 /' : T[j].v) + raw(j + 1, m) + B.t, e: B.e, ty: ORA && PG_SAYI.has(L) && PG_SAYI.has(R) ? 'num' : L === 'ivg' || R === 'ivg' ? 'ivg' : L === 'iv' || R === 'iv' ? 'iv' : PG_SAYI.has(L) && PG_SAYI.has(R) ? (L === 'numeric' || R === 'numeric' ? 'numeric' : L === 'int' && R === 'int' ? 'int' : 'num') : null }; }
   }
   function sonek(r, b) { // AT TIME ZONE '…'
     const j = sg(r.e, b); if (isW(T[j], 'AT') && isW(T[sg(j + 1, b)], 'TIME')) { const z = sg(sg(sg(j + 1, b) + 1, b) + 1, b); if (z < b) return { t: r.t + raw(r.e, z + 1), ty: 'ts', e: z + 1 }; } return r;
@@ -1599,6 +1612,7 @@ function revPgTur(sql, kip) {
       const sab = k2 < b && T[k2].k === 's';
       if (sab && (t.u === 'DATE' || t.u === 'TIMESTAMP' || t.u === 'TIMESTAMPTZ')) return { t: raw(k, k2 + 1), ty: t.u === 'DATE' ? 'date' : 'ts', e: k2 + 1 };
       if (t.u === 'INTERVAL' && sab) { const u = sg(k2 + 1, b); const bir = isW(T[u], 'YEAR', 'MONTH', 'DAY', 'HOUR', 'MINUTE', 'SECOND'); return { t: raw(k, (bir ? u : k2) + 1), ty: 'iv', e: (bir ? u : k2) + 1 }; }
+      if (ORA && (t.u === 'SYSDATE' || t.u === 'SYSTIMESTAMP') && !isP(T[k2], '(')) return { t: tv(t), ty: t.u === 'SYSDATE' ? 'date' : 'ts', e: k + 1 };
       if (t.u === 'CURRENT_DATE') return { t: tv(t), ty: 'date', e: k + 1 }; if (t.u === 'CURRENT_TIMESTAMP' || t.u === 'LOCALTIMESTAMP') return { t: tv(t), ty: 'ts', e: k + 1 };
       if (t.u === 'TRUE' || t.u === 'FALSE') return { t: tv(t), ty: 'bool', e: k + 1 }; if (t.u === 'NULL') return { t: tv(t), ty: 'null', e: k + 1 };
       if (t.u === 'CASE') { let d = 0, i = k, bas = k + 1, out = tv(t), bol0 = null, e = -1; const dal = [];
@@ -1614,13 +1628,15 @@ function revPgTur(sql, kip) {
     return { t: raw(k, i + 1), ty, e: i + 1, ad: kol };
   }
   function islev(k, o, b, S) {
-    const N1 = T[k].u, c = kap(o, b); let t, ty = (TS ? TS_ISLEV : PG_ISLEV)[N1] || null, ad = null;
+    const N1 = T[k].u, c = kap(o, b); let t, ty = (TS ? TS_ISLEV : ORA ? ORA_ISLEV : PG_ISLEV)[N1] || null, ad = null;
     if (N1 === 'CAST' || (TS && N1 === 'TRY_CAST')) { let as = -1; for (let i = o + 1; i < c; i++) { if (isP(T[i], '(')) i = kap(i, c); else if (isW(T[i], 'AS')) as = i; } if (as < 0) throw new Error('CAST'); const x = ifadeler(o + 1, as, S); t = raw(k, o + 1) + x.t + raw(as, c + 1); ty = pgTipi(raw(as + 1, c)) || (/CHAR|TEXT/i.test(raw(as + 1, c)) ? 'text' : null); const g = sg(o + 1, as); if (T[g] && son(o + 1, as) === g + 1 && kimlik(T[g])) ad = pgAd(T[g]); }
     else if (N1 === 'EXTRACT' && ust(o + 1, c, 'FROM') < c) { const f = ust(o + 1, c, 'FROM'), x = ifadeler(f + 1, c, S), p = part(raw(o + 1, f).trim());
-      if ((x.ty === 'ivg' || (x.ty === 'int' && /pgdsub_|julianday/.test(x.t))) && /^(day|hour|minute|second)$/.test(p)) t = `CAST(ivpart_('${p}', ${x.t}) AS INTEGER)`; else if (x.ty === 'ivg' && p === 'epoch') t = `ROUND((${x.t}) * 86400, 3)`; else t = raw(k, f + 1) + x.t + ')'; }
+      if ((x.ty === 'ivg' || (x.ty === 'int' && /pgdsub_|julianday/.test(x.t) && !ORA)) && /^(day|hour|minute|second)$/.test(p)) t = `CAST(ivpart_('${p}', ${x.t}) AS INTEGER)`; else if (x.ty === 'ivg' && p === 'epoch') t = `ROUND((${x.t}) * 86400, 3)`; else t = raw(k, f + 1) + x.t + ')'; }
     else if (sorguMu(o + 1, c)) { const q = sorgu(o + 1, c, S, S.cte); t = raw(k, o + 1) + q.t + ')'; }
     else { const ar = bol(o + 1, c).map(([x, y]) => ifadeler(x, y, S)); t = raw(k, o + 1) + ar.map(x => x.t).join(',') + ')';
       if (TS) { if (TS_AYNI.has(N1)) ty = ar[0].ty === 'str' || ar[0].ty === 'null' ? null : ar[0].ty; else if (/^(COALESCE|IIF|CHOOSE)$/.test(N1)) ty = pgOrtak(ar.slice(N1 === 'COALESCE' ? 0 : 1).map(x => x.ty)); else if (/^(TRY_)?CONVERT$/.test(N1)) ty = pgTipi(ar[0].t); }
+      else if (ORA && /^(TRUNC|ROUND)$/.test(N1)) ty = isT(ar[0].ty) ? 'date' : PG_SAYI.has(ar[0].ty) ? 'num' : null; /* TRUNC(tarih) tarih, TRUNC(sayı) sayıdır */
+      else if (ORA && /^(NVL|NVL2|DECODE)$/.test(N1)) ty = pgOrtak((N1 === 'NVL' ? ar : N1 === 'NVL2' ? ar.slice(1) : ar.filter((x, z) => z > 1 && (z % 2 === 0 || z === ar.length - 1))).map(x => x.ty));
       else if (PG_AYNI.has(N1)) { const say = /^(LAG|LEAD|NTH_VALUE|NULLIF)$/.test(N1) ? ar.slice(0, 1) : ar; ty = pgOrtak(say.map(x => x.ty)); }
       else if (N1 === 'SUM' || N1 === 'AVG' || N1 === 'ABS') ty = ar[0].ty === 'ivg' ? 'ivg' : ar[0].ty === 'int' && N1 !== 'AVG' ? 'int' : PG_SAYI.has(ar[0].ty) ? 'num' : null; }
     let e = c + 1;
@@ -1664,7 +1680,7 @@ function revPgTur(sql, kip) {
     }
     if (isW(T[sg(i, b)], 'INSERT', 'UPDATE', 'DELETE')) return { t: out + komut(i, b, cte), kol: null };
     let kol = null, bas = i;
-    for (;;) { const z = ust(bas, b, 'UNION', 'EXCEPT', 'INTERSECT'); const r = tek(bas, z, ustS, cte); out += r.t;
+    for (;;) { const z = ust(bas, b, 'UNION', 'EXCEPT', 'INTERSECT', ...(ORA ? ['MINUS'] : [])); const r = tek(bas, z, ustS, cte); out += r.t;
       if (bas === i) kol = r.kol; else if (kol && r.kol && !kol.acik && !r.kol.acik) { const v = [...r.kol.values()]; let y = 0; kol = new Map([...kol].map(([x, t]) => [x, pgOrtak([t, v[y]]) || t].concat(y++)).map(x => [x[0], x[1]])); }
       if (z >= b) break; let s = z + 1; const q = sg(s, b); if (isW(T[q], 'ALL', 'DISTINCT')) s = q + 1; out += raw(z, s); bas = s; }
     return { t: out, kol };
@@ -1708,7 +1724,7 @@ function revPgTur(sql, kip) {
     if (isW(t, 'SELECT', 'WITH', 'VALUES') || isP(t, '(')) out = sorgu(0, sonN, null, bos).t;
     else if (isW(t, 'UPDATE', 'DELETE', 'INSERT')) out = komut(0, sonN, bos);
     else if (isW(t, 'EXPLAIN')) { const q = ust(i, sonN, 'SELECT', 'WITH'); if (q < sonN) out = raw(0, q) + sorgu(q, sonN, null, bos).t; }
-    else if (isW(t, 'CREATE')) { let j = sg(i + 1, sonN); while (isW(T[j], 'OR', 'REPLACE', 'TEMP', 'TEMPORARY', 'UNLOGGED', 'MATERIALIZED', 'RECURSIVE')) j = sg(j + 1, sonN);
+    else if (isW(t, 'CREATE')) { let j = sg(i + 1, sonN); while (isW(T[j], 'OR', 'REPLACE', 'TEMP', 'TEMPORARY', 'GLOBAL', 'PRIVATE', 'UNLOGGED', 'MATERIALIZED', 'RECURSIVE')) j = sg(j + 1, sonN);
       if (isW(T[j], 'TABLE', 'VIEW')) { let n = sg(j + 1, sonN); if (isW(T[n], 'IF')) n = sg(sg(sg(n + 1, sonN) + 1, sonN) + 1, sonN); const ad = pgAd(T[n]), as = ust(n, sonN, 'AS'); if (PG_DB && PG_KAYIT.has(PG_DB)) PG_KAYIT.get(PG_DB).delete(ad);
         if (as < sonN && sorguMu(as + 1, sonN)) { const q = sorgu(as + 1, sonN, null, bos); out = raw(0, as + 1) + q.t; if (PG_DB && q.kol && !q.kol.acik) { let k = q.kol; const p = sg(n + 1, sonN); if (isP(T[p], '(')) { const v = [...k.values()]; k = new Map(bol(p + 1, kap(p, sonN)).map(([x], z) => [pgAd(T[sg(x, sonN)]), v[z] || null])); } if (!PG_KAYIT.has(PG_DB)) PG_KAYIT.set(PG_DB, new Map()); PG_KAYIT.get(PG_DB).set(ad, k); } } } }
     else if (isW(t, 'ALTER')) adDegis(i, sonN);
@@ -2621,7 +2637,7 @@ function revSimple(sql, d, ctx) {
   s = revValuesAlias(s);
   s = revPercentile(s);
   if (d === 'pg') s = revIlike(revPgTur(revPgCast(s)));
-  if (d === 'tsql') s = revPgTur(s, 'tsql');
+  if (d === 'tsql' || d === 'oracle') s = revPgTur(s, d);
   if (d === 'pg') s = s.replace(/\bctid\b/gi, 'rowid');
   if (d === 'pg') s = revPgRegex(s);
   if (d === 'pg' || d === 'tsql') s = revGenSeries(s, d);
@@ -2638,7 +2654,7 @@ function revSimple(sql, d, ctx) {
   if (d === 'pg') s = revPgDateLit(s);
   s = revDateLits(s);
   if (d === 'pg' || d === 'oracle' || d === 'mysql') s = revInterval(s, d);
-  if (d === 'oracle' || d === 'pg') { const D0 = DATE_COLS; if (d === 'pg' && PG_DEGIL.size) DATE_COLS = new Set([...D0].filter(x => !PG_DEGIL.has(x))); /* türü tarih olmadığı bilinen sütun adı yüzünden tarih sanılmaz (gun INT) */ try { s = revDateArith(s, d); } finally { DATE_COLS = D0; } }
+  if (d === 'oracle' || d === 'pg') { const D0 = DATE_COLS; if (PG_DEGIL.size) DATE_COLS = new Set([...D0].filter(x => !PG_DEGIL.has(x))); /* türü tarih olmadığı bilinen sütun adı yüzünden tarih sanılmaz (gun INT) */ try { s = revDateArith(s, d); } finally { DATE_COLS = D0; } }
   if (d === 'tsql') { s = revLikeBrackets(s); s = revTsqlPlus(s); s = revSelectInto(s); s = revOutput(s); s = s.replace(/\bTRAN\b/gi, 'TRANSACTION'); s = revTsqlAvg(s); }
   if (d === 'mysql') s = revTsqlAvg(s, 'myavg_');
   s = revInner(s, d, ctx);
@@ -2719,7 +2735,7 @@ function reverse(sql, d, db, ctx) {
   let s = sql;
   if (d === 'tsql') s = revKatalog(s);
   if (d !== 'sqlite') s = revAnyAll(s);
-  if (d === 'pg' || d === 'tsql') PG_DB = db || null;
+  if (d === 'pg' || d === 'tsql' || d === 'oracle') PG_DB = db || null;
   if (d === 'pg') s = revDistinctOn(s, db);
   if (d === 'oracle') s = revConnectBy(s);
   if (d === 'bq') { s = revBqNames(s); s = s.replace(/\bSAFE\s*\.\s*(PARSE_DATE|PARSE_DATETIME)\s*\(/gi, 'SAFE_$1('); s = revBqUnnest(s); s = revBqStarExcept(s, db); s = revBqQualify(s, db); }
@@ -4169,6 +4185,14 @@ function register(db) {
   };
   F('pgdsub_', (a, b) => pgTarihIslem(a, b, -1));
   F('pgdadd_', (a, b) => pgTarihIslem(a, b, 1));
+  /* Oracle: tarih - tarih = kesirli gün (saniye hassasiyeti), tarih ± sayı = tarih (kesir saat olur); iki taraf da sayıysa düz işlem */
+  F('oratarih_', (a, b, yon) => {
+    if (a === null || a === undefined || b === null || b === undefined) return null;
+    const pa = typeof a === 'number' ? null : pd(a), pb = typeof b === 'number' ? null : pd(b), an = p => D(p).getTime();
+    if (pa && pb) return yon < 0 ? Math.round((an(pa) - an(pb)) / 1000) / 86400 : null;
+    const p = pa || pb, n = Number(pa ? b : a); if (!Number.isFinite(n)) return null; if (!p) return Number(a) + yon * Number(b); if (!pa && yon < 0) return null;
+    const r = new Date(an(p) + yon * Math.round(n * 86400) * 1000); return fmtD(r, p.t || r.getUTCHours() + r.getUTCMinutes() + r.getUTCSeconds() > 0);
+  });
   F('ivpart_', (pt, gun) => { if (gun === null || gun === undefined) return null; const sn = Math.round(Number(gun) * 86400); if (!Number.isFinite(sn)) return null; const y = sn < 0 ? -1 : 1, m = Math.abs(sn); const r = pt === 'day' ? Math.floor(m / 86400) : pt === 'hour' ? Math.floor((m % 86400) / 3600) : pt === 'minute' ? Math.floor((m % 3600) / 60) : m % 60; return r === 0 ? 0 : y * r; });
   F('roundeven_', v => { if (v === null || v === undefined) return null; const n = Number(v); if (!Number.isFinite(n)) return null; const k = Math.floor(n); const f = n - k; return f === 0.5 ? (k % 2 === 0 ? k : k + 1) : Math.round(n); });
   /* Oracle DATE + kesirli gün: 0.5 = 12 saat (saat kısmı oluşursa yazılır) */

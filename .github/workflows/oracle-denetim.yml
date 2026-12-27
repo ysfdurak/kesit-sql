@@ -9,6 +9,8 @@ on:
       - araclar/denetim/db_gen.js
       - araclar/denetim/db_karsilastir.py
       - araclar/denetim/ora_yokla.*
+      - araclar/denetim/ora_tarih_karsilastir.py
+      - tests/veri/oracle-tarih-tur.json
       - .github/workflows/oracle-denetim.yml
 permissions:
   contents: read
@@ -49,13 +51,25 @@ jobs:
         run: |
           for i in $(seq 1 90); do docker logs ora 2>&1 | grep -q "DATABASE IS READY TO USE" && exit 0; sleep 5; done
           docker logs ora | tail -40; exit 1
-      - name: Kullanıcıları kur, veriyi yükle, karşılaştır
+      - name: Kullanıcıları kur, veriyi yükle
         working-directory: araclar/denetim
         env:
           LOCALAPPDATA: ${{ runner.temp }}
         run: |
           set -o pipefail
           python -u -X faulthandler db_karsilastir.py oracle --kur 2>&1 | tee kur.log
+      - name: Tarih aritmetiği (tests/veri/oracle-tarih-tur.json) gerçek Oracle ile aynı mı
+        working-directory: araclar/denetim
+        env:
+          LOCALAPPDATA: ${{ runner.temp }}
+        run: python ora_tarih_karsilastir.py
+      - name: Çözümleri karşılaştır
+        if: ${{ !cancelled() }}
+        working-directory: araclar/denetim
+        env:
+          LOCALAPPDATA: ${{ runner.temp }}
+        run: |
+          set -o pipefail
           python -u -X faulthandler db_karsilastir.py oracle 2>&1 | tee -a kur.log
       - name: Yoklama (ora_yokla.sql)
         if: always()
