@@ -1,4 +1,4 @@
-<!doctype html><html lang="tr"><head><meta charset=utf8><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://olcum.ysfdurak.com 'sha256-XjR6q2keYkZcUFeA1cE1QvNFU5QJ6AWqZM6H2hOhhQc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://olcum.ysfdurak.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><script src="tasima.js"></script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!doctype html><html lang="tr"><head><meta charset=utf8><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://olcum.ysfdurak.com 'sha256-o4RWFVn5CuEaRJA8A3DRLCryWwsdj27bXvL3S9mtGB0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://olcum.ysfdurak.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><script src="tasima.js"></script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Kesit SQL: sıfırdan ileri seviyeye ücretsiz, Türkçe SQL eğitimi. Kurulum ve hesap yok; tarayıcında çalışan bir SQL veritabanıyla 297 ders, 2.015 otomatik denetlenen alıştırma, 5 SQL türü ve BigQuery modülü.">
 <meta name="theme-color" content="#D3352C">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -1290,7 +1290,7 @@ let trSeq=0;
 function resultHTML(r, o){
   o=o||{}; let h='';
   if(r.uyari && r.uyari.length) h+='<div style="padding:10px 10px 0"><div class="warn" role="status" style="margin:0"><b>Bu motorda etkisi yok</b>'+r.uyari.map(esc).join('<br>')+'</div></div>';
-  if(r.not && r.not.length) h+='<div style="padding:10px 10px 0"><div class="tip" role="status" style="margin:0"><b>SQL Server notu</b>'+r.not.map(esc).join('<br>')+'</div></div>';
+  if(r.not && r.not.length) h+='<div style="padding:10px 10px 0"><div class="tip" role="status" style="margin:0"><b>Not</b>'+r.not.map(esc).join('<br>')+'</div></div>';
   if(r.error && !(o&&o.noErr)) h+='<div style="padding:10px">'+errHTML(r)+'</div>';
   const sets=o.checkSet!==undefined ? (o.checkSet?[o.checkSet]:[]) : (r.sets||[]);
   const show=sets.slice(-4);
