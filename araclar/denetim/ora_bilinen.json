@@ -1,0 +1,3 @@
+{
+ "ai-ml#3": "Oracle 23 iyileştiricisinin hatası: iç GROUP BY sonucunun ifadesine göre yeniden gruplayınca 91 ve 23 yerine tek satır döner (ora_yokla.sql'deki yedi yazımla yoklandı); motorun sonucu doğru."
+}

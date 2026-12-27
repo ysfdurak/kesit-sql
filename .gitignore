@@ -22,4 +22,5 @@ araclar/denetim/ddl_*.json
 araclar/denetim/beklenen_*.json
 araclar/denetim/sonuc_*.json
 araclar/denetim/sonuc_*.txt
+araclar/denetim/gerileme-oracle.gercek.json
 araclar/denetim/sinir_rapor.json
