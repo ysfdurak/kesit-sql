@@ -1013,5 +1013,24 @@
    ["guclendirme-157", "SELECT ROUND(tutar / 3, 2), ROUND(oran) FROM arac ORDER BY id", [[500.0, 0.0], [33.3, 2.0], [-0.02, 4020.0], [0.0, null]], ""],
    ["guclendirme-158", "SELECT AVG(tutar) FROM arac", [[399.9625]], ""],
    ["guclendirme-159", "SELECT INTERVAL '1 day' = INTERVAL '24 hours'", [[true]], ""]
+  ]},
+  {"ad": "guclendirme-b",
+  "kur": ["CREATE TABLE arac (id INT, plaka TEXT, alis DATE, servis TIMESTAMP, km INT, tutar NUMERIC(12,2), litre NUMERIC(6,3), oran DOUBLE PRECISION, agir REAL, ham NUMERIC, notu VARCHAR(20))", "INSERT INTO arac VALUES (1,'34A',DATE '2021-05-31','2024-02-29 14:20:05',12000,1500,12.5,0.5,3,7.25,'iyi'),(2,'06B','2023-02-28','2023-12-31 23:00:00',7,99.9,40,2,1.5,10,NULL),(3,'35C',NULL,NULL,-3,-0.05,0.125,4020,2.25,NULL,''),(4,NULL,'2024-12-31','2024-06-15 00:00:00',0,0,NULL,NULL,NULL,0,'x')"],
+  "sorgular": [
+   ["guclendirme-b-1", "SELECT id, LAG(100 / km) OVER (ORDER BY km DESC) FROM arac WHERE km >= 0 ORDER BY id", [[1.0, null], [2.0, 0.0], [4.0, 14.0]], ""],
+   ["guclendirme-b-2", "SELECT LEAD(id, 1) OVER (ORDER BY id) / 2 FROM arac ORDER BY id", [[1.0], [1.0], [2.0], [null]], ""],
+   ["guclendirme-b-3", "SELECT alis || '' = alis || '' FROM arac ORDER BY id", [[true], [true], [null], [true]], ""],
+   ["guclendirme-b-4", "SELECT id FROM arac WHERE '' || alis = alis || '' ORDER BY id", [[1.0], [2.0], [4.0]], ""],
+   ["guclendirme-b-5", "SELECT EXTRACT(MONTH FROM (SELECT MAX(alis) FROM arac))", [[12.0]], ""],
+   ["guclendirme-b-6","SELECT TRIM(BOTH ' ' FROM (SELECT MAX(plaka) FROM arac))",[["35C"]],"bilinen","hata"],
+   ["guclendirme-b-7", "SELECT id FROM arac WHERE alis || '' > '2022' ORDER BY id", [[2.0], [4.0]], ""],
+   ["guclendirme-b-8", "SELECT id FROM arac WHERE alis = '2021-05-31' OR plaka = '2024-02-30' ORDER BY id", [[1.0]], ""],
+   ["guclendirme-b-9", "SELECT id FROM arac WHERE plaka <> '' AND alis < '2022-01-01' ORDER BY id", [[1.0]], ""],
+   ["guclendirme-b-10", "SELECT id FROM arac WHERE NOT (alis > '2023-01-01') ORDER BY id", [[1.0]], ""],
+   ["guclendirme-b-11", "SELECT id FROM arac WHERE alis >= '2021-05-31' AND alis <= '2023-02-28' ORDER BY id", [[1.0], [2.0]], ""],
+   ["guclendirme-b-12", "SELECT CASE WHEN alis > '2022-01-01' THEN 'y' ELSE 'e' END FROM arac ORDER BY id", [["e"], ["y"], ["e"], ["y"]], ""],
+   ["guclendirme-b-13", "SELECT COUNT(*) FROM arac a JOIN arac b ON a.id = b.id WHERE a.alis = b.alis", [[3.0]], ""],
+   ["guclendirme-b-14", "SELECT id FROM arac WHERE servis > '2024-01-01 10:00' ORDER BY id", [[1.0], [4.0]], ""],
+   ["guclendirme-b-15", "SELECT id FROM arac WHERE alis > ALL (SELECT alis FROM arac WHERE id = 1) ORDER BY id", [[2.0], [4.0]], ""]
   ]}
  ]}
