@@ -11,6 +11,10 @@ on:
       - araclar/denetim/ora_yokla.*
       - araclar/denetim/ora_tarih_karsilastir.py
       - tests/veri/oracle-tarih-tur.json
+      - araclar/denetim/ora_gerileme.py
+      - araclar/denetim/ora_fark_kontrol.py
+      - araclar/denetim/ora_bilinen.json
+      - tests/veri/gerileme-oracle.json
       - .github/workflows/oracle-denetim.yml
 permissions:
   contents: read
@@ -63,6 +67,12 @@ jobs:
         env:
           LOCALAPPDATA: ${{ runner.temp }}
         run: python ora_tarih_karsilastir.py
+      - name: Gerileme kümesi (tests/veri/gerileme-oracle.json) gerçek Oracle ile aynı mı
+        if: ${{ !cancelled() }}
+        working-directory: araclar/denetim
+        env:
+          LOCALAPPDATA: ${{ runner.temp }}
+        run: python ora_gerileme.py
       - name: Çözümleri karşılaştır
         if: ${{ !cancelled() }}
         working-directory: araclar/denetim
@@ -91,6 +101,10 @@ jobs:
                       print("  sunucu:", json.dumps(r["ss"][:4], ensure_ascii=False)[:300])
                       print("  motor :", json.dumps(r.get("emuRows", [])[:4], ensure_ascii=False)[:300])
           PY
+      - name: Çözüm farkı varsa kırmızı (bilinenler ora_bilinen.json)
+        if: ${{ !cancelled() }}
+        working-directory: araclar/denetim
+        run: python ora_fark_kontrol.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -99,3 +113,4 @@ jobs:
             araclar/denetim/sonuc_oracle.json
             araclar/denetim/sonuc_oracle.txt
             araclar/denetim/kur.log
+            araclar/denetim/gerileme-oracle.gercek.json
