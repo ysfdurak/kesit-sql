@@ -29,6 +29,9 @@ require('../araclar/denetim/node_modules/sql.js/dist/sql-asm.js')().then(SQL => 
   const ham = db.exec('SELECT plan_id, SUM(avg_duration), SUM(avg_logical_io_reads), COUNT(*) FROM sys_query_store_runtime_stats GROUP BY plan_id ORDER BY 1')[0].values;
   const motor = kos('SELECT rs.plan_id, AVG(rs.avg_duration) / 1000 AS ort_ms, AVG(rs.avg_logical_io_reads) / 8 AS x FROM sys.query_store_runtime_stats AS rs GROUP BY rs.plan_id ORDER BY 1;');
   ham.forEach(([p, s, o, n], i) => { const m = motor[i] || []; if (m[0] !== p || Math.abs(m[1] - s / n / 1000) > 1e-9 || Math.abs(m[2] - o / n / 8) > 1e-9) kirik.push(`plan ${p}: motor ${m}, beklenen ${s / n / 1000}, ${o / n / 8}`); });
+  // kesit-8-01: SQL Server tam değerli float'ı metne "4020" diye çevirir (varsayılan dönüşüm kuralından; gerçek sunucuda koşulmadı)
+  const metin = kos("SELECT TOP 1 CONCAT(plan_id, '-', avg_duration), CAST(avg_duration AS VARCHAR(20)), CAST(avg_logical_io_reads AS VARCHAR(20)) + ' sayfa' FROM sys.query_store_runtime_stats WHERE plan_id = 13 AND avg_duration = 4020")[0] || [];
+  if (JSON.stringify(metin) !== JSON.stringify(['13-4020', '4020', '12 sayfa'])) kirik.push('metne çevirme: motor ' + JSON.stringify(metin));
   assert.ok(ham.some(([p, s, o, n]) => p === 13 && Math.abs(s / n / 1000 - 4.02) < 1e-9), 'plan 13 verisi değişmiş');
   if (kirik.length) { console.error('Sütun türleri: ' + kirik.length + ' kırık\n  ' + kirik.join('\n  ')); process.exit(1); }
   console.log(`Sütun türleri: ${N} sütunda bildirilen tür veriyle uyumlu; ${Object.values(BELGE).reduce((x, y) => x + Object.keys(y).length, 0)} ondalık sistem sütunu belgedeki gibi.`);

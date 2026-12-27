@@ -14,7 +14,8 @@
   root.SQLP_TYPEMAP.bigint = { tsql: 'BIGINT', pg: 'BIGINT', mysql: 'BIGINT', oracle: 'NUMBER(19)', bq: 'INT64', sqlite: 'INTEGER' };
   const B = (a, b) => [a, 'BIGINT', 'bigint', b];
   /* Türler gerçek görünümün belgelenmiş türünü izler: float olan ortalama INT bildirilirse AVG(avg_duration) / 1000 kesilir (kesit-7-01). tests/sistem-turleri.cjs denetler */
-  const FL = (a, b) => [a, 'REAL', 'real', b], N0 = p => (a, b) => [a, 'NUMERIC', 'decimal(' + p + ',0)', b], LSN = N0(25);
+  /* SQLite türü NUMERIC: tam değer tam sayı saklanır, metne "4020" çevrilir (REAL'de "4020.0", kesit-8-01); bölme görünen ve bildirilen türden ondalık kalır */
+  const FL = (a, b) => [a, 'NUMERIC', 'real', b], N0 = p => (a, b) => [a, 'NUMERIC', 'decimal(' + p + ',0)', b], LSN = N0(25);
 
   /* ---------- Nesneler ve indeksler ---------- */
   const OBJ = { bank_txns: 1001, bank_accounts: 1002, bank_customers: 1003, portal_oturum: 1004, rapor_ozet: 1005 };

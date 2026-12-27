@@ -43,6 +43,7 @@
    ["sqlserver-38","DECLARE @m DECIMAL(10,2) = 500000; SELECT @m / 12",[[41666.666666666664]],"bilinen",[[41666]]],
    ["sqlserver-39", "SELECT TRY_CAST('7' AS INT) / 2", [[3]], ""],
    ["sqlserver-40", "SELECT AVG(adet) / 3.0 FROM u", [[2.3333333333333335]], ""],
-   ["sqlserver-41", "SELECT 100 / LEN(ad), 100 / POWER(koli, 2) FROM u ORDER BY id", [[25, 25], [20, 11], [33, 6]], ""]
+   ["sqlserver-41", "SELECT 100 / LEN(ad), 100 / POWER(koli, 2) FROM u ORDER BY id", [[25, 25], [20, 11], [33, 6]], ""],
+   ["sqlserver-42", "SELECT COALESCE(fiyat, 0) / 7, COALESCE(0, fiyat) / 7, COALESCE(adet, 0.5) / 2 FROM u ORDER BY id", [[14.285714285714286, 0, 3.5], [35.785714285714285, 0, 5], [0.42857142857142855, 0, 2.5]], ""]
   ]}
  ]}

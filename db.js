@@ -490,6 +490,6 @@ CREATE INDEX ix_bank_txns_account ON bank_txns (account_id);
   /* Tohum metninin özeti: önceden kurulmuş veritabanı dosyasının adı bu özete göre seçilir (eski dosya kullanılmaz) */
   /* Yayındaki tohumun özeti: tarayıcı hazır veritabanı dosyasını üretimi çalıştırmadan bununla seçer.
      araclar/denetim/make_base.js günceller; tests/tohum-ozeti.cjs hesaplanan özetle aynı olduğunu sınar. */
-  root.SQLP_SEED_HASH_HAZIR = 'c96253e-7y7bf';
+  root.SQLP_SEED_HASH_HAZIR = '65e7c693-7y7br';
   root.SQLP_SEED_HASH = function () { const t = String(root.SQLP_SEED); let h = 0x811c9dc5; for (let i = 0; i < t.length; i += 3) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return (h >>> 0).toString(16) + '-' + t.length.toString(36); };
 })(typeof window !== 'undefined' ? window : globalThis);
