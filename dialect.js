@@ -1500,6 +1500,7 @@ function pgTipi(x) {
   return null;
 }
 const PG_AYIR = new Set(('SELECT DISTINCT ALL AND OR NOT IS ISNULL NOTNULL IN LIKE ILIKE SIMILAR GLOB REGEXP BETWEEN SYMMETRIC EXISTS ANY SOME AS ASC DESC NULLS BY ORDER PARTITION GROUP ROWS RANGE GROUPS PRECEDING FOLLOWING UNBOUNDED ESCAPE WHEN THEN ELSE END FILTER WHERE ON USING FROM COLLATE SET VALUES RETURNING TO LIMIT OFFSET FETCH HAVING WINDOW UNION EXCEPT INTERSECT JOIN LEFT RIGHT FULL INNER OUTER CROSS NATURAL LATERAL OVER WITHIN WITH RECURSIVE FOR CONFLICT DO UPDATE NOTHING BOTH LEADING TRAILING').split(' '));
+const PG_BIRIM = ['YEAR', 'MONTH', 'DAY', 'HOUR', 'MINUTE', 'SECOND'];
 const PG_AYNI = new Set(['MIN', 'MAX', 'COALESCE', 'GREATEST', 'LEAST', 'NULLIF', 'LAG', 'LEAD', 'FIRST_VALUE', 'LAST_VALUE', 'NTH_VALUE', 'ANY_VALUE']);
 const PG_ISLEV = { MAKE_DATE: 'date', TO_DATE: 'date', DATE: 'date', NOW: 'ts', TO_TIMESTAMP: 'ts', DATE_TRUNC: 'ts', MAKE_TIMESTAMP: 'ts', CLOCK_TIMESTAMP: 'ts', STATEMENT_TIMESTAMP: 'ts', MAKE_INTERVAL: 'iv', AGE: 'iv', JUSTIFY_DAYS: 'iv', JUSTIFY_HOURS: 'iv', COUNT: 'int', ROW_NUMBER: 'int', RANK: 'int', DENSE_RANK: 'int', NTILE: 'int', LENGTH: 'int', CHAR_LENGTH: 'int', POSITION: 'int', STRPOS: 'int', ROUND: 'num', CEIL: 'num', CEILING: 'num', FLOOR: 'num', TRUNC: 'num', SQRT: 'num', POWER: 'num', EXTRACT: 'num', DATE_PART: 'num', RANDOM: 'num', TO_NUMBER: 'num', TO_CHAR: 'text', UPPER: 'text', LOWER: 'text', TRIM: 'text', CONCAT: 'text', SUBSTRING: 'text', REPLACE: 'text', STRING_AGG: 'text' };
 const PG_SAYI = new Set(['int', 'num', 'numeric']);
@@ -1534,7 +1535,7 @@ function revPgTur(sql) {
     let out = '', i = a, n = 0, ty = null, ayr = null;
     while (i < b) {
       const k = sg(i, b); out += raw(i, k); if (k >= b) break; const t = T[k];
-      if (t.k === 's' || t.k === 'n' || kimlik(t) || isP(t, '(') || ((op(k, '-') || op(k, '+')) && sg(k + 1, b) < b)) { const r = topla(k, b, S); out += r.t; i = r.e; n++; ty = r.ty; }
+      if (t.k === 's' || t.k === 'n' || kimlik(t) || isP(t, '(') || ((op(k, '-') || op(k, '+')) && sg(k + 1, b) < b)) { const r = topla(k, b, S); if (r.e > b) throw new Error('sınır aşıldı'); /* parça kendi sınırının dışını okuduysa çeviri yapılmaz: metin iki kez yazılırdı (kesit-5-01) */ out += r.t; i = r.e; n++; ty = r.ty; }
       else if (isW(t, 'LEFT', 'RIGHT') && isP(T[sg(k + 1, b)], '(')) { const o = sg(k + 1, b), c = kap(o, b); out += raw(k, o + 1) + ifadeler(o + 1, c, S).t + ')'; i = c + 1; n++; ty = 'text'; }
       else { out += tv(t); i = k + 1; ayr = t.v === '||' ? 'text' : /^(=|<|>|<=|>=|<>|!=)$/.test(t.v) || isW(t, 'AND', 'OR', 'NOT', 'IS', 'IN', 'LIKE', 'BETWEEN', 'EXISTS') ? 'bool' : ayr || 'x'; }
     }
@@ -1579,7 +1580,7 @@ function revPgTur(sql) {
     if (t.k === 'w') {
       const sab = k2 < b && T[k2].k === 's';
       if (sab && (t.u === 'DATE' || t.u === 'TIMESTAMP' || t.u === 'TIMESTAMPTZ')) return { t: raw(k, k2 + 1), ty: t.u === 'DATE' ? 'date' : 'ts', e: k2 + 1 };
-      if (t.u === 'INTERVAL' && sab) { const u = sg(k2 + 1, b); const bir = isW(T[u], 'YEAR', 'MONTH', 'DAY', 'HOUR', 'MINUTE', 'SECOND'); return { t: raw(k, (bir ? u : k2) + 1), ty: 'iv', e: (bir ? u : k2) + 1 }; }
+      if (t.u === 'INTERVAL' && sab) { let s2 = k2; const u = sg(k2 + 1, b); if (u < b && isW(T[u], ...PG_BIRIM)) { s2 = u; const to = sg(u + 1, b), v = sg(to + 1, b); if (v < b && isW(T[to], 'TO') && isW(T[v], ...PG_BIRIM)) s2 = v; } return { t: raw(k, s2 + 1), ty: 'iv', e: s2 + 1 }; }
       if (t.u === 'CURRENT_DATE') return { t: tv(t), ty: 'date', e: k + 1 }; if (t.u === 'CURRENT_TIMESTAMP' || t.u === 'LOCALTIMESTAMP') return { t: tv(t), ty: 'ts', e: k + 1 };
       if (t.u === 'TRUE' || t.u === 'FALSE') return { t: tv(t), ty: 'bool', e: k + 1 }; if (t.u === 'NULL') return { t: tv(t), ty: 'null', e: k + 1 };
       if (t.u === 'CASE') { let d = 0, i = k, bas = k + 1, out = tv(t), ty = null, bol0 = null, e = -1;
@@ -1662,7 +1663,7 @@ function revPgTur(sql) {
       const e = son(x, y), g = sg(x, y), l = e - 1; let ad = null, z = y; sira++;
       const yildiz = T[l] && T[l].v === '*' && T[l].k !== 's' && (l === g || isP(T[pv(T, l)], '.'));
       if (yildiz) { const nit = l === g ? null : pgAd(T[pv(T, pv(T, l))]); for (const o of S.ogeler) if (!nit || o.ad === nit) { if (!o.kol || o.kol.acik) kol.acik = true; if (o.kol) for (const [n, t] of o.kol) if (!kol.has(n)) kol.set(n, t); } return raw(x, y); }
-      if (l > g && (T[l].k === 'w' || T[l].k === 'q')) { const p = pv(T, l); if (isW(T[p], 'AS')) { ad = pgAd(T[l]); z = p; } else if (kimlik(T[l]) && !isW(T[l], 'NULL', 'TRUE', 'FALSE', 'CURRENT_DATE', 'CURRENT_TIMESTAMP') && (T[p].k === 's' || T[p].k === 'n' || T[p].k === 'q' || isP(T[p], ')') || isW(T[p], 'END') || kimlik(T[p])) && !isW(T[p], 'ZONE')) { ad = pgAd(T[l]); z = l; } }
+      if (l > g && (T[l].k === 'w' || T[l].k === 'q')) { const p = pv(T, l); if (isW(T[p], 'AS')) { ad = pgAd(T[l]); z = p; } else if (isW(T[l], ...PG_BIRIM) && T[p].k === 's' && isW(T[pv(T, p)], 'INTERVAL')) { /* INTERVAL '3' DAY: DAY aralığın birimidir, takma ad değil (kesit-5-01) */ } else if (kimlik(T[l]) && !isW(T[l], 'NULL', 'TRUE', 'FALSE', 'CURRENT_DATE', 'CURRENT_TIMESTAMP') && (T[p].k === 's' || T[p].k === 'n' || T[p].k === 'q' || isP(T[p], ')') || isW(T[p], 'END') || kimlik(T[p])) && !isW(T[p], 'ZONE')) { ad = pgAd(T[l]); z = l; } }
       const r = ifadeler(x, z, S); if (!ad) { if (kimlik(T[l]) || T[l].k === 'q') ad = pgAd(T[l]); else if (T[g].k === 'w' && T[g].u === 'CAST') { const o = sg(g + 1, y), m = sg(o + 1, y); ad = T[m] && kimlik(T[m]) ? pgAd(T[m]) : null; } else if (T[g].k === 'w') ad = T[g].v.toLowerCase(); }
       kol.set(ad && !kol.has(ad) ? ad : '?' + sira, r.ty === 'str' ? 'text' : r.ty === 'null' ? null : r.ty); return r.t + raw(z, y);
     }).join(',');
