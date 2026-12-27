@@ -3,7 +3,7 @@
    böylece site bir kez açıldıktan sonra internet yokken de çalışır.
    Sürüm değişince eski önbellek silinir. Kardeş uygulamalar aynı adreste olduğu için yalnız kesit-sql-* adlı önbelleklere dokunulur. */
 const CACHE = 'kesit-sql-v36';
-const BASE = 'base-9642450a-7y7bk.b64.txt'; /* make_base.js günceller; denetim (run.js) dosyanın varlığını sınar */
+const BASE = 'base-65e7c693-7y7br.b64.txt'; /* make_base.js günceller; denetim (run.js) dosyanın varlığını sınar */
 /* Liste elle tutulmaz: betikler index.html'den, yazı tipleri fonts.css'ten okunur. Tek dosyanın alınamaması kurulumu bozmaz; o dosya ilk kullanımda önbelleğe girer. */
 async function precache() {
   const res = await fetch('./'); if (!res.ok) return;

@@ -16,7 +16,7 @@ for K in V["kumeler"]:
     cn = psycopg2.connect(host=h, port=p, user=u, dbname="kesit_gerileme"); cn.autocommit = True
     X.register_type(X.new_type(tip, "S", lambda v, _: v), cn); cur = cn.cursor()
     for k in uyg + K["kur"]: cur.execute(k)
-    for kimlik, sql, bek, _ in K["sorgular"]:
+    for kimlik, sql, bek, *_ in K["sorgular"]:
         say += 1
         try: cur.execute(sql); r = [[v if v is None or isinstance(v, (str, bool, list)) else float(v) for v in s] for s in cur.fetchall()]
         except psycopg2.Error: r = None  # sunucu hata verir

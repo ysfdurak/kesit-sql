@@ -43,6 +43,9 @@ const PG = [
   ['04-gecerli-cast', "SELECT CAST('2024-02-29' AS DATE) AS x, '2024-02-10'::date AS y", [['2024-02-29', '2024-02-10']]]
 ];
 // Öteki kipler: düzeltmeden önceki sonuç (8ee7ece) aynen kalmalı. null = o kipte hata; karşılaştırma hata olup olmadığına bakar.
+/* Oracle'ın sutun ve sabit satırları kesit-4-04 ile düzeldi: eski kayıt motorun yanlış çıktısıydı (2022, 0). Yeni değerler gerçek PostgreSQL 16.16'dan
+   alındı, gerçek Oracle ile de karşılaştırılıyor (tests/veri/oracle-tarih-tur.json, sayi-01 ve sayi-02). hafta satırında TRUNC(DATE '2024-05-15', 'IW') 13 Mayıs pazartesidir, eski kayıt pazardı (kesit-5-03).
+   --oteki-yaz bu üç satırı motordan yeniden yazmasın. */
 const OTEKI = require('./veri/pg-tarih-oteki.json');
 const OTEKI_SORGU = {
   hafta: { mysql: "SELECT WEEK('2023-01-01') AS a, WEEK('2024-12-30') AS b, WEEKOFYEAR('2023-01-01') AS c", tsql: "SELECT DATEPART(week, '2023-01-01') AS a, DATEPART(week, '2024-12-30') AS b, DATEPART(iso_week, '2023-01-01') AS c, DATETRUNC(week, CAST('2024-05-15' AS DATE)) AS d", oracle: "SELECT TO_CHAR(DATE '2023-01-01', 'IW') AS a, TO_CHAR(DATE '2023-01-01', 'WW') AS b, TRUNC(DATE '2024-05-15', 'IW') AS c FROM dual", bq: "SELECT EXTRACT(WEEK FROM DATE '2023-01-01') AS a, EXTRACT(WEEK FROM DATE '2024-12-30') AS b, DATE_TRUNC(DATE '2024-05-15', WEEK) AS c, EXTRACT(ISOWEEK FROM DATE '2023-01-01') AS d", sqlite: "SELECT strftime('%W', '2023-01-01') AS a, strftime('%W', '2024-12-30') AS b" },
