@@ -1,5 +1,5 @@
 {
- "kaynak": "pg-*: gün aritmetiği iki sunucuda aynı anlama gelir; beklenen değer gerçek PostgreSQL 16.16'dan (denetçi, 27 Aralık 2026). kural-*: beklenen değer belgelenmiş Oracle kuralından elle: DATE saat taşır, DATE - DATE kesirli gün sayısıdır, DATE ± n gün ekler (1/24 = 1 saat), TIMESTAMP ± n DATE olur, bölme NUMBER'dır. Motorun çıktısı değildir. Gerçek Oracle ile karşılaştırma: araclar/denetim/ora_tarih_karsilastir.py (oracle-denetim.yml).",
+ "kaynak": "pg-* ve sayi-*: gün aritmetiği iki sunucuda aynı anlama gelir; beklenen değer gerçek PostgreSQL 16.16'dan (denetçi, 27 Aralık 2026). kural-*: beklenen değer belgelenmiş Oracle kuralından elle: DATE saat taşır, DATE - DATE kesirli gün sayısıdır, DATE ± n gün ekler (1/24 = 1 saat), TIMESTAMP ± n DATE olur, bölme NUMBER'dır. Motorun çıktısı değildir. Gerçek Oracle ile karşılaştırma: araclar/denetim/ora_tarih_karsilastir.py (oracle-denetim.yml).",
  "kur": [
   "CREATE TABLE izinler (id INTEGER, ad VARCHAR(20), baslangic DATE, bitis DATE, gun INTEGER, tarih_no INTEGER)",
   "INSERT INTO izinler VALUES (1,'Ada',DATE '2024-02-26',DATE '2024-03-04',5,20240226)",
@@ -18,7 +18,13 @@
   "INSERT INTO \"Çalışan\" VALUES (1, DATE '2024-02-26', 60)",
   "CREATE TABLE kopya AS SELECT id, baslangic AS basla, gun AS n FROM izin",
   "ALTER TABLE kopya RENAME TO kopya2",
-  "ALTER TABLE kopya2 RENAME COLUMN basla TO ilk"
+  "ALTER TABLE kopya2 RENAME COLUMN basla TO ilk",
+  "CREATE TABLE zt (order_id INTEGER, order_date DATE, signup_date DATE)",
+  "INSERT INTO zt VALUES (1, DATE '2023-04-27', DATE '2023-01-01')",
+  "INSERT INTO zt VALUES (2, DATE '2023-01-01', DATE '2022-12-30')",
+  "INSERT INTO zt VALUES (3, DATE '2024-12-30', DATE '2024-02-29')",
+  "INSERT INTO zt VALUES (4, DATE '2024-12-31', DATE '2021-01-03')",
+  "INSERT INTO zt VALUES (5, DATE '2025-01-02', DATE '2024-05-15')"
  ],
  "sorgular": [
   ["pg-01", "SELECT baslangic + gun FROM izinler ORDER BY id", [["2024-03-02"], ["2024-01-04"], ["2025-01-02"]]],
@@ -103,6 +109,8 @@
   ["kural-45", "SELECT ilk + n, n - 1, n / 2 FROM kopya2 ORDER BY id", [["2024-03-02", 4, 2.5], ["2024-01-04", 6, 3.5]]],
   ["kural-46", "SELECT CASE WHEN gun > 5 THEN baslangic + gun ELSE baslangic END FROM izin ORDER BY id", [["2024-02-26"], ["2024-01-04"]]],
   ["kural-47", "SELECT id FROM izin WHERE SYSDATE - baslangic > 100 AND baslangic < SYSDATE - 30 ORDER BY id", [[1], [2]]],
-  ["kural-48", "SELECT TRUNC(SYSDATE) - TRUNC(SYSDATE - 5), TRUNC(SYSDATE + 1) - TRUNC(SYSDATE) FROM dual", [[5, 1]]]
+  ["kural-48", "SELECT TRUNC(SYSDATE) - TRUNC(SYSDATE - 5), TRUNC(SYSDATE + 1) - TRUNC(SYSDATE) FROM dual", [[5, 1]]],
+  ["sayi-01", "SELECT order_date - order_id AS a, order_date - 3 AS b, order_date - signup_date AS c, DATE '2024-12-31' - order_date AS d FROM zt ORDER BY order_id", [["2023-04-26", "2023-04-24", 116, 614], ["2022-12-30", "2022-12-29", 2, 730], ["2024-12-27", "2024-12-27", 305, 1], ["2024-12-27", "2024-12-28", 1458, 0], ["2024-12-28", "2024-12-30", 232, -2]]],
+  ["sayi-02", "SELECT DATE '2024-03-10' - DATE '2024-02-10' AS a, ROUND(2.5) AS b, DATE '2024-03-10' - 3 AS c FROM dual", [[29, 3, "2024-03-07"]]]
  ]
 }

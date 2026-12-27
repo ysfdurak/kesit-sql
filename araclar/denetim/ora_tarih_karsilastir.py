@@ -19,7 +19,7 @@ def nv(v):
 
 
 cur.execute("SELECT banner FROM v$version"); print(cur.fetchone()[0])
-TABLO = ("izinler", "stok", "izin", "vardiya", '"Çalışan"', "kopya", "kopya2")  # uygulamanın kendi tablolarında bu adlar yok
+TABLO = ("izinler", "stok", "izin", "vardiya", '"Çalışan"', "kopya", "kopya2", "zt")  # uygulamanın kendi tablolarında bu adlar yok
 
 
 def temizle():  # sonraki adım (çözüm karşılaştırması) temiz şema görsün
