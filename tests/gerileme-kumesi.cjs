@@ -12,7 +12,7 @@ const aralik = s => { const m = s.match(/^(?:(-?\d+) days? ?)?(?:(-?)(\d+):(\d\d
 const duz = v => { if (v === null || v === undefined) return null; if (typeof v === 'boolean') return v ? 1 : 0; if (typeof v === 'number') return Math.round(v * 1e4) / 1e4; const s = String(v).replace(/\+00$/, '').replace(/ 00:00:00$/, ''); return /^-?\d+(\.\d+)?$/.test(s) ? Math.round(s * 1e4) / 1e4 : s; };
 // sunucu aralığı "3 days 04:00:00" yazar, motor aynı değeri gün sayısı olarak gösterir: gösterim farkı, yanlış değil
 const es = (b, m) => { b = duz(b); m = duz(m); if (b === m) return true; if (typeof b === 'string' && typeof m === 'number') { const a = aralik(b); return a !== null && Math.abs(a - m) < 1e-3; } return false; };
-const SETLER = [['pg', 'gerileme-pg.json'], ['oracle', 'gerileme-oracle.json'], ['tsql', 'gerileme-tsql.json']].filter(x => fs.existsSync(path.join(__dirname, 'veri', x[1])));
+const SETLER = [['pg', 'gerileme-pg.json'], ['oracle', 'gerileme-oracle.json'], ['tsql', 'gerileme-tsql.json'], ['mysql', 'gerileme-mysql.json'], ['bq', 'gerileme-bq.json']].filter(x => fs.existsSync(path.join(__dirname, 'veri', x[1])));
 require(path.join(den, 'node_modules/sql.js/dist/sql-asm.js'))().then(SQL => {
   const TABAN = require(path.join(den, 'base.js'))(SQL, c), kirik = [], yaz = process.argv.includes('--isaretle'); let say = 0, bilinen = 0;
   for (const [kip, dosya] of SETLER) {

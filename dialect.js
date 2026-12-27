@@ -1193,10 +1193,13 @@ const part = s => { const k = String(s).replace(/^'|'$/g, '').trim().toUpperCase
 const asInt = x => `CAST(${x} AS INTEGER)`;
 
 /* MySQL %: ondalık tarafta kesir korunur; iki yan tam sayıysa SQLite'ın kendi işleci kalır */
-const myOndalik = x => /\d\.\d/.test(x) || (x.match(/[A-Za-z_]\w*/g) || []).some(k => DEC_SCALE.get(k.toLowerCase()) > 0);
+let MY_OLC = new Map(); // sorgudaki tabloların ondalık sütunları (kullanıcının kurduğu tablolar da); aynı ad iki tabloda farklıysa ölçek bilinmez
+function myOlcekKur(sql, db) { MY_OLC = new Map(); PG_KIP = 'mysql'; const g = new Set(); for (const m of sql.matchAll(/(?:\b(?:FROM|JOIN)\s+|,\s*)`?([A-Za-z_]\w*)`?/gi)) { const ad = m[1].toLowerCase(); if (g.has(ad) || g.size > 40) continue; g.add(ad); const t = pgTabloTur(db, ad); if (t) for (const [k, v] of t.olc) if (v !== 't') MY_OLC.set(k, MY_OLC.has(k) && MY_OLC.get(k) !== v ? -1 : v); } }
+const myOlcek = k => { k = k.toLowerCase(); return MY_OLC.has(k) ? MY_OLC.get(k) : DEC_SCALE.get(k); };
+const myOndalik = x => /\d\.\d/.test(x) || (x.match(/[A-Za-z_]\w*/g) || []).some(k => { const o = myOlcek(k); return o > 0 || o === 'f'; });
 const myKalan = (a, b) => myOndalik(a) || myOndalik(b) ? `mykalan_(${a.trim()}, ${b.trim()})` : `((${a}) % (${b}))`;
 function revMyIslec(sql) { // a DIV b ve ondalık a % b
-  if (!/\bDIV\b|%/i.test(sql)) return sql; let T = rt(sql); for (let g = 0; g < 40; g++) { const i = T.findIndex(t => isW(t, 'DIV') || (isP(t, '%') && !t.gec)); if (i < 0) break; const le = pv(T, i), rs = nx(T, i); if (le < 0 || !T[rs]) break; const ls = primStartBack(T, le), re = primEndFwd(T, isP(T[rs], '-') ? nx(T, rs) : rs), a = txt(T.slice(ls, le + 1)), b = txt(T.slice(rs, re + 1)), div = isW(T[i], 'DIV');
+  if (!/\bDIV\b|\bMOD\b|%/i.test(sql)) return sql; let T = rt(sql); T.forEach((t, i) => { if (isW(t, 'MOD') && !isP(T[nx(T, i)], '(') && !isP(T[pv(T, i)], '.') && !isP(T[nx(T, i)], ',') && T[nx(T, i)]) T[i] = { k: 'o', v: '%' }; }); for (let g = 0; g < 40; g++) { const i = T.findIndex(t => isW(t, 'DIV') || (isP(t, '%') && !t.gec)); if (i < 0) break; const le = pv(T, i), rs = nx(T, i); if (le < 0 || !T[rs]) break; const ls = primStartBack(T, le), re = primEndFwd(T, isP(T[rs], '-') ? nx(T, rs) : rs), a = txt(T.slice(ls, le + 1)), b = txt(T.slice(rs, re + 1)), div = isW(T[i], 'DIV');
     if (!div && !myOndalik(a) && !myOndalik(b)) { T[i] = Object.assign({}, T[i], { gec: true }); continue; } const gec = T.slice(0, ls), son = T.slice(re + 1); T = [...gec, ...rt(`${div ? 'mytamdiv_' : 'mykalan_'}(${a}, ${b})`), ...son]; } return txt(T);
 }
 /* PostgreSQL ve SQL Server'da GREATEST / LEAST boş değeri atlar, SQLite'ın max(a, b) işlevi NULL döndürür: her boş değerin yerine öteki değerlerden biri konur (tür korunur) */
@@ -1237,7 +1240,7 @@ function revCall(N, a, A, d, ctx) {
     case 'CHOOSE': return `choose_(${a.join(', ')})`;
     case 'IF': return d === 'mysql' || d === 'bq' ? `iif(${a.join(', ')})` : null;
     case 'CONCAT_WS': if (d === 'pg') return `wsbirlestir_(${a.join(', ')})`; return null;
-    case 'CONCAT': if (d === 'mysql') a = a.map(x => { const k = (x.trim().match(/^(?:\w+\.)?(\w+)$/) || [])[1], o = k && DEC_SCALE.get(k.toLowerCase()); return o > 0 ? `sayimetin_(${x.trim()}, ${o}, 'mysql')` : x; }); return d === 'mysql' || d === 'bq' ? `mysql_concat_(${a.join(', ')})` : `concat(${a.join(', ')})`;
+    case 'CONCAT': if (d === 'mysql') a = a.map(x => { const k = (x.trim().match(/^(?:\w+\.)?(\w+)$/) || [])[1], o = k && myOlcek(k); return o > 0 ? `sayimetin_(${x.trim()}, ${o}, 'mysql')` : x; }); return d === 'mysql' || d === 'bq' ? `mysql_concat_(${a.join(', ')})` : `concat(${a.join(', ')})`;
     case 'GREATEST': return `max(${enUcArg(a, d)})`;
     case 'LEAST': return `min(${enUcArg(a, d)})`;
     case 'MOD': if (d === 'mysql' && a.length === 2) return myKalan(a[0], a[1]); if (d === 'oracle' && a.length === 2) return `oramod_(${a[0]}, ${a[1]})`; /* SQLite % ondalığı atar: MOD(250.50, 7) = 5.5 (kesit-5-05) */ return `((${a[0]}) % (${a[1]}))`;
@@ -1286,7 +1289,7 @@ function revCall(N, a, A, d, ctx) {
     case 'MONTHNAME': return `datename_('month', ${a[0]})`;
     case 'DAYNAME': return `datename_('weekday', ${a[0]})`;
     case 'FORMAT': if (d === 'pg') return `pgformat_(${a.join(', ')})`; return d === 'bq' ? `printf(${a.join(', ')})` : `format_(${a.join(', ')})`;
-    case 'TO_CHAR': if (d === 'pg' && a.length === 2 && /ID/.test(a[1])) return `to_char_(${a.join(', ')}, 1)`; /* ID: ISO haftanın günü */ return `to_char_(${a.join(', ')})`;
+    case 'TO_CHAR': if (d === 'pg' && a.length === 2 && /ID|FM/.test(a[1])) return `to_char_(${a.join(', ')}, 1)`; /* ID: ISO haftanın günü */ return `to_char_(${a.join(', ')})`;
     case 'TO_DATE': if ((d === 'pg' || d === 'oracle') && a.length === 2) return `bicimtarih_(${a[0]}, ${a[1]}, '${d}', 0)`; if (d === 'pg') return `pgto_date_(${a.join(', ')})`; return `to_date_(${a.join(', ')})`;
     case 'TO_TIMESTAMP': if (d === 'pg' && a.length === 1) return `datetime(${a[0]}, 'unixepoch')`; if ((d === 'pg' || d === 'oracle') && a.length === 2) return `bicimtarih_(${a[0]}, ${a[1]}, '${d}', 1)`; return null;
     case 'RATIO_TO_REPORT': return null;
@@ -1737,7 +1740,7 @@ function revPgTur(sql, kip) {
     if (N1 === 'MAKE_INTERVAL' && PG_KIP === 'pg') { const y = ['years', 'months', 'weeks', 'days', 'hours', 'mins', 'secs'], v = y.map(() => '0'); bol(o + 1, c).forEach(([p, q], z) => { const g = sg(p, q); if (g >= q) return; const h = sg(g + 1, q); if (T[g].k === 'w' && (op(h, '=') || op(h, '=>'))) { const n = y.indexOf(pgAd(T[g])), w = op(h, '=>') ? h : sg(h + 1, q); if (n < 0) throw new Error('make_interval'); v[n] = ifadeler(w + 1, q, S).t.trim(); } else v[z] = ifadeler(p, q, S).t.trim(); }); return { t: raw(k, c + 1), ty: 'iv', e: c + 1, iv: `ivkur_(${v.join(', ')})`, ad: 'make_interval' }; }
     let t, ty = (TS ? TS_ISLEV : ORA ? ORA_ISLEV : PG_ISLEV)[N1] || null, ad = null;
     if (N1 === 'CAST' || (TS && N1 === 'TRY_CAST')) { let as = -1; for (let i = o + 1; i < c; i++) { if (isP(T[i], '(')) i = kap(i, c); else if (isW(T[i], 'AS')) as = i; } if (as < 0) throw new Error('CAST'); const x = ifadeler(o + 1, as, S); t = raw(k, o + 1) + x.t + raw(as, c + 1); ty = pgTipi(raw(as + 1, c)) || (/CHAR|TEXT/i.test(raw(as + 1, c)) ? 'text' : null); if (ORA && !ty && /^\s*NUMBER/i.test(raw(as + 1, c))) ty = 'numeric';
-      if (/^\s*TIME(\s*\(\d+\))?(\s+WITHOUT\s+TIME\s+ZONE)?\s*$/i.test(raw(as + 1, c))) saat = true;
+      if (/^\s*TIME(\s*\(\d+\))?(\s+WITHOUT\s+TIME\s+ZONE)?\s*$/i.test(raw(as + 1, c))) { if (PG_KIP === 'pg' && x.ty === 'date') throw new DErr('ERROR: cannot cast type date to time without time zone', 'DATE sütununda saat yoktur. Saat gerekiyorsa TIMESTAMP sütunu kullan.'); saat = true; }
       if (ty === 'iv' && PG_KIP === 'pg') iv = `ivoku_(${x.t.trim()})`; else if (ty === 'text' && PG_SAYI.has(x.ty)) { const y = metne(x); if (y !== x.t) t = raw(k, o + 1) + y + ' ' + raw(as, c + 1); } else if (PG_SAYI.has(ty)) { olc = olcekTipi(raw(as + 1, c)); if (olc === 't') olc = undefined; } const g = sg(o + 1, as); if (T[g] && son(o + 1, as) === g + 1 && kimlik(T[g])) ad = pgAd(T[g]); }
     else if (N1 === 'EXTRACT' && ust(o + 1, c, 'FROM') < c) { const f = ust(o + 1, c, 'FROM'), x = ifadeler(f + 1, c, S), p = part(raw(o + 1, f).trim());
       if (x.yas) { t = `agep_('${p}', ${x.yas})`; ty = 'num'; } else if (x.iv && PG_KIP === 'pg') { t = `ivparca_('${p}', ${x.iv})`; ty = 'num'; } else if ((x.ty === 'ivg' || (x.ty === 'int' && /pgdsub_|julianday/.test(x.t) && !ORA)) && /^(day|hour|minute|second)$/.test(p)) t = `CAST(ivpart_('${p}', ${x.t}) AS INTEGER)`; else if (x.ty === 'ivg' && p === 'epoch') t = `ROUND((${x.t}) * 86400, 3)`; else t = raw(k, f + 1) + x.t + ')'; }
@@ -1757,6 +1760,7 @@ function revPgTur(sql, kip) {
       if (TS) { if (TS_AYNI.has(N1)) ty = ar[0].ty === 'str' || ar[0].ty === 'null' ? null : ar[0].ty; else if (/^(COALESCE|IIF|CHOOSE)$/.test(N1)) ty = pgOrtak(ar.slice(N1 === 'COALESCE' ? 0 : 1).map(x => x.ty)); else if (/^(TRY_)?CONVERT$/.test(N1)) ty = pgTipi(ar[0].t); }
       else if (ORA && /^(TRUNC|ROUND)$/.test(N1)) ty = isT(ar[0].ty) ? 'date' : PG_SAYI.has(ar[0].ty) ? 'num' : null; /* TRUNC(tarih) tarih, TRUNC(sayı) sayıdır */
       else if (ORA && /^(NVL|NVL2|DECODE)$/.test(N1)) ty = pgOrtak((N1 === 'NVL' ? ar : N1 === 'NVL2' ? ar.slice(1) : ar.filter((x, z) => z > 1 && (z % 2 === 0 || z === ar.length - 1))).map(x => x.ty));
+      else if (/^(COALESCE|GREATEST|LEAST|NULLIF)$/.test(N1) && ar.some(x => x.ty === 'ivg') && ar.every(x => x.ty === 'ivg' || x.iv)) { ty = 'ivg'; t = raw(k, o + 1) + ar.map(x => x.ty === 'ivg' ? x.t : ` ivgun_(${x.iv})`).join(',') + ')'; } /* satırdaki zaman farkı ile INTERVAL yazımı aynı ölçüde (gün) karşılaşır */
       else if (PG_AYNI.has(N1)) { const say = /^(LAG|LEAD|NTH_VALUE|NULLIF)$/.test(N1) ? ar.slice(0, 1) : ar; ty = pgOrtak(say.map(x => x.ty)); }
       else if (N1 === 'SUM' || N1 === 'AVG' || N1 === 'ABS') ty = ar[0].ty === 'ivg' ? 'ivg' : ar[0].ty === 'int' && N1 !== 'AVG' ? 'int' : PG_SAYI.has(ar[0].ty) ? 'num' : null; }
     let e = c + 1;
@@ -2756,7 +2760,7 @@ function revSimple(sql, d, ctx) {
     s = s.replace(/\b(UNION|INTERSECT|EXCEPT)\s+DISTINCT\b/gi, '$1').replace(/\bNOT\s+ENFORCED\b/gi, '');
     s = s.replace(/\b(INT64|FLOAT64|STRING|BOOL|BIGNUMERIC|BYTES)\b/gi, m => ({ INT64: 'INTEGER', FLOAT64: 'REAL', STRING: 'TEXT', BOOL: 'INTEGER', BIGNUMERIC: 'REAL', BYTES: 'BLOB' })[m.toUpperCase()]);
     if (/^\s*CREATE\s+(TEMP\s+|TEMPORARY\s+)?TABLE\b/i.test(s)) { const TT = rt(s), DD = depthAt(TT); let cut = -1, end = TT.length; for (let j = 0; j < TT.length; j++) { if (DD[j] !== 0) continue; if (cut < 0 && (isW(TT[j], 'PARTITION', 'CLUSTER') && isW(TT[nx(TT, j)], 'BY') || isW(TT[j], 'OPTIONS'))) cut = j; if (cut >= 0 && isW(TT[j], 'AS')) { end = j; break; } } if (cut >= 0) s = txt(TT.slice(0, cut)) + ' ' + txt(TT.slice(end)); }
-    if (/\/\s*\(?\s*0+(\.0+)?\s*\)?(?![\d.\w])/.test(s.replace(/'(?:[^']|'')*'/g, "''"))) throw new DErr('Query error: division by zero: 1 / 0', 'Sıfıra bölme hatası. BigQuery\'de SAFE_DIVIDE(pay, payda) sıfırda NULL döndürür.');
+    if (/\/\s*\(?\s*0+(\.0+)?\s*\)?(?![\d.\w])/.test(s.replace(/'(?:[^']|'')*'/g, "''")) && !/\bIF\s*\(|\bCASE\b/i.test(s)) throw new DErr('Query error: division by zero: 1 / 0', 'Sıfıra bölme hatası. BigQuery\'de SAFE_DIVIDE(pay, payda) sıfırda NULL döndürür.');
   }
   s = revInfoSchema(s);
   s = revValuesAlias(s);
@@ -2890,7 +2894,7 @@ function reverse(sql, d, db, ctx) {
   if (d === 'oracle') s = revOraDis(s); if (d === 'pg' || d === 'oracle' || d === 'mysql') s = s.replace(/,\s*LATERAL\b/gi, ' CROSS JOIN LATERAL'); s = revIcIceJoin(s); if ((d === 'tsql' || d === 'pg') && /\)\s*(AS\s+)?[\w"\[\]]+\s*\(/i.test(s)) s = revTakmaKolon(s);
   if (d === 'tsql') s = revKatalog(s);
   if (d !== 'sqlite') s = revAnyAll(s);
-  if (d === 'pg' || d === 'tsql' || d === 'oracle') PG_DB = db || null;
+  if (d === 'mysql' && /%|\bDIV\b|\bMOD\b|\bCONCAT\s*\(/i.test(sql)) myOlcekKur(sql, db); if (d === 'pg' || d === 'tsql' || d === 'oracle') PG_DB = db || null;
   if (d === 'pg') s = revDistinctOn(s, db);
   if (d === 'oracle') s = revConnectBy(s);
   if (d === 'bq') { s = revBqNames(s); s = s.replace(/\bSAFE\s*\.\s*(PARSE_DATE|PARSE_DATETIME)\s*\(/gi, 'SAFE_$1('); s = revBqUnnest(s); s = revBqStarExcept(s, db); s = revBqQualify(s, db); }
@@ -3185,6 +3189,7 @@ function splitTsql(T) {
         if (t.u === 'SELECT') { if (withIns) { boundary = false; withIns = false; } else if (isW(ps, 'UNION', 'ALL', 'EXCEPT', 'INTERSECT', 'AS', 'FOR', 'DISTINCT') || (head === 'WITH' && !sawSel) || (head === 'INSERT' && !sawSel) || isP(ps, '(')) boundary = false; }
         if (head === 'WITH' && !sawSel && ['MERGE', 'UPDATE', 'DELETE', 'INSERT'].includes(t.u)) { boundary = false; sawSel = true; if (t.u === 'INSERT') withIns = true; }
         if (t.u === 'SET' && (head === 'UPDATE' || head === 'MERGE' || cur.some(x => isW(x, 'UPDATE', 'MERGE')) || isW(ps, 'ON', 'DELETE', 'UPDATE'))) boundary = false;
+        if (t.u === 'MERGE' && isW(T[nx(T, i)], 'JOIN')) boundary = false; /* INNER MERGE JOIN: birleştirme ipucu, MERGE deyimi değil */
         if ((t.u === 'UPDATE' || t.u === 'DELETE' || t.u === 'INSERT') && (head === 'MERGE' || isW(ps, 'AFTER', 'FOR', 'OF', 'ON', 'THEN', 'INSTEAD') || isP(ps, ','))) boundary = false;
         if (t.u === 'WITH') { const n1 = nx(T, i), n2 = nx(T, n1); const cte = T[n1] && (T[n1].k === 'w' || T[n1].k === 'q') && (isW(T[n2], 'AS') || isP(T[n2], '(')) && !isW(T[n1], 'TIES', 'ROLLUP', 'CUBE', 'CHECK', 'NOCHECK', 'RECOMPILE', 'SCHEMABINDING', 'ENCRYPTION', 'EXECUTE'); if (!cte || head === 'CREATE' || head === 'MERGE' || head === 'DECLARE') boundary = false; }
         if (t.u === 'END' && caseD > 0) { boundary = false; caseD--; }

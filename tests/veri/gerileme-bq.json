@@ -1,0 +1,18 @@
+{"kaynak": "Beklenen değerler BigQuery belgesindeki kuraldan elle yazıldı; motorun çıktısı değildir. null: sunucu hata verir. Biçim gerileme-pg.json ile aynı.",
+ "kumeler": [
+  {"ad": "rovans",
+  "kur": [],
+  "sorgular": [
+   ["rovans-1", "SELECT DATETIME '2024-03-15 10:00:00' AS d", [["2024-03-15 10:00:00"]], ""],
+   ["rovans-2", "SELECT DATE_TRUNC(DATE '2024-03-14', WEEK(MONDAY)) AS d", [["2024-03-11"]], ""],
+   ["rovans-3", "SELECT DATE_TRUNC(DATE '2024-03-10', WEEK(MONDAY)) AS d", [["2024-03-04"]], ""],
+   ["rovans-4", "SELECT DATE_TRUNC(DATE '2024-03-10', ISOWEEK) AS d", [["2024-03-04"]], ""],
+   ["rovans-5", "SELECT DATE_TRUNC(DATE '2024-03-10', WEEK) AS d", [["2024-03-10"]], ""],
+   ["rovans-6", "SELECT DATE_TRUNC(DATE '2024-03-14', WEEK(SUNDAY)) AS d", [["2024-03-10"]], ""],
+   ["rovans-7", "SELECT DATE_TRUNC(DATE '2024-03-14', MONTH) AS d", [["2024-03-01"]], ""],
+   ["rovans-8", "SELECT DATETIME_DIFF(DATETIME '2024-03-15 10:00:00', DATETIME '2024-03-15 08:30:00', MINUTE) AS m", [[90]], ""],
+   ["rovans-9", "SELECT 1 / 0", null, ""],
+   ["rovans-10", "SELECT IF(0 = 0, 0, 1 / 0)", [[0]], ""],
+   ["rovans-11", "SELECT SAFE_DIVIDE(1, 0)", [[null]], ""]
+  ]}
+ ]}
