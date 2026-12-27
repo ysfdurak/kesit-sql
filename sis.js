@@ -13,6 +13,9 @@
   const I = (a, b) => [a, 'INTEGER', 'int', b], T = (a, b) => [a, 'TEXT', 'text(300)', b], R = (a, b) => [a, 'REAL', 'decimal(8,2)', b], Z = (a, b) => [a, 'TEXT', 'datetime', b];
   root.SQLP_TYPEMAP.bigint = { tsql: 'BIGINT', pg: 'BIGINT', mysql: 'BIGINT', oracle: 'NUMBER(19)', bq: 'INT64', sqlite: 'INTEGER' };
   const B = (a, b) => [a, 'BIGINT', 'bigint', b];
+  /* Türler gerçek görünümün belgelenmiş türünü izler: float olan ortalama INT bildirilirse AVG(avg_duration) / 1000 kesilir (kesit-7-01). tests/sistem-turleri.cjs denetler */
+  /* SQLite türü NUMERIC: tam değer tam sayı saklanır, metne "4020" çevrilir (REAL'de "4020.0", kesit-8-01); bölme görünen ve bildirilen türden ondalık kalır */
+  const FL = (a, b) => [a, 'NUMERIC', 'real', b], N0 = p => (a, b) => [a, 'NUMERIC', 'decimal(' + p + ',0)', b], LSN = N0(25);
 
   /* ---------- Nesneler ve indeksler ---------- */
   const OBJ = { bank_txns: 1001, bank_accounts: 1002, bank_customers: 1003, portal_oturum: 1004, rapor_ozet: 1005 };
@@ -41,7 +44,7 @@
     ['portal_oturum', 1, 'CLUSTERED INDEX', 2, 66.7, 26, 72.0, 40], ['portal_oturum', 2, 'NONCLUSTERED INDEX', 2, 50.0, 12, 75.5, 24],
     ['rapor_ozet', 0, 'HEAP', 1, 0.0, 12, 99.0, 3100]
   ];
-  tablo('sys_dm_db_index_physical_stats', 'sys.dm_db_index_physical_stats kopyası (gerçekte işlevdir, dört parametreyle çağrılır; burada parametreler yok sayılır). avg_page_space_used_in_percent gerçekte SAMPLED ya da DETAILED modda dolar', [I('database_id', 'Veritabanı'), I('object_id', 'Tablo'), I('index_id', 'İndeks'), I('partition_number', 'Bölüm'), T('index_type_desc', 'Tür'), T('alloc_unit_type_desc', 'Ayırma birimi'), I('index_depth', 'Derinlik'), I('index_level', 'Düzey, 0 yaprak'), R('avg_fragmentation_in_percent', 'Mantıksal parçalanma %'), I('fragment_count', 'Parça'), R('avg_page_space_used_in_percent', 'Sayfa doluluğu %'), I('page_count', 'Sayfa')], F.map(x => [5, OBJ[x[0]], x[1], 1, x[2], 'IN_ROW_DATA', x[3], 0, x[4], x[5], x[6], x[7]]));
+  tablo('sys_dm_db_index_physical_stats', 'sys.dm_db_index_physical_stats kopyası (gerçekte işlevdir, dört parametreyle çağrılır; burada parametreler yok sayılır). avg_page_space_used_in_percent gerçekte SAMPLED ya da DETAILED modda dolar', [I('database_id', 'Veritabanı'), I('object_id', 'Tablo'), I('index_id', 'İndeks'), I('partition_number', 'Bölüm'), T('index_type_desc', 'Tür'), T('alloc_unit_type_desc', 'Ayırma birimi'), I('index_depth', 'Derinlik'), I('index_level', 'Düzey, 0 yaprak'), FL('avg_fragmentation_in_percent', 'Mantıksal parçalanma %'), I('fragment_count', 'Parça'), FL('avg_page_space_used_in_percent', 'Sayfa doluluğu %'), I('page_count', 'Sayfa')], F.map(x => [5, OBJ[x[0]], x[1], 1, x[2], 'IN_ROW_DATA', x[3], 0, x[4], x[5], x[6], x[7]]));
 
   /* ---------- Sorgu önbelleği ---------- */
   const QS = [ // tanıtıcı, metin, sayı, ort ms, ort cpu ms, ort okuma, satır
@@ -87,7 +90,7 @@
     if (!sonra && new Date(h).getUTCHours() % 2 === 0) yaz(21, 3, 410000 + (n % 5) * 9000, 18000 + (n % 4) * 300); if (sonra) yaz(22, 3, 9300000 + (n % 5) * 60000, 405000 + (n % 4) * 900);
     yaz(13, ofis ? 3800 : 900, 3900 + (n % 3) * 120, 12); if (h >= gun(12, 7)) yaz(31, new Date(h).getUTCHours() === 7 ? 12 : 400, 1800000 + (n % 4) * 25000, 141000 + (n % 3) * 500); }
   tablo('sys_query_store_runtime_stats_interval', 'sys.query_store_runtime_stats_interval kopyası: saatlik aralıklar', [I('runtime_stats_interval_id', 'Aralık'), Z('start_time', 'Başlangıç'), Z('end_time', 'Bitiş')], IV);
-  tablo('sys_query_store_runtime_stats', 'sys.query_store_runtime_stats kopyası: plan ve aralık başına. avg_duration mikrosaniye, avg_logical_io_reads 8 KB sayfa', [I('runtime_stats_id', 'Kayıt'), I('plan_id', 'Plan'), I('runtime_stats_interval_id', 'Aralık'), I('count_executions', 'Çalışma'), I('avg_duration', 'Ort. süre, µs'), I('avg_logical_io_reads', 'Ort. okuma')], RS);
+  tablo('sys_query_store_runtime_stats', 'sys.query_store_runtime_stats kopyası: plan ve aralık başına. avg_duration mikrosaniye, avg_logical_io_reads 8 KB sayfa', [I('runtime_stats_id', 'Kayıt'), I('plan_id', 'Plan'), I('runtime_stats_interval_id', 'Aralık'), I('count_executions', 'Çalışma'), FL('avg_duration', 'Ort. süre, µs'), FL('avg_logical_io_reads', 'Ort. okuma')], RS);
 
   /* ---------- Yetki kataloğu ---------- */
   const PR = [[1, 'dbo', 'S', 'SQL_USER'], [5, 'an_derya', 'S', 'SQL_USER'], [6, 'an_ece', 'S', 'SQL_USER'], [7, 'an_mert', 'S', 'SQL_USER'], [8, 'svc_portal', 'S', 'SQL_USER'], [9, 'svc_rapor', 'S', 'SQL_USER'], [10, 'svc_etl', 'S', 'SQL_USER'], [11, 'svc_eski', 'S', 'SQL_USER'], [20, 'rol_analist', 'R', 'DATABASE_ROLE'], [21, 'rol_portal', 'R', 'DATABASE_ROLE'], [16384, 'db_owner', 'R', 'DATABASE_ROLE'], [16390, 'db_datareader', 'R', 'DATABASE_ROLE']];
@@ -112,7 +115,7 @@
   lsn = 40000000; yedek('raporlama', 'D', gun(4, 2), 20, { model: 'SIMPLE', boyut: 88000 }); yedek('raporlama', 'D', gun(11, 2), 21, { model: 'SIMPLE', boyut: 90500 });
   lsn = 60000000; const ta = yedek('ilgaz_arsiv', 'D', gun(13, 0), 12, { boyut: 51000 });
   for (let i = 0; i < 8; i++) { if (i === 5) lsn += 777000; /* biri modeli değiştirip geri almış: zincir kırık */ yedek('ilgaz_arsiv', 'L', gun(13, 1 + i), 1, { temel: ta, boyut: 40 + i }); }
-  tablo('msdb_backupset', 'msdb.dbo.backupset kopyası: yedek geçmişi. type D tam, I fark, L günlük. first_lsn ve last_lsn zinciri gösterir. is_copy_only 1: normal zinciri etkilemez. Boyut bayt', [I('backup_set_id', 'Yedek'), T('database_name', 'Veritabanı'), T('type', 'Tür'), Z('backup_start_date', 'Başlangıç'), Z('backup_finish_date', 'Bitiş'), I('first_lsn', 'İlk LSN'), I('last_lsn', 'Sonraki LSN'), I('database_backup_lsn', 'Tam yedek LSN'), I('differential_base_lsn', 'Fark tabanı'), I('is_copy_only', 'Copy-only mi'), T('recovery_model', 'Kurtarma modeli'), B('backup_size', 'Boyut, bayt')], BK);
+  tablo('msdb_backupset', 'msdb.dbo.backupset kopyası: yedek geçmişi. type D tam, I fark, L günlük. first_lsn ve last_lsn zinciri gösterir. is_copy_only 1: normal zinciri etkilemez. Boyut bayt', [I('backup_set_id', 'Yedek'), T('database_name', 'Veritabanı'), T('type', 'Tür'), Z('backup_start_date', 'Başlangıç'), Z('backup_finish_date', 'Bitiş'), LSN('first_lsn', 'İlk LSN'), LSN('last_lsn', 'Sonraki LSN'), LSN('database_backup_lsn', 'Tam yedek LSN'), LSN('differential_base_lsn', 'Fark tabanı'), I('is_copy_only', 'Copy-only mi'), T('recovery_model', 'Kurtarma modeli'), N0(20)('backup_size', 'Boyut, bayt')], BK);
 
   /* ---------- SQL Agent geçmişi: msdb ---------- */
   const JOB = [['j-a1', 'ETL gunluk yukleme', 1], ['j-a2', 'Yedek gunluk', 1], ['j-a3', 'Indeks bakim', 1], ['j-a4', 'Eski rapor aktarimi', 0]];
