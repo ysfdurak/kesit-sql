@@ -4192,7 +4192,7 @@ function register(db) {
   F('pgdadd_', (a, b) => pgTarihIslem(a, b, 1));
   /* Oracle: tarih - tarih = kesirli gün (saniye hassasiyeti), tarih ± sayı = tarih (kesir saat olur); iki taraf da sayıysa düz işlem */
   /* Oracle: bölünen sıfırsa MOD(a, 0) = a; sonuç bölünenin işaretini taşır */
-  F('oramod_', (a, b) => { if (a === null || a === undefined || b === null || b === undefined) return null; const x = Number(a), y = Number(b); if (!Number.isFinite(x) || !Number.isFinite(y)) return null; return y === 0 ? x : Number((x % y).toPrecision(12)); });
+  F('oramod_', (a, b) => { if (a === null || a === undefined || b === null || b === undefined) return null; const x = Number(a), y = Number(b); if (!Number.isFinite(x) || !Number.isFinite(y)) return null; if (y === 0) return x; const k = Number((x % y).toPrecision(12)); return Math.abs(Math.abs(k) - Math.abs(y)) < Math.abs(y) * 1e-9 ? 0 : k; /* 1 % 0.1 kayan noktada 0.0999… kalır, Oracle 0 der */ });
   /* Oracle ADD_MONTHS: tarih ayın son günüyse sonuç da ayın son günüdür (29 Şubat 2024 + 1 ay = 31 Mart), saat korunur (kesit-5-04) */
   F('oraaddmonths_', (v, n) => { const p = pd(v); if (!p || n === null || n === undefined) return null; const son = new Date(Date.UTC(p.y, p.mo, 0)).getUTCDate(); const r = addMonths(p, Math.trunc(Number(n))); if (p.d === son) r.d = new Date(Date.UTC(r.y, r.mo, 0)).getUTCDate(); return fmtD(D(r), p.t); });
   F('oratarih_', (a, b, yon) => {
