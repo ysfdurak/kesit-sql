@@ -1290,7 +1290,7 @@ let trSeq=0;
 function resultHTML(r, o){
   o=o||{}; let h='';
   if(r.uyari && r.uyari.length) h+='<div style="padding:10px 10px 0"><div class="warn" role="status" style="margin:0"><b>Bu motorda etkisi yok</b>'+r.uyari.map(esc).join('<br>')+'</div></div>';
-  if(r.not && r.not.length) h+='<div style="padding:10px 10px 0"><div class="tip" role="status" style="margin:0"><b>SQL Server notu</b>'+r.not.map(esc).join('<br>')+'</div></div>';
+  if(r.not && r.not.length) h+='<div style="padding:10px 10px 0"><div class="tip" role="status" style="margin:0"><b>Not</b>'+r.not.map(esc).join('<br>')+'</div></div>';
   if(r.error && !(o&&o.noErr)) h+='<div style="padding:10px">'+errHTML(r)+'</div>';
   const sets=o.checkSet!==undefined ? (o.checkSet?[o.checkSet]:[]) : (r.sets||[]);
   const show=sets.slice(-4);
