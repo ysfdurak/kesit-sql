@@ -9,7 +9,7 @@
     "Chromium ilk görev / ilk ekran axe kontrolü"
   ],
   "files": {
-    ".github/workflows/progress-quality.yml": "4f0e4740a7d679b39dfb5bd39c8117424ecef9b8e211d45ceb51cd6b657d8724",
+    ".github/workflows/progress-quality.yml": "19a3d0bc2fcc011499b5d8a9fbdc16a79c58795651a07a8aa2d2da308253360e",
     "recovery.js": "ef7fc7a695802e75e55d83e101a2e0ab472c88126607c28229c9cea0ea60f870",
     "tests/artifact.cjs": "1ab82740817f37d2934e90f25997c4a6e7d07d50138d538c70de82f27fa0ddfc",
     "tests/recovery.cjs": "9990ef25ded436773fef0d4659d287bdbb3a3caa94817eb768a0b4ac129a31f8",

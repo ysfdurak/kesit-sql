@@ -1250,8 +1250,8 @@ function revCall(N, a, A, d, ctx) {
     case 'MONTHNAME': return `datename_('month', ${a[0]})`;
     case 'DAYNAME': return `datename_('weekday', ${a[0]})`;
     case 'FORMAT': return d === 'bq' ? `printf(${a.join(', ')})` : `format_(${a.join(', ')})`;
-    case 'TO_CHAR': return `to_char_(${a.join(', ')})`;
-    case 'TO_DATE': return `to_date_(${a.join(', ')})`;
+    case 'TO_CHAR': if (d === 'pg' && a.length === 2 && /ID/.test(a[1])) return `to_char_(${a.join(', ')}, 1)`; /* ID: ISO haftanın günü */ return `to_char_(${a.join(', ')})`;
+    case 'TO_DATE': if (d === 'pg') return `pgto_date_(${a.join(', ')})`; return `to_date_(${a.join(', ')})`;
     case 'TO_NUMBER': return `CAST(${a[0]} AS REAL)`;
     case 'DATE_FORMAT': return `date_format_(${a.join(', ')})`;
     case 'STR_TO_DATE': return `to_date_(${a[0]})`;
@@ -1264,6 +1264,7 @@ function revCall(N, a, A, d, ctx) {
     case 'EXTRACT': {
       const toks = A[0] || []; const fi = toks.findIndex(t => isW(t, 'FROM')); if (fi < 0) return null;
       let p = part(txt(toks.slice(0, fi)).trim()); const inner = trimT(toks.slice(fi + 1));
+      if (p === 'isoyear' && d !== 'pg' && d !== 'bq') return 'NULL'; /* MySQL ve Oracle'da böyle bir alan yok: eski sonuç */
       if (d === 'pg' && p === 'week') p = 'isoweek'; /* PostgreSQL: EXTRACT(WEEK) ISO 8601 haftasıdır; yıl başında 52 ya da 53 olabilir (kesit-02) */
       /* PostgreSQL: iki zaman damgasının farkı aralıktır; EXTRACT(DAY FROM (a - b)) tam günü, HOUR kalan saati verir (kesit-04) */
       if (d === 'pg' && /^(day|hour|minute|second)$/.test(p) && inner.length > 2 && isP(inner[0], '(') && closeP(inner, 0) === inner.length - 1) {
@@ -1476,12 +1477,216 @@ function revPgCast(sql) { // x::tip → CAST(x AS tip)
   let T = rt(sql);
   for (let g = 0; g < 50; g++) {
     const i = T.findIndex(t => t.k === 'o' && t.v === '::'); if (i < 0) break;
-    const le = pv(T, i), ls = primStartBack(T, le);
+    const le = pv(T, i); let ls = primStartBack(T, le); if (isP(T[le], ')') && isW(T[pv(T, openP(T, le))], 'OVER')) ls = primStartBack(T, pv(T, pv(T, openP(T, le)))); /* ROW_NUMBER() OVER (…)::int bütün pencere ifadesini çevirir */
     let te = nx(T, i); if (isP(T[nx(T, te)], '(')) te = closeP(T, nx(T, te));
     if (isW(T[te], 'DOUBLE') && isW(T[nx(T, te)], 'PRECISION')) te = nx(T, te);
     T = rt(txt(T.slice(0, ls)) + 'CAST(' + txt(T.slice(ls, le + 1)) + ' AS ' + txt(T.slice(nx(T, i), te + 1)) + ')' + txt(T.slice(te + 1)));
   }
   return txt(T);
+}
+/* PostgreSQL: tarih aritmetiği sütunun TÜRÜNE göre çevrilir (27 Aralık 2026, kesit-2-01). Eski kural sütunun ADINA bakıyordu: öğrencinin
+   CREATE TABLE izin (baslangic DATE, gun INT) tablosunda baslangic + gun 2029 veriyor, adı 'gun' olan tam sayı sütun da tarih sanılıyordu.
+   Tür sırasıyla şuradan gelir: tablo tanımı (PRAGMA table_info), uygulamanın kendi tabloları için SQLP_COLMETA (onlarda tarih TEXT tutulur),
+   bu kipte CREATE TABLE AS / CREATE VIEW ile kurulan tablolarda o sorgunun sütun türleri. Alt sorgu, CTE, takma ad, birleşim, CASE ve işlev
+   sonucu da bu türlerden hesaplanır. Türü bilinmeyen işlem hiç değiştirilmez; sonraki eski kurallar (revPgDateLit, revDateArith) ona bakar.
+   Türler: date, ts (zaman damgası), ivg (gün sayısı olarak hesaplanmış aralık), iv (INTERVAL yazımı), int, numeric, num, str (düz metin sabiti), text, bool, null = bilinmiyor */
+let PG_DB = null, PG_DEGIL = new Set();
+const PG_KAYIT = new WeakMap(); // db → Map(tablo → sütun türleri): CREATE TABLE AS / VIEW
+const pgAd = t => (t.k === 'q' ? String(t.v).slice(1, -1).replace(/""/g, '"') : String(t.v)).toLowerCase();
+function pgTipi(x) {
+  const t = String(x || '').trim().toUpperCase();
+  if (/^DATE$/.test(t)) return 'date'; if (/^(TIMESTAMP|DATETIME)/.test(t)) return 'ts'; if (/^INTERVAL/.test(t)) return 'iv';
+  if (/^(BIG|SMALL|TINY)?(INT|INTEGER|SERIAL)(2|4|8)?$|^BIT$/.test(t)) return 'int'; if (/^(NUMERIC|DECIMAL|DEC|REAL|DOUBLE|FLOAT|MONEY|RATE|COORD)/.test(t)) return 'numeric'; if (/^BOOL/.test(t)) return 'bool';
+  return null;
+}
+const PG_AYIR = new Set(('SELECT DISTINCT ALL AND OR NOT IS ISNULL NOTNULL IN LIKE ILIKE SIMILAR GLOB REGEXP BETWEEN SYMMETRIC EXISTS ANY SOME AS ASC DESC NULLS BY ORDER PARTITION GROUP ROWS RANGE GROUPS PRECEDING FOLLOWING UNBOUNDED ESCAPE WHEN THEN ELSE END FILTER WHERE ON USING FROM COLLATE SET VALUES RETURNING TO LIMIT OFFSET FETCH HAVING WINDOW UNION EXCEPT INTERSECT JOIN LEFT RIGHT FULL INNER OUTER CROSS NATURAL LATERAL OVER WITHIN WITH RECURSIVE FOR CONFLICT DO UPDATE NOTHING BOTH LEADING TRAILING').split(' '));
+const PG_AYNI = new Set(['MIN', 'MAX', 'COALESCE', 'GREATEST', 'LEAST', 'NULLIF', 'LAG', 'LEAD', 'FIRST_VALUE', 'LAST_VALUE', 'NTH_VALUE', 'ANY_VALUE']);
+const PG_ISLEV = { MAKE_DATE: 'date', TO_DATE: 'date', DATE: 'date', NOW: 'ts', TO_TIMESTAMP: 'ts', DATE_TRUNC: 'ts', MAKE_TIMESTAMP: 'ts', CLOCK_TIMESTAMP: 'ts', STATEMENT_TIMESTAMP: 'ts', MAKE_INTERVAL: 'iv', AGE: 'iv', JUSTIFY_DAYS: 'iv', JUSTIFY_HOURS: 'iv', COUNT: 'int', ROW_NUMBER: 'int', RANK: 'int', DENSE_RANK: 'int', NTILE: 'int', LENGTH: 'int', CHAR_LENGTH: 'int', POSITION: 'int', STRPOS: 'int', ROUND: 'num', CEIL: 'num', CEILING: 'num', FLOOR: 'num', TRUNC: 'num', SQRT: 'num', POWER: 'num', EXTRACT: 'num', DATE_PART: 'num', RANDOM: 'num', TO_NUMBER: 'num', TO_CHAR: 'text', UPPER: 'text', LOWER: 'text', TRIM: 'text', CONCAT: 'text', SUBSTRING: 'text', REPLACE: 'text', STRING_AGG: 'text' };
+const PG_SAYI = new Set(['int', 'num', 'numeric']);
+function pgTabloTur(db, ad) { // Map(sütun → tür) ya da null (tablo yok)
+  if (!db) return null; let r; try { r = db.exec(`PRAGMA table_info("${ad.replace(/"/g, '""')}")`); } catch (e) { return null; }
+  if (!r.length) return null; const meta = root.SQLP_COLMETA && root.SQLP_COLMETA[ad], kayit = PG_KAYIT.has(db) ? PG_KAYIT.get(db).get(ad) : null; const m = new Map();
+  for (const x of r[0].values) { const k = String(x[1]).toLowerCase(); let t = pgTipi(x[2]);
+    if (!t && kayit) t = kayit.get(k) || null; if (!t && meta) { const c = meta.find(y => String(y[0]).toLowerCase() === k); if (c) t = pgTipi(c[1]); } m.set(k, t); }
+  return m;
+}
+function revPgTur(sql) {
+  PG_DEGIL = new Set(); if (!/[-+]|\bEXTRACT\b/i.test(sql) && !/^\s*CREATE\b/i.test(sql)) return sql;
+  const T = rt(sql), N = T.length, tarih = new Set(), degil = new Set(), onbellek = new Map();
+  const raw = (a, b) => txt(T.slice(a, b)); const sg = (i, b) => { while (i < b && !sigk(T[i])) i++; return i; };
+  const son = (a, b) => { while (b > a && !sigk(T[b - 1])) b--; return b; };
+  const op = (i, v) => !!T[i] && (T[i].k !== 'w' && T[i].k !== 's' && T[i].k !== 'q') && T[i].v === v;
+  const kap = (i, b) => { const c = closeP(T, i); if (c >= b) throw new Error('parantez'); return c; };
+  const isT = t => t === 'date' || t === 'ts', kimlik = t => !!t && (t.k === 'q' || (t.k === 'w' && !PG_AYIR.has(t.u)));
+  const sorguMu = (a, b) => { let i = sg(a, b); while (i < b && isP(T[i], '(')) i = sg(i + 1, b); return i < b && isW(T[i], 'SELECT', 'WITH', 'VALUES'); };
+  const bol = (a, b) => { const o = []; let s = a; for (let i = a; i < b; i++) { if (isP(T[i], '(')) i = kap(i, b); else if (isP(T[i], ',')) { o.push([s, i]); s = i + 1; } } o.push([s, b]); return o; };
+  const ust = (a, b, ...ws) => { for (let i = a; i < b; i++) { if (isP(T[i], '(')) i = kap(i, b); else if (isW(T[i], ...ws)) return i; } return b; };
+  const tablo = (ad, cte) => { if (cte.has(ad)) return cte.get(ad); if (!onbellek.has(ad)) onbellek.set(ad, pgTabloTur(PG_DB, ad)); return onbellek.get(ad); };
+  function coz(S, kol, nit) { // sütunun türü; bilinmiyorsa null
+    for (let s = S; s; s = s.ust) {
+      if (nit) { const x = s.ogeler.find(o => o.ad === nit); if (x) return x.kol && x.kol.get(kol) || null; continue; }
+      const x = s.ogeler.find(o => o.kol && o.kol.has(kol)); if (x) return x.kol.get(kol) || null;
+      if (s.ogeler.some(o => !o.kol || o.kol.acik)) return null;
+    }
+    return null;
+  }
+  function ifadeler(a, b, S) { // bir ya da çok ifade ve aralarındaki sözcükler
+    let out = '', i = a, n = 0, ty = null, ayr = null;
+    while (i < b) {
+      const k = sg(i, b); out += raw(i, k); if (k >= b) break; const t = T[k];
+      if (t.k === 's' || t.k === 'n' || kimlik(t) || isP(t, '(') || ((op(k, '-') || op(k, '+')) && sg(k + 1, b) < b)) { const r = topla(k, b, S); out += r.t; i = r.e; n++; ty = r.ty; }
+      else if (isW(t, 'LEFT', 'RIGHT') && isP(T[sg(k + 1, b)], '(')) { const o = sg(k + 1, b), c = kap(o, b); out += raw(k, o + 1) + ifadeler(o + 1, c, S).t + ')'; i = c + 1; n++; ty = 'text'; }
+      else { out += tv(t); i = k + 1; ayr = t.v === '||' ? 'text' : /^(=|<|>|<=|>=|<>|!=)$/.test(t.v) || isW(t, 'AND', 'OR', 'NOT', 'IS', 'IN', 'LIKE', 'BETWEEN', 'EXISTS') ? 'bool' : ayr || 'x'; }
+    }
+    return { t: out, ty: n === 1 && !ayr ? ty : ayr === 'text' || ayr === 'bool' ? ayr : null };
+  }
+  function topla(k, b, S) {
+    let A = carp(k, b, S);
+    for (;;) { const j = sg(A.e, b); if (j >= b || !(op(j, '-') || op(j, '+'))) return A; const m = sg(j + 1, b); if (m >= b) return A; const B = carp(m, b, S); A = birles(A, raw(A.e, j), T[j].v, raw(j + 1, m), B); }
+  }
+  function birles(A, w1, o, w2, B) {
+    let L = A.ty, R = B.ty; const e = B.e, duz = ty => ({ t: A.t + w1 + o + w2 + B.t, ty, e }); if (L === 'str' && isT(R) && o === '-') L = R; if (R === 'str' && isT(L) && o === '-') R = L;
+    if (L === 'date' && R === 'numeric') throw new DErr('ERROR: operator does not exist: date ' + o + ' numeric', 'PostgreSQL tarihe yalnız tam sayı (gün) ekler ya da çıkarır. Ondalık değeri ::int ile çevir ya da INTERVAL kullan.');
+    if (o === '-') {
+      if (L === 'date' && R === 'date') return { t: A.ty === 'str' || B.ty === 'str' ? `CAST(pgdsub_(${A.t}, ${B.t}) AS INTEGER)` : `CAST(julianday(${A.t}) - julianday(${B.t}) AS INTEGER)`, ty: 'int', e }; /* gün sayısı tam sayıdır: (tarih - tarih) / 7 tam bölünür */
+      if (isT(L) && isT(R)) return { t: `(julianday(${A.t}) - julianday(${B.t}))`, ty: 'ivg', e };
+    }
+    if (isT(L) && R === 'iv') return duz('ts'); if (L === 'iv' && isT(R)) return duz(o === '+' ? 'ts' : null);
+    if (isT(L) && R === 'ivg') return { t: `dayaddf_(${o === '-' ? '-' : ''}(${B.t}), ${A.t})`, ty: 'ts', e }; if (L === 'ivg' && isT(R) && o === '+') return { t: `dayaddf_(${A.t}, ${B.t})`, ty: 'ts', e };
+    if (isT(L) && R !== 'str' && R !== 'text' && R !== 'bool') return { t: `${o === '-' ? 'pgdsub_' : 'pgdadd_'}(${A.t}, ${B.t})`, ty: PG_SAYI.has(R) || o === '+' ? L : null, e };
+    if (isT(R) && (o === '+' ? PG_SAYI.has(L) || L === null : L === null)) return { t: `${o === '-' ? 'pgdsub_' : 'pgdadd_'}(${A.t}, ${B.t})`, ty: o === '+' ? R : null, e };
+    if (L === 'ivg' && R === 'ivg') return duz('ivg'); if (L === 'iv' && R === 'iv') return duz('iv');
+    if (PG_SAYI.has(L) && PG_SAYI.has(R)) return duz(L === 'numeric' || R === 'numeric' ? 'numeric' : L === 'int' && R === 'int' ? 'int' : 'num');
+    return duz(null);
+  }
+  function carp(k, b, S) {
+    if (op(k, '-') || op(k, '+')) { const m = sg(k + 1, b), r = carp(m, b, S); return { t: raw(k, m) + r.t, ty: PG_SAYI.has(r.ty) || r.ty === 'ivg' ? r.ty : null, e: r.e }; }
+    let A = birincil(k, b, S);
+    for (;;) { const j = sg(A.e, b); if (j >= b || !(op(j, '*') || op(j, '/') || op(j, '%'))) return A; const m = sg(j + 1, b); if (m >= b) return A;
+      const B = op(m, '-') || op(m, '+') ? carp(m, b, S) : birincil(m, b, S), L = A.ty, R = B.ty;
+      A = { t: A.t + raw(A.e, j) + T[j].v + raw(j + 1, m) + B.t, e: B.e, ty: L === 'ivg' || R === 'ivg' ? 'ivg' : L === 'iv' || R === 'iv' ? 'iv' : PG_SAYI.has(L) && PG_SAYI.has(R) ? (L === 'numeric' || R === 'numeric' ? 'numeric' : L === 'int' && R === 'int' ? 'int' : 'num') : null }; }
+  }
+  function sonek(r, b) { // AT TIME ZONE '…'
+    const j = sg(r.e, b); if (isW(T[j], 'AT') && isW(T[sg(j + 1, b)], 'TIME')) { const z = sg(sg(sg(j + 1, b) + 1, b) + 1, b); if (z < b) return { t: r.t + raw(r.e, z + 1), ty: 'ts', e: z + 1 }; } return r;
+  }
+  function birincil(k, b, S) { return sonek(birincil0(k, b, S), b); }
+  function birincil0(k, b, S) {
+    const t = T[k], k2 = sg(k + 1, b);
+    if (isP(t, '(')) { const c = kap(k, b); if (sorguMu(k + 1, c)) { const q = sorgu(k + 1, c, S, S.cte); return { t: '(' + q.t + ')', ty: q.kol && q.kol.size === 1 ? [...q.kol.values()][0] : null, e: c + 1 }; }
+      const ps = bol(k + 1, c).map(([x, y]) => ifadeler(x, y, S)); return { t: '(' + ps.map(x => x.t).join(',') + ')', ty: ps.length === 1 ? ps[0].ty : null, e: c + 1 }; }
+    if (t.k === 's') return { t: tv(t), ty: 'str', e: k + 1 };
+    if (t.k === 'n') return { t: tv(t), ty: /^\d+$/.test(t.v) ? 'int' : 'numeric', e: k + 1 };
+    if (t.k === 'w') {
+      const sab = k2 < b && T[k2].k === 's';
+      if (sab && (t.u === 'DATE' || t.u === 'TIMESTAMP' || t.u === 'TIMESTAMPTZ')) return { t: raw(k, k2 + 1), ty: t.u === 'DATE' ? 'date' : 'ts', e: k2 + 1 };
+      if (t.u === 'INTERVAL' && sab) { const u = sg(k2 + 1, b); const bir = isW(T[u], 'YEAR', 'MONTH', 'DAY', 'HOUR', 'MINUTE', 'SECOND'); return { t: raw(k, (bir ? u : k2) + 1), ty: 'iv', e: (bir ? u : k2) + 1 }; }
+      if (t.u === 'CURRENT_DATE') return { t: tv(t), ty: 'date', e: k + 1 }; if (t.u === 'CURRENT_TIMESTAMP' || t.u === 'LOCALTIMESTAMP') return { t: tv(t), ty: 'ts', e: k + 1 };
+      if (t.u === 'TRUE' || t.u === 'FALSE') return { t: tv(t), ty: 'bool', e: k + 1 }; if (t.u === 'NULL') return { t: tv(t), ty: 'null', e: k + 1 };
+      if (t.u === 'CASE') { let d = 0, i = k, bas = k + 1, out = tv(t), ty = null, bol0 = null, e = -1;
+        for (; i < b; i++) { if (isP(T[i], '(')) { i = kap(i, b); continue; } if (isW(T[i], 'CASE')) { d++; continue; } if (isW(T[i], 'END')) { d--; if (d) continue; } else if (!(d === 1 && isW(T[i], 'WHEN', 'THEN', 'ELSE'))) continue;
+          const r = ifadeler(bas, i, S); out += r.t + tv(T[i]); if ((bol0 === 'THEN' || bol0 === 'ELSE') && !ty && r.ty !== 'null' && r.ty !== 'str') ty = r.ty; bol0 = T[i].u; bas = i + 1; if (!d) { e = i + 1; break; } }
+        if (e < 0) throw new Error('CASE'); return { t: out, ty, e }; }
+      if (k2 < b && isP(T[k2], '(')) return islev(k, k2, b, S);
+    }
+    // sütun: a | t.a | s.t.a | t.*
+    let i = k, ad = [t]; for (;;) { const p = sg(i + 1, b); if (!isP(T[p], '.')) break; const q = sg(p + 1, b); if (q >= b) break; ad.push(T[q]); i = q; if (T[q].v === '*') break; }
+    const sonu = ad[ad.length - 1]; if (sonu.v === '*') return { t: raw(k, i + 1), ty: null, e: i + 1 };
+    const kol = pgAd(sonu), ty = coz(S, kol, ad.length > 1 ? pgAd(ad[ad.length - 2]) : null); if (isT(ty)) tarih.add(kol); else if (ty) degil.add(kol);
+    return { t: raw(k, i + 1), ty, e: i + 1, ad: kol };
+  }
+  function islev(k, o, b, S) {
+    const N1 = T[k].u, c = kap(o, b); let t, ty = PG_ISLEV[N1] || null, ad = null;
+    if (N1 === 'CAST') { let as = -1; for (let i = o + 1; i < c; i++) { if (isP(T[i], '(')) i = kap(i, c); else if (isW(T[i], 'AS')) as = i; } if (as < 0) throw new Error('CAST'); const x = ifadeler(o + 1, as, S); t = raw(k, o + 1) + x.t + raw(as, c + 1); ty = pgTipi(raw(as + 1, c)) || (/CHAR|TEXT/i.test(raw(as + 1, c)) ? 'text' : null); const g = sg(o + 1, as); if (T[g] && son(o + 1, as) === g + 1 && kimlik(T[g])) ad = pgAd(T[g]); }
+    else if (N1 === 'EXTRACT' && ust(o + 1, c, 'FROM') < c) { const f = ust(o + 1, c, 'FROM'), x = ifadeler(f + 1, c, S), p = part(raw(o + 1, f).trim());
+      if ((x.ty === 'ivg' || (x.ty === 'int' && /pgdsub_|julianday/.test(x.t))) && /^(day|hour|minute|second)$/.test(p)) t = `CAST(ivpart_('${p}', ${x.t}) AS INTEGER)`; else if (x.ty === 'ivg' && p === 'epoch') t = `ROUND((${x.t}) * 86400, 3)`; else t = raw(k, f + 1) + x.t + ')'; }
+    else if (sorguMu(o + 1, c)) { const q = sorgu(o + 1, c, S, S.cte); t = raw(k, o + 1) + q.t + ')'; }
+    else { const ar = bol(o + 1, c).map(([x, y]) => ifadeler(x, y, S)); t = raw(k, o + 1) + ar.map(x => x.t).join(',') + ')';
+      if (PG_AYNI.has(N1)) { const say = /^(LAG|LEAD|NTH_VALUE|NULLIF)$/.test(N1) ? ar.slice(0, 1) : ar; ty = (say.find(x => x.ty && x.ty !== 'str' && x.ty !== 'null') || {}).ty || null; }
+      else if (N1 === 'SUM' || N1 === 'AVG' || N1 === 'ABS') ty = ar[0].ty === 'ivg' ? 'ivg' : ar[0].ty === 'int' && N1 !== 'AVG' ? 'int' : PG_SAYI.has(ar[0].ty) ? 'num' : null; }
+    let e = c + 1;
+    for (;;) { const j = sg(e, b); let p = sg(j + 1, b); if (isW(T[j], 'WITHIN') && isW(T[p], 'GROUP')) p = sg(p + 1, b); else if (!isW(T[j], 'FILTER', 'OVER')) break;
+      if (isP(T[p], '(')) { const z = kap(p, b); t += raw(e, p + 1) + ifadeler(p + 1, z, S).t + ')'; e = z + 1; } else if (isW(T[j], 'OVER') && kimlik(T[p])) { t += raw(e, p + 1); e = p + 1; } else break; }
+    return { t, ty, e, ad: ad || T[k].v.toLowerCase() };
+  }
+  const BIRLESIM = ['JOIN', 'LEFT', 'RIGHT', 'FULL', 'INNER', 'CROSS', 'NATURAL'];
+  function kaynaklar(a, b, S) { // FROM … : tabloları kapsama ekler, metni döndürür
+    let out = '', i = a;
+    while (i < b) {
+      let k = sg(i, b); out += raw(i, k); if (k >= b) break;
+      if (isP(T[k], ',') || isW(T[k], ...BIRLESIM, 'OUTER', 'LATERAL', 'ONLY')) { out += tv(T[k]); i = k + 1; continue; }
+      if (isW(T[k], 'ON')) { let z = k + 1; for (; z < b; z++) { if (isP(T[z], '(')) { z = kap(z, b); continue; } if (isP(T[z], ',') || (isW(T[z], ...BIRLESIM) && !(isW(T[z], 'LEFT', 'RIGHT') && isP(T[sg(z + 1, b)], '(')))) break; } out += tv(T[k]) + ifadeler(k + 1, z, S).t; i = z; continue; }
+      if (isW(T[k], 'USING')) { const o = sg(k + 1, b); if (!isP(T[o], '(')) throw new Error('USING'); const c = kap(o, b); out += raw(k, c + 1); i = c + 1; continue; }
+      const oge = { ad: null, kol: null }; let e;
+      if (isP(T[k], '(')) { const c = kap(k, b); if (sorguMu(k + 1, c)) { const q = sorgu(k + 1, c, S, S.cte); out += '(' + q.t + ')'; oge.kol = q.kol; } else out += '(' + kaynaklar(k + 1, c, S) + ')'; e = c + 1; }
+      else if (kimlik(T[k])) { let q = k; for (;;) { const p = sg(q + 1, b); if (!isP(T[p], '.')) break; q = sg(p + 1, b); } const o = sg(q + 1, b);
+        if (isP(T[o], '(')) { const c = kap(o, b); const ar = bol(o + 1, c).map(([x, y]) => ifadeler(x, y, S)); out += raw(k, o + 1) + ar.map(x => x.t).join(',') + ')'; e = c + 1; if (isW(T[q], 'GENERATE_SERIES')) { oge.seri = ar[0].ty === 'date' ? 'ts' : ar[0].ty; oge.ad = 'generate_series'; } }
+        else { oge.ad = pgAd(T[q]); oge.kol = tablo(oge.ad, S.cte); out += raw(k, q + 1); e = q + 1; } }
+      else throw new Error('FROM');
+      let j = sg(e, b); const as = isW(T[j], 'AS'); const n = as ? sg(j + 1, b) : j;
+      if (n < b && kimlik(T[n]) && !isW(T[n], 'TABLESAMPLE')) { oge.ad = pgAd(T[n]); out += raw(e, n + 1); e = n + 1; const o = sg(e, b);
+        if (isP(T[o], '(')) { const c = kap(o, b); const ns = bol(o + 1, c).map(([x]) => pgAd(T[sg(x, c)])); out += raw(e, c + 1); e = c + 1; if (oge.seri) oge.kol = new Map([[ns[0], oge.seri]]); else if (oge.kol && !oge.kol.acik) { const v = [...oge.kol.values()]; oge.kol = new Map(ns.map((x, z) => [x, v[z] || null])); } else oge.kol = null; }
+        else if (oge.seri) oge.kol = new Map([[oge.ad, oge.seri]]); }
+      else if (oge.seri) oge.kol = new Map([['generate_series', oge.seri]]);
+      S.ogeler.push(oge); i = e;
+      if (e === k) throw new Error('ilerleme');
+    }
+    return out;
+  }
+  function sorgu(a, b, ustS, cte) { // SELECT | WITH | VALUES | (…) ve UNION zinciri
+    let out = '', i = sg(a, b); out += raw(a, i);
+    if (isW(T[i], 'WITH')) {
+      cte = new Map(cte); out += tv(T[i]); i++; let j = sg(i, b); const oz = isW(T[j], 'RECURSIVE'); if (oz) { out += raw(i, j + 1); i = j + 1; }
+      for (;;) { const n = sg(i, b); let p = sg(n + 1, b), ns = null; if (isP(T[p], '(')) { const c = kap(p, b); ns = bol(p + 1, c).map(([x]) => pgAd(T[sg(x, c)])); p = sg(c + 1, b); }
+        if (!isW(T[p], 'AS')) throw new Error('CTE'); let o = sg(p + 1, b); while (o < b && !isP(T[o], '(')) o = sg(o + 1, b); const c = kap(o, b), ad = pgAd(T[n]);
+        const kur = k => { if (!ns || !k) return k; if (k.acik) { const m = new Map(); m.acik = true; return m; } const v = [...k.values()]; return new Map(ns.map((x, z) => [x, v[z] || null])); };
+        const ic = () => sorgu(o + 1, c, ustS, cte); if (oz) { const c0 = new Map(cte); cte = new Map(c0); cte.set(ad, null); const k0 = kur(ic().kol); cte = new Map(c0); cte.set(ad, k0); }
+        const q = ic(); cte = new Map(cte); cte.set(ad, kur(q.kol)); out += raw(i, o + 1) + q.t + ')'; i = c + 1; const v = sg(i, b); if (isP(T[v], ',')) { out += raw(i, v + 1); i = v + 1; continue; } break; }
+    }
+    if (isW(T[sg(i, b)], 'INSERT', 'UPDATE', 'DELETE')) return { t: out + komut(i, b, cte), kol: null };
+    let kol = null, bas = i;
+    for (;;) { const z = ust(bas, b, 'UNION', 'EXCEPT', 'INTERSECT'); const r = tek(bas, z, ustS, cte); out += r.t;
+      if (bas === i) kol = r.kol; else if (kol && r.kol && !kol.acik && !r.kol.acik) { const v = [...r.kol.values()]; let y = 0; kol = new Map([...kol].map(([x, t]) => [x, t && t !== 'null' && t !== 'str' ? t : v[y] || t].concat(y++)).map(x => [x[0], x[1]])); }
+      if (z >= b) break; let s = z + 1; const q = sg(s, b); if (isW(T[q], 'ALL', 'DISTINCT')) s = q + 1; out += raw(z, s); bas = s; }
+    return { t: out, kol };
+  }
+  function tek(a, b, ustS, cte) {
+    const i = sg(a, b); if (isP(T[i], '(')) { const c = kap(i, b); const q = sorgu(i + 1, c, ustS, cte); return { t: raw(a, i + 1) + q.t + ')' + raw(c + 1, b), kol: q.kol }; }
+    if (isW(T[i], 'VALUES')) { const S = { ogeler: [], ust: ustS, cte }; const o = sg(i + 1, b); let kol = null; if (isP(T[o], '(')) { const c = kap(o, b); kol = new Map(bol(o + 1, c).map(([x, y], z) => ['column' + (z + 1), ifadeler(x, y, S).ty])); } return { t: raw(a, i + 1) + ifadeler(i + 1, b, S).t, kol }; }
+    if (!isW(T[i], 'SELECT')) throw new Error('SELECT');
+    const S = { ogeler: [], ust: ustS, cte }; let f = -1, fs = b;
+    for (let z = i + 1; z < b; z++) { if (isP(T[z], '(')) { z = kap(z, b); continue; } if (f < 0 && isW(T[z], 'FROM') && !(isW(T[pv(T, z)], 'DISTINCT'))) { f = z; continue; } if (isW(T[z], 'WHERE', 'GROUP', 'HAVING', 'WINDOW', 'ORDER', 'LIMIT', 'OFFSET', 'FETCH') && !isP(T[pv(T, z)], '.')) { fs = z; break; } }
+    const fm = f >= 0 ? tv(T[f]) + kaynaklar(f + 1, fs, S) : ''; const ls = f >= 0 ? f : fs;
+    let out = raw(a, i + 1), s = i + 1; const q = sg(s, ls); if (isW(T[q], 'DISTINCT', 'ALL')) { out += raw(s, q + 1); s = q + 1; const o = sg(s, ls); if (isW(T[o], 'ON') && isP(T[sg(o + 1, ls)], '(')) { const p = sg(o + 1, ls), c = kap(p, ls); out += raw(s, p + 1) + ifadeler(p + 1, c, S).t + ')'; s = c + 1; } }
+    const kol = new Map(); let sira = 0;
+    out += bol(s, ls).map(([x, y]) => {
+      const e = son(x, y), g = sg(x, y), l = e - 1; let ad = null, z = y; sira++;
+      const yildiz = T[l] && T[l].v === '*' && T[l].k !== 's' && (l === g || isP(T[pv(T, l)], '.'));
+      if (yildiz) { const nit = l === g ? null : pgAd(T[pv(T, pv(T, l))]); for (const o of S.ogeler) if (!nit || o.ad === nit) { if (!o.kol || o.kol.acik) kol.acik = true; if (o.kol) for (const [n, t] of o.kol) if (!kol.has(n)) kol.set(n, t); } return raw(x, y); }
+      if (l > g && (T[l].k === 'w' || T[l].k === 'q')) { const p = pv(T, l); if (isW(T[p], 'AS')) { ad = pgAd(T[l]); z = p; } else if (kimlik(T[l]) && !isW(T[l], 'NULL', 'TRUE', 'FALSE', 'CURRENT_DATE', 'CURRENT_TIMESTAMP') && (T[p].k === 's' || T[p].k === 'n' || T[p].k === 'q' || isP(T[p], ')') || isW(T[p], 'END') || kimlik(T[p])) && !isW(T[p], 'ZONE')) { ad = pgAd(T[l]); z = l; } }
+      const r = ifadeler(x, z, S); if (!ad) { if (kimlik(T[l]) || T[l].k === 'q') ad = pgAd(T[l]); else if (T[g].k === 'w' && T[g].u === 'CAST') { const o = sg(g + 1, y), m = sg(o + 1, y); ad = T[m] && kimlik(T[m]) ? pgAd(T[m]) : null; } else if (T[g].k === 'w') ad = T[g].v.toLowerCase(); }
+      kol.set(ad && !kol.has(ad) ? ad : '?' + sira, r.ty === 'str' ? 'text' : r.ty === 'null' ? null : r.ty); return r.t + raw(z, y);
+    }).join(',');
+    return { t: out + fm + (fs < b ? ifadeler(fs, b, S).t : ''), kol };
+  }
+  function komut(a, b, cte) { // UPDATE / DELETE / INSERT
+    const i = sg(a, b), S = { ogeler: [], ust: null, cte };
+    if (isW(T[i], 'INSERT')) { const q = ust(i, b, 'SELECT', 'WITH', 'VALUES'); if (q >= b) return raw(a, b); let z = q; for (; z < b; z++) { if (isP(T[z], '(')) z = kap(z, b); else if ((isW(T[z], 'ON') && isW(T[sg(z + 1, b)], 'CONFLICT')) || isW(T[z], 'RETURNING')) break; } return raw(a, q) + sorgu(q, z, null, cte).t + raw(z, b); }
+    const upd = isW(T[i], 'UPDATE'); let n = sg(i + 1, b); if (!upd) { if (!isW(T[n], 'FROM')) return raw(a, b); n = sg(n + 1, b); }
+    if (!kimlik(T[n])) return raw(a, b); const oge = { ad: pgAd(T[n]), kol: tablo(pgAd(T[n]), cte) }; S.ogeler.push(oge); let j = sg(n + 1, b); if (isW(T[j], 'AS')) j = sg(j + 1, b); if (kimlik(T[j]) && !isW(T[j], 'SET')) oge.ad = pgAd(T[j]);
+    const st = upd ? ust(n, b, 'SET') : n, fr = ust(st + 1, b, upd ? 'FROM' : 'USING'), wh = ust(st + 1, b, 'WHERE', 'RETURNING'); let fm = ''; if (fr < wh) fm = tv(T[fr]) + kaynaklar(fr + 1, wh, S);
+    return raw(a, st + 1) + (fr < wh ? ifadeler(st + 1, fr, S).t + fm : ifadeler(st + 1, wh, S).t) + ifadeler(wh, b, S).t;
+  }
+  try {
+    const i = sg(0, N), t = T[i]; if (!t) return sql; let out = null; const bos = new Map(); let sonN = N; while (sonN > 0 && (!sigk(T[sonN - 1]) || isP(T[sonN - 1], ';'))) sonN--; const kuyruk = raw(sonN, N);
+    if (isW(t, 'SELECT', 'WITH', 'VALUES') || isP(t, '(')) out = sorgu(0, sonN, null, bos).t;
+    else if (isW(t, 'UPDATE', 'DELETE', 'INSERT')) out = komut(0, sonN, bos);
+    else if (isW(t, 'EXPLAIN')) { const q = ust(i, sonN, 'SELECT', 'WITH'); if (q < sonN) out = raw(0, q) + sorgu(q, sonN, null, bos).t; }
+    else if (isW(t, 'CREATE')) { let j = sg(i + 1, sonN); while (isW(T[j], 'OR', 'REPLACE', 'TEMP', 'TEMPORARY', 'UNLOGGED', 'MATERIALIZED', 'RECURSIVE')) j = sg(j + 1, sonN);
+      if (isW(T[j], 'TABLE', 'VIEW')) { let n = sg(j + 1, sonN); if (isW(T[n], 'IF')) n = sg(sg(sg(n + 1, sonN) + 1, sonN) + 1, sonN); const ad = pgAd(T[n]), as = ust(n, sonN, 'AS'); if (PG_DB && PG_KAYIT.has(PG_DB)) PG_KAYIT.get(PG_DB).delete(ad);
+        if (as < sonN && sorguMu(as + 1, sonN)) { const q = sorgu(as + 1, sonN, null, bos); out = raw(0, as + 1) + q.t; if (PG_DB && q.kol && !q.kol.acik) { let k = q.kol; const p = sg(n + 1, sonN); if (isP(T[p], '(')) { const v = [...k.values()]; k = new Map(bol(p + 1, kap(p, sonN)).map(([x], z) => [pgAd(T[sg(x, sonN)]), v[z] || null])); } if (!PG_KAYIT.has(PG_DB)) PG_KAYIT.set(PG_DB, new Map()); PG_KAYIT.get(PG_DB).set(ad, k); } } } }
+    degil.forEach(x => { if (!tarih.has(x)) PG_DEGIL.add(x); });
+    return out === null ? sql : out + kuyruk;
+  } catch (e) { if (e instanceof DErr) throw e; return sql; /* çözümlenemeyen yazım: eski kurallar */ }
 }
 /* Sağ işlenenin sonu: * / % zinciri toplama ve çıkarmadan önce gelir (tarih - n * 2 → tarih - (n * 2)) */
 function pgCarpimSonu(T, e) { for (;;) { const o = nx(T, e); if (!(T[o] && (isP(T[o], '*') || isP(T[o], '/') || isP(T[o], '%')))) return e; const s2 = nx(T, o); if (!T[s2]) return e; e = primEndFwd(T, s2); } }
@@ -2387,7 +2592,7 @@ function revSimple(sql, d, ctx) {
   s = revInfoSchema(s);
   s = revValuesAlias(s);
   s = revPercentile(s);
-  if (d === 'pg') s = revIlike(revPgCast(s));
+  if (d === 'pg') s = revIlike(revPgTur(revPgCast(s)));
   if (d === 'pg') s = s.replace(/\bctid\b/gi, 'rowid');
   if (d === 'pg') s = revPgRegex(s);
   if (d === 'pg' || d === 'tsql') s = revGenSeries(s, d);
@@ -2404,7 +2609,7 @@ function revSimple(sql, d, ctx) {
   if (d === 'pg') s = revPgDateLit(s);
   s = revDateLits(s);
   if (d === 'pg' || d === 'oracle' || d === 'mysql') s = revInterval(s, d);
-  if (d === 'oracle' || d === 'pg') s = revDateArith(s, d);
+  if (d === 'oracle' || d === 'pg') { const D0 = DATE_COLS; if (d === 'pg' && PG_DEGIL.size) DATE_COLS = new Set([...D0].filter(x => !PG_DEGIL.has(x))); /* türü tarih olmadığı bilinen sütun adı yüzünden tarih sanılmaz (gun INT) */ try { s = revDateArith(s, d); } finally { DATE_COLS = D0; } }
   if (d === 'tsql') { s = revLikeBrackets(s); s = revTsqlPlus(s); s = revSelectInto(s); s = revOutput(s); s = s.replace(/\bTRAN\b/gi, 'TRANSACTION'); s = revTsqlAvg(s); }
   if (d === 'mysql') s = revTsqlAvg(s, 'myavg_');
   s = revInner(s, d, ctx);
@@ -2485,7 +2690,7 @@ function reverse(sql, d, db, ctx) {
   let s = sql;
   if (d === 'tsql') s = revKatalog(s);
   if (d !== 'sqlite') s = revAnyAll(s);
-  if (d === 'pg') s = revDistinctOn(s, db);
+  if (d === 'pg') { PG_DB = db || null; s = revDistinctOn(s, db); }
   if (d === 'oracle') s = revConnectBy(s);
   if (d === 'bq') { s = revBqNames(s); s = s.replace(/\bSAFE\s*\.\s*(PARSE_DATE|PARSE_DATETIME)\s*\(/gi, 'SAFE_$1('); s = revBqUnnest(s); s = revBqStarExcept(s, db); s = revBqQualify(s, db); }
   if (d === 'tsql' || d === 'oracle' || d === 'pg' || d === 'mysql' || d === 'bq') s = revGrouping(s, d);
@@ -3490,7 +3695,7 @@ function dnetFormat(v, f, culture) {
   const F = { yyyy: () => p.y, yy: () => String(p.y).slice(2), MMMM: () => mname('long'), MMM: () => mname('short'), MM: () => p2(p.mo), M: () => p.mo, dddd: () => dname('long'), ddd: () => dname('short'), dd: () => p2(p.d), d: () => p.d, HH: () => p2(p.H), H: () => p.H, hh: () => p2((p.H % 12) || 12), h: () => (p.H % 12) || 12, mm: () => p2(p.Mi), ss: () => p2(p.S), tt: () => p.H < 12 ? 'AM' : 'PM' };
   return f.replace(/yyyy|yy|MMMM|MMM|MM|M|dddd|ddd|dd|d|HH|H|hh|h|mm|ss|tt/g, t => F[t]());
 }
-function oraFormat(v, f) {
+function oraFormat(v, f, pg) {
   if (v === null || v === undefined) return null;
   if (f === undefined || f === null) return String(v);
   const p = pd(v);
@@ -3498,7 +3703,7 @@ function oraFormat(v, f) {
   if (!p) return String(v);
   const dt = D(p); const dow = dt.getUTCDay();
   /* Çift tırnak içindeki metin olduğu gibi yazılır ('YYYY-"Q"Q' -> 2024-Q1) */
-  const tek = f => f.replace(/IYYY|YYYY|YY|Q|MONTH|Month|MON|Mon|MM|DDD|DD|DAY|Day|DY|Dy|D|HH24|HH12|HH|MI|SS|WW|IW|AM|PM/g, t => ({ IYYY: datepart('isoyear', v), YYYY: p.y, YY: String(p.y).slice(2), Q: Math.floor((p.mo - 1) / 3) + 1, MONTH: MONTHS_EN[p.mo - 1].toUpperCase().padEnd(9), Month: MONTHS_EN[p.mo - 1].padEnd(9), MON: MONTHS_EN[p.mo - 1].slice(0, 3).toUpperCase(), Mon: MONTHS_EN[p.mo - 1].slice(0, 3), MM: p2(p.mo), DDD: String(datepart('dayofyear', v)).padStart(3, '0'), DD: p2(p.d), DAY: DAYS_EN[dow].toUpperCase().padEnd(9), Day: DAYS_EN[dow].padEnd(9), DY: DAYS_EN[dow].slice(0, 3).toUpperCase(), Dy: DAYS_EN[dow].slice(0, 3), D: dow + 1, HH24: p2(p.H), HH12: p2((p.H % 12) || 12), HH: p2((p.H % 12) || 12), MI: p2(p.Mi), SS: p2(p.S), WW: p2(Math.floor((datepart('dayofyear', v) - 1) / 7) + 1), IW: p2(datepart('isoweek', v)), AM: p.H < 12 ? 'AM' : 'PM', PM: p.H < 12 ? 'AM' : 'PM' })[t]).replace(/^FM/, '');
+  const tek = f => f.replace(pg ? /IYYY|IDDD|ID|YYYY|YY|Q|MONTH|Month|MON|Mon|MM|DDD|DD|DAY|Day|DY|Dy|D|HH24|HH12|HH|MI|SS|WW|IW|AM|PM/g : /IYYY|YYYY|YY|Q|MONTH|Month|MON|Mon|MM|DDD|DD|DAY|Day|DY|Dy|D|HH24|HH12|HH|MI|SS|WW|IW|AM|PM/g, t => ({ IYYY: datepart('isoyear', v), ID: datepart('isodow', v), IDDD: String((datepart('isoweek', v) - 1) * 7 + datepart('isodow', v)).padStart(3, '0'), YYYY: p.y, YY: String(p.y).slice(2), Q: Math.floor((p.mo - 1) / 3) + 1, MONTH: MONTHS_EN[p.mo - 1].toUpperCase().padEnd(9), Month: MONTHS_EN[p.mo - 1].padEnd(9), MON: MONTHS_EN[p.mo - 1].slice(0, 3).toUpperCase(), Mon: MONTHS_EN[p.mo - 1].slice(0, 3), MM: p2(p.mo), DDD: String(datepart('dayofyear', v)).padStart(3, '0'), DD: p2(p.d), DAY: DAYS_EN[dow].toUpperCase().padEnd(9), Day: DAYS_EN[dow].padEnd(9), DY: DAYS_EN[dow].slice(0, 3).toUpperCase(), Dy: DAYS_EN[dow].slice(0, 3), D: dow + 1, HH24: p2(p.H), HH12: p2((p.H % 12) || 12), HH: p2((p.H % 12) || 12), MI: p2(p.Mi), SS: p2(p.S), WW: p2(Math.floor((datepart('dayofyear', v) - 1) / 7) + 1), IW: p2(datepart('isoweek', v)), AM: p.H < 12 ? 'AM' : 'PM', PM: p.H < 12 ? 'AM' : 'PM' })[t]).replace(/^FM/, '');
   return f.split(/("[^"]*")/).map(x => /^".*"$/.test(x) ? x.slice(1, -1) : tek(x)).join('');
 }
 function mysqlFormat(v, f) {
@@ -3952,7 +4157,9 @@ function register(db) {
   F('mysql_datediff_', (a, b) => { const A = pd(a), B = pd(b); return A && B ? dayNum(A) - dayNum(B) : null; });
   F('months_between_', (a, b) => { const A = pd(a), B = pd(b); if (!A || !B) return null; return (A.y * 12 + A.mo) - (B.y * 12 + B.mo) + (A.d - B.d) / 31; });
   F('format_', function (v, f, c) { return dnetFormat(v, f, c); }, true);
-  F('to_char_', function (v, f) { return oraFormat(v, f); }, true);
+  F('to_char_', function (v, f, pg) { return oraFormat(v, f, pg); }, true);
+  /* PostgreSQL TO_DATE takvimde olmayan günü sonraki aya kaydırmaz, hata verir (kesit-2-04) */
+  F('pgto_date_', function (v) { const p = pd(v); if (!p) return null; if (p.mo < 1 || p.mo > 12 || p.d < 1 || p.d > new Date(Date.UTC(p.y, p.mo, 0)).getUTCDate()) fnErr('ERROR: date/time field value out of range: "' + v + '"'); return fmtD(D(p), p.t); }, true);
   F('to_date_', function (v) { const p = pd(v); return p ? fmtD(D(p), p.t) : null; }, true);
   F('date_format_', (v, f) => mysqlFormat(v, f));
   F('convert_style_', (v, s) => convertStyle(v, s));
