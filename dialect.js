@@ -1267,13 +1267,14 @@ function revCall(N, a, A, d, ctx) {
       if (d === 'pg' && p === 'week') p = 'isoweek'; /* PostgreSQL: EXTRACT(WEEK) ISO 8601 haftasıdır; yıl başında 52 ya da 53 olabilir (kesit-02) */
       /* PostgreSQL: iki zaman damgasının farkı aralıktır; EXTRACT(DAY FROM (a - b)) tam günü, HOUR kalan saati verir (kesit-04) */
       if (d === 'pg' && /^(day|hour|minute|second)$/.test(p) && inner.length > 2 && isP(inner[0], '(') && closeP(inner, 0) === inner.length - 1) {
-        const body = trimT(inner.slice(1, inner.length - 1)); const parts = splitTop(body, '-');
+        const body = trimT(inner.slice(1, inner.length - 1)); const parts = pgFarkParca(body) || splitTop(body, '-');
         if (parts.length === 2) { const bt = txt(body).trim();
           if (/^julianday\s*\(/i.test(bt) && /^\s*julianday\s*\(/i.test(txt(parts[1]))) return asInt(`ivpart_('${p}', (${revInner(bt, d, ctx)}))`);
           const tek = x => { const g = trimT(x).filter(sigk); return g.length === 1 && g[0].k === 'n'; };
           if (!tek(parts[0]) && !tek(parts[1]) && trimT(parts[0]).length && trimT(parts[1]).length) return asInt(`ivpart_('${p}', (julianday(${revInner(txt(parts[0]), d, ctx)}) - julianday(${revInner(txt(parts[1]), d, ctx)})))`); } }
       if (p === 'epoch' && /^\(\s*\(?\s*julianday/i.test(txt(inner).trim())) return `(${revInner(txt(inner), d, ctx)} * 86400)`;
-      if (p === 'epoch') { const it = inner; if (isP(it[0], '(')) { const body = trimT(it.slice(1, it.length - 1)); const parts = splitTop(body, '-'); if (parts.length === 2) return `((julianday(${revInner(txt(parts[0]), d, ctx)}) - julianday(${revInner(txt(parts[1]), d, ctx)})) * 86400)`; } return `((julianday(${revInner(txt(inner), d, ctx)}) - 2440587.5) * 86400)`; }
+      /* PostgreSQL: zaman - takma ad artık pgdsub_(a, b) olarak gelir; saniye farkı eskisi gibi julianday farkından hesaplanır (i145 oturum sayısı) */
+      if (p === 'epoch') { const it = inner; const dogrudan = pgFarkParca(it); if (dogrudan) return `((julianday(${revInner(txt(dogrudan[0]), d, ctx)}) - julianday(${revInner(txt(dogrudan[1]), d, ctx)})) * 86400)`; if (isP(it[0], '(')) { const body = trimT(it.slice(1, it.length - 1)); const parts = pgFarkParca(body) || splitTop(body, '-'); if (parts.length === 2) return `((julianday(${revInner(txt(parts[0]), d, ctx)}) - julianday(${revInner(txt(parts[1]), d, ctx)})) * 86400)`; } return `((julianday(${revInner(txt(inner), d, ctx)}) - 2440587.5) * 86400)`; }
       return asInt(`extract_('${p}', ${revInner(txt(inner), d, ctx)})`);
     }
     case 'CAST': case 'TRY_CAST': case 'SAFE_CAST': { const c = castParts(A); if (!c) return null;
@@ -1365,6 +1366,7 @@ function revCall(N, a, A, d, ctx) {
   return null;
 }
 function splitJson(x, sep) { return `'["' || replace(replace(replace(CAST(${x} AS TEXT), '\\', '\\\\'), '"', '\\"'), ${sep}, '","') || '"]'`; }
+function pgFarkParca(toks) { const g = trimT(toks || []); const s = g.filter(sigk); if (s.length < 4 || !(s[0].k === 'w' && String(s[0].v).toLowerCase() === 'pgdsub_')) return null; const a = g.indexOf(s[1]); if (!isP(g[a], '(') || closeP(g, a) !== g.length - 1) return null; const ps = splitTop(g.slice(a + 1, g.length - 1), ','); return ps.length === 2 ? ps : null; }
 function pgCiftDuyarlik(toks) { let g = trimT(toks || []); while (g.length && isP(g[0], '-')) g = trimT(g.slice(1)); /* -2.5::float8 = -(2.5::float8) */ const s = g.filter(sigk); if (!s.length || !isW(s[0], 'CAST')) return false; const a = g.indexOf(s[1]); if (!isP(g[a], '(') || closeP(g, a) !== g.length - 1) return false; return /\bAS\s+(DOUBLE\s+PRECISION|FLOAT8|FLOAT4|FLOAT|REAL)\s*\)$/i.test(txt(g).trim()); }
 function revInner(sql, d, ctx) { return renderCalls(rt(sql), (N, a, A) => revCall(N, a, A, d, ctx)); }
 

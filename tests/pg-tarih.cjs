@@ -36,6 +36,7 @@ const PG = [
   ['04-sabit-sayi-sutun', "SELECT DATE '2024-12-31' - order_id AS a, DATE '2024-12-31' + order_id AS b FROM zt ORDER BY order_id LIMIT 2", [['2024-12-30', '2025-01-01'], ['2024-12-29', '2025-01-02']]],
   ['04-where', "SELECT COUNT(*) AS n FROM zt WHERE DATE '2024-12-31' - order_date > 365", [[2]]],
   ['04-aralik', "SELECT EXTRACT(DAY FROM (TIMESTAMP '2024-03-10 08:00' - TIMESTAMP '2024-03-01 20:00')) AS gun, EXTRACT(HOUR FROM (TIMESTAMP '2024-03-10 08:00' - TIMESTAMP '2024-03-01 20:00')) AS saat, EXTRACT(EPOCH FROM (TIMESTAMP '2024-03-10 08:00' - TIMESTAMP '2024-03-01 20:00')) AS sn", [[8, 12, 734400]]],
+  ['04-epoch-takma-ad', "WITH e AS (SELECT order_id, CAST('2024-03-10 08:05:00' AS TIMESTAMP) AS simdi, LAG(CAST('2024-03-10 08:00:00' AS TIMESTAMP)) OVER (ORDER BY order_id) AS onceki FROM zt) SELECT SUM(CASE WHEN onceki IS NULL OR ROUND(EXTRACT(EPOCH FROM (simdi - onceki))) > 299 THEN 1 ELSE 0 END) AS n FROM e", [[5]]],
   ['04-round', "SELECT ROUND(2.5) AS a, ROUND(3.5) AS b, ROUND(CAST(2.5 AS double precision)) AS g, ROUND(CAST(0.5 AS double precision)) AS h, ROUND(3.5::double precision) AS i, ROUND(-2.5::float8) AS j, ROUND(2.6::double precision) AS k", [[3, 4, 2, 0, 4, -2, 3]]],
   ['04-gecersiz-cast', "SELECT CAST('2024-02-30' AS DATE) AS x", { hata: /date\/time field value out of range: "2024-02-30"/ }],
   ['04-gecersiz-sabit', "SELECT DATE '2023-02-29' AS x", { hata: /date\/time field value out of range: "2023-02-29"/ }],
