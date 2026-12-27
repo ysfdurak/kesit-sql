@@ -23,7 +23,10 @@ let TEXT_COLS = new Set(['first_name', 'last_name', 'name', 'city', 'email', 'ca
 /* ------------------------------------------------------------------ Tokenizer */
 function strEnd(s, i) { let j = i + 1; while (j < s.length) { if (s[j] === "'") { if (s[j + 1] === "'") { j += 2; continue; } return j + 1; } j++; } return s.length; }
 const WORD0 = /[A-Za-z_À-ɏİı]/, WORDC = /[A-Za-z0-9_$À-ɏİı]/;
-function tokenize(s) {
+/* Aynı metin bir çalıştırmada onlarca kez parçalanıyor: son metinlerin parçaları saklanır. Dizi her çağrıda yenidir, parçalar değiştirilmez */
+const PARCA_BELLEK = new Map();
+function tokenize(s) { let T = PARCA_BELLEK.get(s); if (!T) { T = tokenize0(s); if (typeof s === 'string' && s.length < 20000) { if (PARCA_BELLEK.size >= 300) PARCA_BELLEK.clear(); PARCA_BELLEK.set(s, T); } } return T.slice(); }
+function tokenize0(s) {
   const T = []; let i = 0; const n = s.length;
   const push = (k, v, x) => { const t = { k, v }; if (k === 'w') t.u = v.toUpperCase(); if (x) Object.assign(t, x); T.push(t); };
   while (i < n) {
@@ -1624,7 +1627,7 @@ function revPgTur(sql, kip) {
     if (o === '+' && isT(L) && isT(R) && !TS) throw new DErr(ORA ? 'ORA-00975: date + date not allowed' : `ERROR: operator does not exist: ${L === 'date' ? 'date' : 'timestamp without time zone'} + ${R === 'date' ? 'date' : 'timestamp without time zone'}`, 'İki tarih toplanmaz. Aradaki gün sayısı için çıkar, ileri gitmek için gün sayısı ya da INTERVAL ekle.'); if (TS) return duz(PG_SAYI.has(L) && PG_SAYI.has(R) ? pgOrtak([L, R]) : null);
     if (ORA) {
       const sayi = x => PG_SAYI.has(x), cagri = ty => ({ t: `oratarih_(${A.t}, ${B.t}, ${o === '-' ? -1 : 1})`, ty, e });
-      if (isT(A.ty) && isT(B.ty) && o === '-') return { t: `oratarih_(${A.t}, ${B.t}, -1)`, ty: A.ty === 'ts' || B.ty === 'ts' ? 'ivg' : 'num', e };
+      if (isT(A.ty) && isT(B.ty) && o === '-') return { t: `oratarih_(${A.t}, ${B.t}, -1, 1)`, ty: A.ty === 'ts' || B.ty === 'ts' ? 'ivg' : 'num', e };
       if (isT(A.ty) && sayi(B.ty)) return cagri('date'); if (sayi(A.ty) && isT(B.ty) && o === '+') return cagri('date');
       if (isT(A.ty) && B.ty === 'iv' || A.ty === 'iv' && isT(B.ty) && o === '+') return duz(A.ty === 'iv' ? B.ty : A.ty);
       if (isT(A.ty) && B.ty === 'ivg') return cagri(A.ty); if (A.ty === 'ivg' && isT(B.ty) && o === '+') return cagri(B.ty);
@@ -1705,6 +1708,7 @@ function revPgTur(sql, kip) {
       if (x.yas) { t = `agep_('${p}', ${x.yas})`; ty = 'num'; } else if (x.iv && PG_KIP === 'pg') { t = `ivparca_('${p}', ${x.iv})`; ty = 'num'; } else if ((x.ty === 'ivg' || (x.ty === 'int' && /pgdsub_|julianday/.test(x.t) && !ORA)) && /^(day|hour|minute|second)$/.test(p)) t = `CAST(ivpart_('${p}', ${x.t}) AS INTEGER)`; else if (x.ty === 'ivg' && p === 'epoch') t = `ROUND((${x.t}) * 86400, 3)`; else t = raw(k, f + 1) + x.t + ')'; }
     else if (sorguMu(o + 1, c)) { const q = sorgu(o + 1, c, S, S.cte); t = raw(k, o + 1) + q.t + ')'; }
     else { const ar = bol(o + 1, c).map(([x, y]) => ifadeler(x, y, S)); t = raw(k, o + 1) + ar.map(x => x.t).join(',') + ')';
+      if (N1 === 'TRUNC' && ORA && ar.length === 1 && isT(ar[0].ty)) return { t: `orakirp_(${ar[0].t.trim()})`, ty: 'date', e: c + 1, ad: 'trunc' };
       if (N1 === 'ROUND' && ORA && ar.length === 1 && isT(ar[0].ty)) return { t: `round_date_(${ar[0].t.trim()})`, ty: 'date', e: c + 1, ad: 'round' };
       if (N1 === 'ROUND' && PG_KIP === 'pg' && ar.length === 1 && ar[0].olc === 'f') return { t: `roundeven_(${ar[0].t.trim()})`, ty: 'num', olc: 'f', e: c + 1, ad: 'round' }; /* double precision yarımı çift sayıya yuvarlar */
       if (N1 === 'AGE' && PG_KIP === 'pg' && ar.length <= 2) { const p = ar.length === 2 ? ar.map(x => x.t.trim()).join(', ') : 'CURRENT_DATE, ' + ar[0].t.trim(); return { t: `age_(${p})`, ty: 'iv', e: c + 1, iv: `ageiv_(${p})`, yas: p, ad: 'age' }; }
@@ -2886,13 +2890,15 @@ function ozyKoru(sql) {
   return parca.join('');
 }
 function execOne(db, sql) {
-  lastFnError = null; OZY_N = 0; sql = ozyKoru(sifirKoru(sql));
+  lastFnError = null; OZY_N = 0; const asil = sql; sql = ozyKoru(hizla(sifirKoru(sql)));
   /* JS fonksiyonları indeks ifadesinde kullanılamaz; UPPER/LOWER indeksleri düz sütun indeksi olarak kurulur (sonucu etkilemez) */
   if (/^\s*CREATE\s+(UNIQUE\s+)?INDEX\b/i.test(sql)) sql = sql.replace(/\b(UPPER|LOWER|ora_upper_|ora_lower_)\s*\(\s*([\w."]+)\s*\)/gi, '$2');
   let st;
   try { st = db.prepare(sql); } catch (e) { if (lastFnError) throw new DErr(lastFnError); throw e; }
   try {
-    const cols = st.getColumnNames(); const rows = [];
+    let cols = st.getColumnNames(); const rows = [];
+    /* adsız sütunun başlığı sorgu metninden gelir: korumanın eklediği metin başlığa çıkmasın */
+    if (sql !== asil && cols.some(x => /sifir_\(|unixepoch\(|printf\(|COALESCE\(date\(/.test(x))) { try { const s2 = db.prepare(asil), c2 = s2.getColumnNames(); s2.free(); if (c2.length === cols.length) cols = c2; } catch (e) { /* yok */ } }
     while (st.step()) { rows.push(st.get()); if (rows.length > SATIR_SINIR) throw new DErr('Sonuç 2.000.000 satırı aştı; sorgu durduruldu.', 'Birleştirme koşulunu (JOIN ... ON) ve filtreleri kontrol et; çapraz birleştirme satırları çarpar.'); }
     return cols.length ? { columns: cols, values: rows } : null;
   } catch (e) { if (lastFnError) throw new DErr(lastFnError); throw e; }
@@ -3890,10 +3896,27 @@ function oraFormat(v, f, pg) {
   const p = pd(v);
   if (!p && !isNaN(Number(v))) { const n = Number(v); const F = f.replace(/^FM/i, ''); const dec = (F.split(/[.D]/)[1] || '').length; const grp = /[,G]/.test(F.split(/[.D]/)[0]); let s = grp ? n.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : n.toFixed(dec); return s; }
   if (!p) return String(v);
-  const dt = D(p); const dow = dt.getUTCDay();
+  /* Biçim sorgu başına bir kez çözülür, satırda yalnız geçen parçalar hesaplanır (42.284 satırda 1.100 ms → 100 ms) */
+  let c = ORA_BICIM.get(f + (pg ? '\u0001' : '')); if (!c) { c = bicimDerle(f, pg); if (ORA_BICIM.size > 200) ORA_BICIM.clear(); ORA_BICIM.set(f + (pg ? '\u0001' : ''), c); }
+  let o = ''; for (let i = 0; i < c.length; i++) o += typeof c[i] === 'string' ? c[i] : c[i](p, v); return o;
+}
+const ORA_BICIM = new Map();
+const haftaGunu = p => D(p).getUTCDay(), saat12 = p => p2((p.H % 12) || 12);
+const ORA_PARCA = { IYYY: (p, v) => datepart('isoyear', v), ID: (p, v) => datepart('isodow', v), IDDD: (p, v) => String((datepart('isoweek', v) - 1) * 7 + datepart('isodow', v)).padStart(3, '0'), YYYY: p => p.y, YY: p => String(p.y).slice(2), Q: p => Math.floor((p.mo - 1) / 3) + 1, MONTH: p => MONTHS_EN[p.mo - 1].toUpperCase().padEnd(9), Month: p => MONTHS_EN[p.mo - 1].padEnd(9), MON: p => MONTHS_EN[p.mo - 1].slice(0, 3).toUpperCase(), Mon: p => MONTHS_EN[p.mo - 1].slice(0, 3), MM: p => p2(p.mo), DDD: (p, v) => String(datepart('dayofyear', v)).padStart(3, '0'), DD: p => p2(p.d), DAY: p => DAYS_EN[haftaGunu(p)].toUpperCase().padEnd(9), Day: p => DAYS_EN[haftaGunu(p)].padEnd(9), DY: p => DAYS_EN[haftaGunu(p)].slice(0, 3).toUpperCase(), Dy: p => DAYS_EN[haftaGunu(p)].slice(0, 3), D: p => haftaGunu(p) + 1, HH24: p => p2(p.H), HH12: saat12, HH: saat12, MI: p => p2(p.Mi), SS: p => p2(p.S), WW: (p, v) => p2(Math.floor((datepart('dayofyear', v) - 1) / 7) + 1), IW: (p, v) => p2(datepart('isoweek', v)), AM: p => p.H < 12 ? 'AM' : 'PM', PM: p => p.H < 12 ? 'AM' : 'PM' };
+function bicimDerle(f, pg) {
+  const re = pg ? /IYYY|IDDD|ID|YYYY|YY|Q|MONTH|Month|MON|Mon|MM|DDD|DD|DAY|Day|DY|Dy|D|HH24|HH12|HH|MI|SS|WW|IW|AM|PM/g : /IYYY|YYYY|YY|Q|MONTH|Month|MON|Mon|MM|DDD|DD|DAY|Day|DY|Dy|D|HH24|HH12|HH|MI|SS|WW|IW|AM|PM/g; const o = [];
   /* Çift tırnak içindeki metin olduğu gibi yazılır ('YYYY-"Q"Q' -> 2024-Q1) */
-  const tek = f => f.replace(pg ? /IYYY|IDDD|ID|YYYY|YY|Q|MONTH|Month|MON|Mon|MM|DDD|DD|DAY|Day|DY|Dy|D|HH24|HH12|HH|MI|SS|WW|IW|AM|PM/g : /IYYY|YYYY|YY|Q|MONTH|Month|MON|Mon|MM|DDD|DD|DAY|Day|DY|Dy|D|HH24|HH12|HH|MI|SS|WW|IW|AM|PM/g, t => ({ IYYY: datepart('isoyear', v), ID: datepart('isodow', v), IDDD: String((datepart('isoweek', v) - 1) * 7 + datepart('isodow', v)).padStart(3, '0'), YYYY: p.y, YY: String(p.y).slice(2), Q: Math.floor((p.mo - 1) / 3) + 1, MONTH: MONTHS_EN[p.mo - 1].toUpperCase().padEnd(9), Month: MONTHS_EN[p.mo - 1].padEnd(9), MON: MONTHS_EN[p.mo - 1].slice(0, 3).toUpperCase(), Mon: MONTHS_EN[p.mo - 1].slice(0, 3), MM: p2(p.mo), DDD: String(datepart('dayofyear', v)).padStart(3, '0'), DD: p2(p.d), DAY: DAYS_EN[dow].toUpperCase().padEnd(9), Day: DAYS_EN[dow].padEnd(9), DY: DAYS_EN[dow].slice(0, 3).toUpperCase(), Dy: DAYS_EN[dow].slice(0, 3), D: dow + 1, HH24: p2(p.H), HH12: p2((p.H % 12) || 12), HH: p2((p.H % 12) || 12), MI: p2(p.Mi), SS: p2(p.S), WW: p2(Math.floor((datepart('dayofyear', v) - 1) / 7) + 1), IW: p2(datepart('isoweek', v)), AM: p.H < 12 ? 'AM' : 'PM', PM: p.H < 12 ? 'AM' : 'PM' })[t]).replace(/^FM/, '');
-  return f.split(/("[^"]*")/).map(x => /^".*"$/.test(x) ? x.slice(1, -1) : tek(x)).join('');
+  for (const x of f.split(/("[^"]*")/)) { if (/^".*"$/.test(x)) { o.push(x.slice(1, -1)); continue; } let z = 0; for (const m of x.matchAll(re)) { if (m.index > z) o.push(z === 0 ? x.slice(0, m.index).replace(/^FM/, '') : x.slice(z, m.index)); o.push(ORA_PARCA[m[0]]); z = m.index + m[0].length; } if (z < x.length) o.push(z === 0 ? x.replace(/^FM/, '') : x.slice(z)); }
+  return o;
+}
+/* Çalıştırma hızlandırması: satır başına JavaScript çağrısı yerine SQLite'ın kendi işlevi. Gösterilen çeviri değişmez; ISO olmayan ya da boş değerde JavaScript yolu sürer */
+function hizla(sql) {
+  if (!/\b(oratarih_|orakirp_|sayimetin_)\(/.test(sql)) return sql; const T = rt(sql); const isle = (a, b) => { let o = ''; for (let i = a; i < b; i++) { const t = T[i], ac = nx(T, i);
+    if (t.k === 'w' && /^(oratarih_|orakirp_|sayimetin_)$/.test(t.v) && isP(T[ac], '(')) { const c = closeP(T, ac), p = []; let s = ac + 1; for (let k = ac + 1; k < c; k++) { if (isP(T[k], '(')) k = closeP(T, k); else if (isP(T[k], ',')) { p.push(isle(s, k).trim()); s = k + 1; } } p.push(isle(s, c).trim()); const duz = `${t.v}(${p.join(', ')})`; i = c;
+      if (t.v === 'orakirp_') o += p[0].length < 200 ? `COALESCE(date(${p[0]}), trunc_(${p[0]}))` : `trunc_(${p[0]})`;
+      else if (t.v === 'oratarih_') o += p[2] === '-1' && p[3] === '1' && p[0].length + p[1].length < 300 ? `COALESCE((unixepoch(${p[0]}) - unixepoch(${p[1]})) / 86400.0, oratarih_(${p[0]}, ${p[1]}, -1))` : `oratarih_(${p.slice(0, 3).join(', ')})`;
+      else o += /^[\w."]+$/.test(p[0]) && /^\d+$/.test(p[1]) ? `CASE WHEN ${p[0]} IS NULL THEN NULL WHEN typeof(${p[0]}) = 'text' THEN ${p[0]} ELSE printf('%.${p[1]}f', ${p[0]}) END` : duz; continue; }
+    o += tv(t); } return o; }; return isle(0, T.length);
 }
 function mysqlFormat(v, f) {
   const p = pd(v); if (!p || f === null) return null; const dt = D(p); const dow = dt.getUTCDay();
@@ -4092,7 +4115,7 @@ const CP1252_EXTRA = new Set([...'ŒœŠšŽžŸƒˆ˜–—‘’‚“”„�
 function cp1252Fit(str) { let o = ''; for (const c of str) { const k = c.codePointAt(0); if (k <= 0xFF || CP1252_EXTRA.has(c)) { o += c; continue; } const m = { 'ı': 'i', 'İ': 'I', 'ş': 's', 'Ş': 'S', 'ğ': 'g', 'Ğ': 'G' }[c]; if (m) { o += m; continue; } const b = c.normalize('NFD')[0]; o += b.codePointAt(0) <= 0x7F ? b : '?'; } return o; }
 function latinLiterals(text) {
   if (!/'/.test(text)) return text;
-  const T = tokenize(text); let ch = false;
+  const T = tokenize0(text); let ch = false;
   const S = T.filter(sigk);
   for (let i = 0; i < S.length; i++) { const t = S[i]; if (t.k !== 's' || t.np) continue;
     if (i >= 3 && isP(S[i - 1], ',') && isW(S[i - 3], 'THROW')) continue; // THROW iletisi nvarchar parametredir (gerçek sunucuda Türkçe harf korunuyor)
@@ -4333,13 +4356,14 @@ function register(db) {
   F('oramod_', (a, b) => { if (a === null || a === undefined || b === null || b === undefined) return null; const x = Number(a), y = Number(b); if (!Number.isFinite(x) || !Number.isFinite(y)) return null; if (y === 0) return x; const k = Number((x % y).toPrecision(12)); return Math.abs(Math.abs(k) - Math.abs(y)) < Math.abs(y) * 1e-9 ? 0 : k; /* 1 % 0.1 kayan noktada 0.0999… kalır, Oracle 0 der */ });
   /* Oracle ADD_MONTHS: tarih ayın son günüyse sonuç da ayın son günüdür (29 Şubat 2024 + 1 ay = 31 Mart), saat korunur (kesit-5-04) */
   F('oraaddmonths_', (v, n) => { const p = pd(v); if (!p || n === null || n === undefined) return null; const son = new Date(Date.UTC(p.y, p.mo, 0)).getUTCDate(); const r = addMonths(p, Math.trunc(Number(n))); if (p.d === son) r.d = new Date(Date.UTC(r.y, r.mo, 0)).getUTCDate(); return fmtD(D(r), p.t); });
-  F('oratarih_', (a, b, yon) => {
+  F('orakirp_', v => typeof v === 'string' && pd(v) ? tarihKirp(v, 'DD') : v);
+  F('oratarih_', function (a, b, yon) {
     if (a === null || a === undefined || b === null || b === undefined) return null;
     const pa = typeof a === 'number' ? null : pd(a), pb = typeof b === 'number' ? null : pd(b), an = p => D(p).getTime();
     if (pa && pb) return yon < 0 ? Math.round((an(pa) - an(pb)) / 1000) / 86400 : null;
     const p = pa || pb, n = Number(pa ? b : a); if (!Number.isFinite(n)) return null; if (!p) return Number(a) + yon * Number(b); if (!pa && yon < 0) return null;
     const r = new Date(an(p) + yon * Math.round(n * 86400) * 1000); return fmtD(r, p.t || r.getUTCHours() + r.getUTCMinutes() + r.getUTCSeconds() > 0);
-  });
+  }, true);
   F('ivpart_', (pt, gun) => { if (gun === null || gun === undefined) return null; const sn = Math.round(Number(gun) * 86400); if (!Number.isFinite(sn)) return null; const y = sn < 0 ? -1 : 1, m = Math.abs(sn); const r = pt === 'day' ? Math.floor(m / 86400) : pt === 'hour' ? Math.floor((m % 86400) / 3600) : pt === 'minute' ? Math.floor((m % 3600) / 60) : m % 60; return r === 0 ? 0 : y * r; });
   F('roundeven_', v => { if (v === null || v === undefined) return null; const n = Number(v); if (!Number.isFinite(n)) return null; const k = Math.floor(n); const f = n - k; return f === 0.5 ? (k % 2 === 0 ? k : k + 1) : Math.round(n); });
   /* Oracle DATE + kesirli gün: 0.5 = 12 saat (saat kısmı oluşursa yazılır) */
@@ -4421,7 +4445,7 @@ function register(db) {
   F('tstr_', function (v, n, o) { if (v === null || v === undefined) return null; const w = n === undefined || n === null ? 10 : Number(n), k = Math.min(Number(o || 0), 16), x = tsYuvarla(Number(v), k); return x.length > w ? (x.split('.')[0].length > w ? '*'.repeat(w) : x.slice(0, w).replace(/\.$/, '').padStart(w)) : x.padStart(w); }, true);
   F('sayimetin_', (v, o, d) => { if (v === null || v === undefined) return null; const x = Number(v); if (typeof v !== 'number' && !Number.isFinite(x)) return String(v); if (o >= 0) return tsYuvarla(x, o);
     if (d === 'tsql') { if (x === 0) return '0'; let g = x.toPrecision(6); const us = Math.floor(Math.log10(Math.abs(Number(g)))); if (us < -5 || us >= 6) { const [m, e] = Number(g).toExponential().split('e'); return m + 'e' + e[0] + e.slice(1).padStart(3, '0'); } return String(Number(g)); }
-    return String(Number(x.toPrecision(15))); });
+    const y = String(Number(x.toPrecision(15))); return d === 'oracle' ? y.replace(/^(-?)0\./, '$1.') : y; }); /* Oracle 0.25'i .25 yazar (gerçek Oracle 23) */
   F('kalan_', (a, b) => { if (a === null || a === undefined || b === null || b === undefined) return null; const x = Number(a), y = Number(b); if (y === 0) return fnErr(SIFIR_ILETI || 'division by zero'); const k = Number((x % y).toPrecision(12)); return Math.abs(Math.abs(k) - Math.abs(y)) < Math.abs(y) * 1e-9 ? 0 : k; });
   const ivA = v => String(v).split('|').map(Number), ivY = (m, g, s) => { const am = Math.trunc(m); g += (m - am) * 30; const ag = Math.trunc(Number(g.toFixed(9))); s += (g - ag) * 86400; return am + '|' + ag + '|' + Number(s.toFixed(6)); };
   F('ivoku_', function (v, b) { if (v === null || v === undefined) return null; const z = ivOku(String(v), b || undefined); if (z === null) fnErr('ERROR: invalid input syntax for type interval: "' + v + '"'); return z; }, true);
@@ -4430,7 +4454,7 @@ function register(db) {
   F('ivkur_', (y, mo, w, g, h, mi, s) => [y, mo, w, g, h, mi, s].some(x => x === null) ? null : ivY(y * 12 + Number(mo), w * 7 + Number(g), h * 3600 + mi * 60 + Number(s)));
   F('ivbirim_', (n, b) => { if (n === null || b === null) return null; const k = Number(n), z = { DAY: [0, k, 0], HOUR: [0, 0, k * 3600], MINUTE: [0, 0, k * 60], SECOND: [0, 0, k], YEAR: [k * 12, 0, 0], MONTH: [k, 0, 0] }[String(b).trim().toUpperCase()]; if (!z) fnErr('ORA-01760: illegal argument for function'); return ivY(...z); });
   F('ivgun_', v => { if (v === null) return null; const [m, g, s] = ivA(v); return m * 30 + g + s / 86400; });
-  F('ivekle_', (v, z, y) => { if (v === null || z === null || v === undefined) return null; let p = pd(v); if (!p) return null; const [m, g, s] = ivA(z); if (m) p = addMonths(p, y * m); const ms = D(p).getTime() + y * (g * 86400 + s) * 1000; return fmtD(new Date(Math.round(ms / 1000) * 1000), p.t || s !== 0); });
+  F('ivekle_', (v, z, y) => { if (v === null || z === null || v === undefined) return null; let p = pd(v); if (!p) return null; const [m, g, s] = ivA(z); if (m) { const g0 = p.d; p = addMonths(p, y * m); if (p.d !== g0 && /^ORA/.test(SIFIR_ILETI || '')) fnErr('ORA-01839: date not valid for month specified'); } const ms = D(p).getTime() + y * (g * 86400 + s) * 1000; return fmtD(new Date(Math.round(ms / 1000) * 1000), p.t || s !== 0); });
   const ivBol = v => { const [m, g, s] = ivA(v), t = Math.trunc; return { year: t(m / 12), month: m % 12, day: g, hour: t(s / 3600), minute: t((s % 3600) / 60), second: s % 60, epoch: t(m / 12) * 31557600 + (m % 12) * 2592000 + g * 86400 + s, quarter: t((m % 12) / 3) + 1 }; };
   F('ivparca_', (b, v) => { if (v === null) return null; const z = ivBol(v)[b]; return z === undefined ? null : z; });
   /* PostgreSQL age(): önce yıl ve ay, sonra gün; gün eksiye düşerse küçük tarihin ayının gün sayısı eklenir */
