@@ -1049,7 +1049,7 @@ function scopesOf(T) {
 }
 const clauseEnd = (sc, k) => { const c = ['from', 'where', 'group', 'having', 'order'].map(x => sc[x]).filter(x => x > k); return Math.min(sc.stop, sc.end, ...(c.length ? c : [Infinity])); };
 function splitComma(T, a, b, D, d0) { const o = []; let s = a; for (let i = a; i < b; i++) if (D[i] === d0 && isP(T[i], ',')) { o.push([s, i]); s = i + 1; } if (s < b) o.push([s, b]); return o; }
-function tableCols(name) { const n = name.toLowerCase(); const S = schemaIdx().cols[n]; if (S) return S; if (LINT_DB) { try { const r = LINT_DB.exec(`SELECT name FROM pragma_table_info('${n.replace(/'/g, "''")}')`); if (r[0] && r[0].values.length) return new Set(r[0].values.map(v => String(v[0]).toLowerCase())); } catch (e) { /* yok */ } } return null; }
+function tableCols(name) { const n = name.toLowerCase(); const S = schemaIdx().cols[n]; if (S) return S; if (LINT_DB) { try { const r = LINT_DB.exec(`SELECT name FROM pragma_table_info('${String(name).replace(/'/g, "''")}')`); if (r[0] && r[0].values.length) return new Set(r[0].values.map(v => String(v[0]).toLowerCase())); } catch (e) { /* yok */ } } return null; }
 /* FROM kapsamındaki sütun adları. known: kesin tablo sütunları + türetilmiş/CTE gövdesindeki sözcükler. null: bilinmeyen kaynak, kural uygulanmaz. */
 function fromCols(T, sc, D) {
   if (sc.from < 0) return { cols: new Set(), pks: [] };
@@ -1469,7 +1469,14 @@ function revInterval(sql, d) {
     if (!(isP(T[op], '+') || isP(T[op], '-'))) throw new DErr('INTERVAL yalnızca tarih + INTERVAL biçiminde destekleniyor.');
     const le = pv(T, op), ls = primStartBack(T, le);
     const base = txt(T.slice(ls, le + 1));
-    T = rt(txt(T.slice(0, ls)) + `dateadd_('${part(u)}', ${sign * parseInt(n, 10)}, ${base})` + txt(T.slice(end + 1)));
+    /* tarih + INTERVAL '1 day' * n: çarpma toplamadan önce gelir; eskiden dateadd_ sonucu n ile çarpılıyordu (10120, kesit-4-03) */
+    let kat = '';
+    if (d === 'pg' || d === 'oracle') for (;;) { const c = nx(T, end), r = nx(T, c); if (!(isP(T[c], '*') || isP(T[c], '/')) || !T[r]) break; const eksi = isP(T[r], '-') || isP(T[r], '+'); const re = primEndFwd(T, eksi ? nx(T, r) : r); kat += (isP(T[c], '/') ? ' * 1.0 / (' : ' * (') + txt(T.slice(r, re + 1)) + ')'; end = re; }
+    /* çarpan kesirli olabilir (INTERVAL '1 day' * 1.5 = 36 saat): gün ve hafta kesirli gün, saat ve dakika saniye olarak eklenir */
+    const br = part(u), sn = sign * parseInt(n, 10), gunK = { day: 1, week: 7 }[br], snK = { hour: 3600, minute: 60 }[br];
+    if (kat && gunK) T = rt(txt(T.slice(0, ls)) + `dayaddf_(${sn * gunK}${kat}, ${base})` + txt(T.slice(end + 1)));
+    else if (kat && snK) T = rt(txt(T.slice(0, ls)) + `dateadd_('second', ${sn * snK}${kat}, ${base})` + txt(T.slice(end + 1)));
+    else T = rt(txt(T.slice(0, ls)) + `dateadd_('${br}', ${sn}${kat}, ${base})` + txt(T.slice(end + 1)));
   }
   return txt(T).replace(/INTERVAL#/g, 'INTERVAL');
 }
@@ -1490,9 +1497,12 @@ function revPgCast(sql) { // x::tip → CAST(x AS tip)
    bu kipte CREATE TABLE AS / CREATE VIEW ile kurulan tablolarda o sorgunun sütun türleri. Alt sorgu, CTE, takma ad, birleşim, CASE ve işlev
    sonucu da bu türlerden hesaplanır. Türü bilinmeyen işlem hiç değiştirilmez; sonraki eski kurallar (revPgDateLit, revDateArith) ona bakar.
    Türler: date, ts (zaman damgası), ivg (gün sayısı olarak hesaplanmış aralık), iv (INTERVAL yazımı), int, numeric, num, str (düz metin sabiti), text, bool, null = bilinmiyor */
-let PG_DB = null, PG_DEGIL = new Set();
+let PG_DB = null, PG_KIP = 'pg', PG_DEGIL = new Set();
 const PG_KAYIT = new WeakMap(); // db → Map(tablo → sütun türleri): CREATE TABLE AS / VIEW
-const pgAd = t => (t.k === 'q' ? String(t.v).slice(1, -1).replace(/""/g, '"') : String(t.v)).toLowerCase();
+/* Ad küçültme yalnız A-Z: SQLite ve PostgreSQL adlarda Türkçe harfi olduğu gibi bırakır. JavaScript'in toLowerCase'i Çalışan'ı çalışan yapıyor,
+   PRAGMA table_info o adla tabloyu bulamıyordu ve tür okunmuyordu (kesit-4-02) */
+const pgKucuk = x => String(x).replace(/[A-Z]+/g, y => y.toLowerCase());
+const pgAd = t => pgKucuk(t.k === 'q' ? String(t.v).slice(1, -1).replace(/""/g, '"') : t.v);
 function pgTipi(x) {
   const t = String(x || '').trim().toUpperCase();
   if (/^DATE$/.test(t)) return 'date'; if (/^(TIMESTAMP|DATETIME)/.test(t)) return 'ts'; if (/^INTERVAL/.test(t)) return 'iv';
@@ -1503,21 +1513,27 @@ const PG_AYIR = new Set(('SELECT DISTINCT ALL AND OR NOT IS ISNULL NOTNULL IN LI
 const PG_AYNI = new Set(['MIN', 'MAX', 'COALESCE', 'GREATEST', 'LEAST', 'NULLIF', 'LAG', 'LEAD', 'FIRST_VALUE', 'LAST_VALUE', 'NTH_VALUE', 'ANY_VALUE']);
 const PG_ISLEV = { MAKE_DATE: 'date', TO_DATE: 'date', DATE: 'date', NOW: 'ts', TO_TIMESTAMP: 'ts', DATE_TRUNC: 'ts', MAKE_TIMESTAMP: 'ts', CLOCK_TIMESTAMP: 'ts', STATEMENT_TIMESTAMP: 'ts', MAKE_INTERVAL: 'iv', AGE: 'iv', JUSTIFY_DAYS: 'iv', JUSTIFY_HOURS: 'iv', COUNT: 'int', ROW_NUMBER: 'int', RANK: 'int', DENSE_RANK: 'int', NTILE: 'int', LENGTH: 'int', CHAR_LENGTH: 'int', POSITION: 'int', STRPOS: 'int', ROUND: 'num', CEIL: 'num', CEILING: 'num', FLOOR: 'num', TRUNC: 'num', SQRT: 'num', POWER: 'num', EXTRACT: 'num', DATE_PART: 'num', RANDOM: 'num', TO_NUMBER: 'num', TO_CHAR: 'text', UPPER: 'text', LOWER: 'text', TRIM: 'text', CONCAT: 'text', SUBSTRING: 'text', REPLACE: 'text', STRING_AGG: 'text' };
 const PG_SAYI = new Set(['int', 'num', 'numeric']);
+/* SQL Server kipinde aynı çözümleyici yalnız bölme için çalışır: orada işlev sonucu bağımsız değişkenin türündedir (ROUND(tam sayı) tam sayıdır) */
+const TS_ISLEV = { COUNT: 'int', COUNT_BIG: 'int', LEN: 'int', DATALENGTH: 'int', DATEDIFF: 'int', DATEPART: 'int', YEAR: 'int', MONTH: 'int', DAY: 'int', CHARINDEX: 'int', ROW_NUMBER: 'int', RANK: 'int', DENSE_RANK: 'int', NTILE: 'int', SQRT: 'num', EXP: 'num', LOG: 'num', LOG10: 'num', RAND: 'num', PERCENT_RANK: 'num', CUME_DIST: 'num' };
+const TS_AYNI = new Set(['SUM', 'AVG', 'MIN', 'MAX', 'ABS', 'ROUND', 'CEILING', 'FLOOR', 'POWER', 'SIGN', 'LAG', 'LEAD', 'FIRST_VALUE', 'LAST_VALUE', 'NULLIF', 'ISNULL']);
+/* CASE, COALESCE, UNION gibi birden çok değerin ortak türü: sayılar arasında biri ondalıksa sonuç ondalıktır (0 ile NUMERIC → NUMERIC) */
+const pgOrtak = v => { const b = v.filter(x => x && x !== 'str' && x !== 'null'); if (!b.length) return null; if (PG_SAYI.has(b[0]) && b.every(x => PG_SAYI.has(x))) return b.includes('numeric') ? 'numeric' : b.includes('num') ? 'num' : 'int'; return b[0]; };
 function pgTabloTur(db, ad) { // Map(sütun → tür) ya da null (tablo yok)
   if (!db) return null; let r; try { r = db.exec(`PRAGMA table_info("${ad.replace(/"/g, '""')}")`); } catch (e) { return null; }
   if (!r.length) return null; const meta = root.SQLP_COLMETA && root.SQLP_COLMETA[ad], kayit = PG_KAYIT.has(db) ? PG_KAYIT.get(db).get(ad) : null; const m = new Map();
-  for (const x of r[0].values) { const k = String(x[1]).toLowerCase(); let t = pgTipi(x[2]);
+  for (const x of r[0].values) { const k = pgKucuk(x[1]); let t = pgTipi(x[2]) || (PG_KIP === 'tsql' && /^NUM$/i.test(x[2]) ? 'numeric' : null); /* SELECT INTO ile kurulan tabloda SQLite ondalık türü NUM diye yazar */
     if (!t && kayit) t = kayit.get(k) || null; if (!t && meta) { const c = meta.find(y => String(y[0]).toLowerCase() === k); if (c) t = pgTipi(c[1]); } m.set(k, t); }
   return m;
 }
-function revPgTur(sql) {
-  PG_DEGIL = new Set(); if (!/[-+]|\bEXTRACT\b/i.test(sql) && !/^\s*CREATE\b/i.test(sql)) return sql;
+function revPgTur(sql, kip) {
+  PG_KIP = kip || 'pg'; const TS = PG_KIP === 'tsql';
+  PG_DEGIL = new Set(); if (TS ? !/\//.test(sql) : !/[-+/]|\bEXTRACT\b/i.test(sql) && !/^\s*(CREATE|ALTER)\b/i.test(sql)) return sql;
   const T = rt(sql), N = T.length, tarih = new Set(), degil = new Set(), onbellek = new Map();
   const raw = (a, b) => txt(T.slice(a, b)); const sg = (i, b) => { while (i < b && !sigk(T[i])) i++; return i; };
   const son = (a, b) => { while (b > a && !sigk(T[b - 1])) b--; return b; };
   const op = (i, v) => !!T[i] && (T[i].k !== 'w' && T[i].k !== 's' && T[i].k !== 'q') && T[i].v === v;
   const kap = (i, b) => { const c = closeP(T, i); if (c >= b) throw new Error('parantez'); return c; };
-  const isT = t => t === 'date' || t === 'ts', kimlik = t => !!t && (t.k === 'q' || (t.k === 'w' && !PG_AYIR.has(t.u)));
+  const isT = t => t === 'date' || t === 'ts', kimlik = t => !!t && (t.k === 'q' || (t.k === 'w' && (!PG_AYIR.has(t.u) || (TS && t.u === 'ISNULL'))));
   const sorguMu = (a, b) => { let i = sg(a, b); while (i < b && isP(T[i], '(')) i = sg(i + 1, b); return i < b && isW(T[i], 'SELECT', 'WITH', 'VALUES'); };
   const bol = (a, b) => { const o = []; let s = a; for (let i = a; i < b; i++) { if (isP(T[i], '(')) i = kap(i, b); else if (isP(T[i], ',')) { o.push([s, i]); s = i + 1; } } o.push([s, b]); return o; };
   const ust = (a, b, ...ws) => { for (let i = a; i < b; i++) { if (isP(T[i], '(')) i = kap(i, b); else if (isW(T[i], ...ws)) return i; } return b; };
@@ -1545,7 +1561,7 @@ function revPgTur(sql) {
     for (;;) { const j = sg(A.e, b); if (j >= b || !(op(j, '-') || op(j, '+'))) return A; const m = sg(j + 1, b); if (m >= b) return A; const B = carp(m, b, S); A = birles(A, raw(A.e, j), T[j].v, raw(j + 1, m), B); }
   }
   function birles(A, w1, o, w2, B) {
-    let L = A.ty, R = B.ty; const e = B.e, duz = ty => ({ t: A.t + w1 + o + w2 + B.t, ty, e }); if (L === 'str' && isT(R) && o === '-') L = R; if (R === 'str' && isT(L) && o === '-') R = L;
+    let L = A.ty, R = B.ty; const e = B.e, duz = ty => ({ t: A.t + w1 + o + w2 + B.t, ty, e }); if (TS) return duz(PG_SAYI.has(L) && PG_SAYI.has(R) ? pgOrtak([L, R]) : null); if (L === 'str' && isT(R) && o === '-') L = R; if (R === 'str' && isT(L) && o === '-') R = L;
     if (L === 'date' && R === 'numeric') throw new DErr('ERROR: operator does not exist: date ' + o + ' numeric', 'PostgreSQL tarihe yalnız tam sayı (gün) ekler ya da çıkarır. Ondalık değeri ::int ile çevir ya da INTERVAL kullan.');
     if (o === '-') {
       if (L === 'date' && R === 'date') return { t: A.ty === 'str' || B.ty === 'str' ? `CAST(pgdsub_(${A.t}, ${B.t}) AS INTEGER)` : `CAST(julianday(${A.t}) - julianday(${B.t}) AS INTEGER)`, ty: 'int', e }; /* gün sayısı tam sayıdır: (tarih - tarih) / 7 tam bölünür */
@@ -1564,7 +1580,10 @@ function revPgTur(sql) {
     let A = birincil(k, b, S);
     for (;;) { const j = sg(A.e, b); if (j >= b || !(op(j, '*') || op(j, '/') || op(j, '%'))) return A; const m = sg(j + 1, b); if (m >= b) return A;
       const B = op(m, '-') || op(m, '+') ? carp(m, b, S) : birincil(m, b, S), L = A.ty, R = B.ty;
-      A = { t: A.t + raw(A.e, j) + T[j].v + raw(j + 1, m) + B.t, e: B.e, ty: L === 'ivg' || R === 'ivg' ? 'ivg' : L === 'iv' || R === 'iv' ? 'iv' : PG_SAYI.has(L) && PG_SAYI.has(R) ? (L === 'numeric' || R === 'numeric' ? 'numeric' : L === 'int' && R === 'int' ? 'int' : 'num') : null }; }
+      /* NUMERIC / tam sayı ondalık bölmedir. SQLite 500000.00 değerini tam sayı saklar ve 500000 / 12 bölmesini keser (41666); bir taraf
+         ondalık türdeyse bölme ondalık yapılır, tam sayı / tam sayı olduğu gibi kalır (kesit-4-01) */
+      const ondalik = op(j, '/') && [L, R].some(x => x === 'numeric' || x === 'num') && ![A.t, B.t].some(x => /^\s*\d*\.\d*\s*$/.test(x));
+      A = { t: A.t + raw(A.e, j) + (ondalik ? '* 1.0 /' : T[j].v) + raw(j + 1, m) + B.t, e: B.e, ty: L === 'ivg' || R === 'ivg' ? 'ivg' : L === 'iv' || R === 'iv' ? 'iv' : PG_SAYI.has(L) && PG_SAYI.has(R) ? (L === 'numeric' || R === 'numeric' ? 'numeric' : L === 'int' && R === 'int' ? 'int' : 'num') : null }; }
   }
   function sonek(r, b) { // AT TIME ZONE '…'
     const j = sg(r.e, b); if (isW(T[j], 'AT') && isW(T[sg(j + 1, b)], 'TIME')) { const z = sg(sg(sg(j + 1, b) + 1, b) + 1, b); if (z < b) return { t: r.t + raw(r.e, z + 1), ty: 'ts', e: z + 1 }; } return r;
@@ -1582,10 +1601,10 @@ function revPgTur(sql) {
       if (t.u === 'INTERVAL' && sab) { const u = sg(k2 + 1, b); const bir = isW(T[u], 'YEAR', 'MONTH', 'DAY', 'HOUR', 'MINUTE', 'SECOND'); return { t: raw(k, (bir ? u : k2) + 1), ty: 'iv', e: (bir ? u : k2) + 1 }; }
       if (t.u === 'CURRENT_DATE') return { t: tv(t), ty: 'date', e: k + 1 }; if (t.u === 'CURRENT_TIMESTAMP' || t.u === 'LOCALTIMESTAMP') return { t: tv(t), ty: 'ts', e: k + 1 };
       if (t.u === 'TRUE' || t.u === 'FALSE') return { t: tv(t), ty: 'bool', e: k + 1 }; if (t.u === 'NULL') return { t: tv(t), ty: 'null', e: k + 1 };
-      if (t.u === 'CASE') { let d = 0, i = k, bas = k + 1, out = tv(t), ty = null, bol0 = null, e = -1;
+      if (t.u === 'CASE') { let d = 0, i = k, bas = k + 1, out = tv(t), bol0 = null, e = -1; const dal = [];
         for (; i < b; i++) { if (isP(T[i], '(')) { i = kap(i, b); continue; } if (isW(T[i], 'CASE')) { d++; continue; } if (isW(T[i], 'END')) { d--; if (d) continue; } else if (!(d === 1 && isW(T[i], 'WHEN', 'THEN', 'ELSE'))) continue;
-          const r = ifadeler(bas, i, S); out += r.t + tv(T[i]); if ((bol0 === 'THEN' || bol0 === 'ELSE') && !ty && r.ty !== 'null' && r.ty !== 'str') ty = r.ty; bol0 = T[i].u; bas = i + 1; if (!d) { e = i + 1; break; } }
-        if (e < 0) throw new Error('CASE'); return { t: out, ty, e }; }
+          const r = ifadeler(bas, i, S); out += r.t + tv(T[i]); if (bol0 === 'THEN' || bol0 === 'ELSE') dal.push(r.ty); bol0 = T[i].u; bas = i + 1; if (!d) { e = i + 1; break; } }
+        if (e < 0) throw new Error('CASE'); return { t: out, ty: pgOrtak(dal), e }; }
       if (k2 < b && isP(T[k2], '(')) return islev(k, k2, b, S);
     }
     // sütun: a | t.a | s.t.a | t.*
@@ -1595,13 +1614,14 @@ function revPgTur(sql) {
     return { t: raw(k, i + 1), ty, e: i + 1, ad: kol };
   }
   function islev(k, o, b, S) {
-    const N1 = T[k].u, c = kap(o, b); let t, ty = PG_ISLEV[N1] || null, ad = null;
-    if (N1 === 'CAST') { let as = -1; for (let i = o + 1; i < c; i++) { if (isP(T[i], '(')) i = kap(i, c); else if (isW(T[i], 'AS')) as = i; } if (as < 0) throw new Error('CAST'); const x = ifadeler(o + 1, as, S); t = raw(k, o + 1) + x.t + raw(as, c + 1); ty = pgTipi(raw(as + 1, c)) || (/CHAR|TEXT/i.test(raw(as + 1, c)) ? 'text' : null); const g = sg(o + 1, as); if (T[g] && son(o + 1, as) === g + 1 && kimlik(T[g])) ad = pgAd(T[g]); }
+    const N1 = T[k].u, c = kap(o, b); let t, ty = (TS ? TS_ISLEV : PG_ISLEV)[N1] || null, ad = null;
+    if (N1 === 'CAST' || (TS && N1 === 'TRY_CAST')) { let as = -1; for (let i = o + 1; i < c; i++) { if (isP(T[i], '(')) i = kap(i, c); else if (isW(T[i], 'AS')) as = i; } if (as < 0) throw new Error('CAST'); const x = ifadeler(o + 1, as, S); t = raw(k, o + 1) + x.t + raw(as, c + 1); ty = pgTipi(raw(as + 1, c)) || (/CHAR|TEXT/i.test(raw(as + 1, c)) ? 'text' : null); const g = sg(o + 1, as); if (T[g] && son(o + 1, as) === g + 1 && kimlik(T[g])) ad = pgAd(T[g]); }
     else if (N1 === 'EXTRACT' && ust(o + 1, c, 'FROM') < c) { const f = ust(o + 1, c, 'FROM'), x = ifadeler(f + 1, c, S), p = part(raw(o + 1, f).trim());
       if ((x.ty === 'ivg' || (x.ty === 'int' && /pgdsub_|julianday/.test(x.t))) && /^(day|hour|minute|second)$/.test(p)) t = `CAST(ivpart_('${p}', ${x.t}) AS INTEGER)`; else if (x.ty === 'ivg' && p === 'epoch') t = `ROUND((${x.t}) * 86400, 3)`; else t = raw(k, f + 1) + x.t + ')'; }
     else if (sorguMu(o + 1, c)) { const q = sorgu(o + 1, c, S, S.cte); t = raw(k, o + 1) + q.t + ')'; }
     else { const ar = bol(o + 1, c).map(([x, y]) => ifadeler(x, y, S)); t = raw(k, o + 1) + ar.map(x => x.t).join(',') + ')';
-      if (PG_AYNI.has(N1)) { const say = /^(LAG|LEAD|NTH_VALUE|NULLIF)$/.test(N1) ? ar.slice(0, 1) : ar; ty = (say.find(x => x.ty && x.ty !== 'str' && x.ty !== 'null') || {}).ty || null; }
+      if (TS) { if (TS_AYNI.has(N1)) ty = ar[0].ty === 'str' || ar[0].ty === 'null' ? null : ar[0].ty; else if (/^(COALESCE|IIF|CHOOSE)$/.test(N1)) ty = pgOrtak(ar.slice(N1 === 'COALESCE' ? 0 : 1).map(x => x.ty)); else if (/^(TRY_)?CONVERT$/.test(N1)) ty = pgTipi(ar[0].t); }
+      else if (PG_AYNI.has(N1)) { const say = /^(LAG|LEAD|NTH_VALUE|NULLIF)$/.test(N1) ? ar.slice(0, 1) : ar; ty = pgOrtak(say.map(x => x.ty)); }
       else if (N1 === 'SUM' || N1 === 'AVG' || N1 === 'ABS') ty = ar[0].ty === 'ivg' ? 'ivg' : ar[0].ty === 'int' && N1 !== 'AVG' ? 'int' : PG_SAYI.has(ar[0].ty) ? 'num' : null; }
     let e = c + 1;
     for (;;) { const j = sg(e, b); let p = sg(j + 1, b); if (isW(T[j], 'WITHIN') && isW(T[p], 'GROUP')) p = sg(p + 1, b); else if (!isW(T[j], 'FILTER', 'OVER')) break;
@@ -1645,7 +1665,7 @@ function revPgTur(sql) {
     if (isW(T[sg(i, b)], 'INSERT', 'UPDATE', 'DELETE')) return { t: out + komut(i, b, cte), kol: null };
     let kol = null, bas = i;
     for (;;) { const z = ust(bas, b, 'UNION', 'EXCEPT', 'INTERSECT'); const r = tek(bas, z, ustS, cte); out += r.t;
-      if (bas === i) kol = r.kol; else if (kol && r.kol && !kol.acik && !r.kol.acik) { const v = [...r.kol.values()]; let y = 0; kol = new Map([...kol].map(([x, t]) => [x, t && t !== 'null' && t !== 'str' ? t : v[y] || t].concat(y++)).map(x => [x[0], x[1]])); }
+      if (bas === i) kol = r.kol; else if (kol && r.kol && !kol.acik && !r.kol.acik) { const v = [...r.kol.values()]; let y = 0; kol = new Map([...kol].map(([x, t]) => [x, pgOrtak([t, v[y]]) || t].concat(y++)).map(x => [x[0], x[1]])); }
       if (z >= b) break; let s = z + 1; const q = sg(s, b); if (isW(T[q], 'ALL', 'DISTINCT')) s = q + 1; out += raw(z, s); bas = s; }
     return { t: out, kol };
   }
@@ -1676,6 +1696,13 @@ function revPgTur(sql) {
     const st = upd ? ust(n, b, 'SET') : n, fr = ust(st + 1, b, upd ? 'FROM' : 'USING'), wh = ust(st + 1, b, 'WHERE', 'RETURNING'); let fm = ''; if (fr < wh) fm = tv(T[fr]) + kaynaklar(fr + 1, wh, S);
     return raw(a, st + 1) + (fr < wh ? ifadeler(st + 1, fr, S).t + fm : ifadeler(st + 1, wh, S).t) + ifadeler(wh, b, S).t;
   }
+  function adDegis(i, b) { // ALTER TABLE t RENAME TO y | RENAME [COLUMN] a TO b: CREATE TABLE AS ile kurulan tablonun tür kaydı yeni ada kopyalanır (kesit-4-05)
+    const kayit = PG_DB && PG_KAYIT.get(PG_DB); let n = sg(i + 1, b); if (!kayit || !isW(T[n], 'TABLE', 'VIEW')) return; n = sg(n + 1, b); if (isW(T[n], 'IF')) n = sg(sg(n + 1, b) + 1, b);
+    const ad = pgAd(T[n]), tur = kayit.get(ad); let j = sg(n + 1, b); if (!tur || !isW(T[j], 'RENAME')) return; j = sg(j + 1, b);
+    if (isW(T[j], 'TO')) { const y = T[sg(j + 1, b)]; if (y && pgTabloTur(PG_DB, ad) && !pgTabloTur(PG_DB, pgAd(y))) kayit.set(pgAd(y), new Map(tur)); return; }
+    if (isW(T[j], 'COLUMN')) j = sg(j + 1, b); const x = T[j], k = sg(j + 1, b), y = T[sg(k + 1, b)]; const var0 = pgTabloTur(PG_DB, ad);
+    if (x && y && isW(T[k], 'TO') && var0 && var0.has(pgAd(x)) && !var0.has(pgAd(y))) kayit.set(ad, new Map([...tur, [pgAd(y), tur.get(pgAd(x)) || null]]));
+  }
   try {
     const i = sg(0, N), t = T[i]; if (!t) return sql; let out = null; const bos = new Map(); let sonN = N; while (sonN > 0 && (!sigk(T[sonN - 1]) || isP(T[sonN - 1], ';'))) sonN--; const kuyruk = raw(sonN, N);
     if (isW(t, 'SELECT', 'WITH', 'VALUES') || isP(t, '(')) out = sorgu(0, sonN, null, bos).t;
@@ -1684,6 +1711,7 @@ function revPgTur(sql) {
     else if (isW(t, 'CREATE')) { let j = sg(i + 1, sonN); while (isW(T[j], 'OR', 'REPLACE', 'TEMP', 'TEMPORARY', 'UNLOGGED', 'MATERIALIZED', 'RECURSIVE')) j = sg(j + 1, sonN);
       if (isW(T[j], 'TABLE', 'VIEW')) { let n = sg(j + 1, sonN); if (isW(T[n], 'IF')) n = sg(sg(sg(n + 1, sonN) + 1, sonN) + 1, sonN); const ad = pgAd(T[n]), as = ust(n, sonN, 'AS'); if (PG_DB && PG_KAYIT.has(PG_DB)) PG_KAYIT.get(PG_DB).delete(ad);
         if (as < sonN && sorguMu(as + 1, sonN)) { const q = sorgu(as + 1, sonN, null, bos); out = raw(0, as + 1) + q.t; if (PG_DB && q.kol && !q.kol.acik) { let k = q.kol; const p = sg(n + 1, sonN); if (isP(T[p], '(')) { const v = [...k.values()]; k = new Map(bol(p + 1, kap(p, sonN)).map(([x], z) => [pgAd(T[sg(x, sonN)]), v[z] || null])); } if (!PG_KAYIT.has(PG_DB)) PG_KAYIT.set(PG_DB, new Map()); PG_KAYIT.get(PG_DB).set(ad, k); } } } }
+    else if (isW(t, 'ALTER')) adDegis(i, sonN);
     degil.forEach(x => { if (!tarih.has(x)) PG_DEGIL.add(x); });
     return out === null ? sql : out + kuyruk;
   } catch (e) { if (e instanceof DErr) throw e; return sql; /* çözümlenemeyen yazım: eski kurallar */ }
@@ -2593,6 +2621,7 @@ function revSimple(sql, d, ctx) {
   s = revValuesAlias(s);
   s = revPercentile(s);
   if (d === 'pg') s = revIlike(revPgTur(revPgCast(s)));
+  if (d === 'tsql') s = revPgTur(s, 'tsql');
   if (d === 'pg') s = s.replace(/\bctid\b/gi, 'rowid');
   if (d === 'pg') s = revPgRegex(s);
   if (d === 'pg' || d === 'tsql') s = revGenSeries(s, d);
@@ -2690,7 +2719,8 @@ function reverse(sql, d, db, ctx) {
   let s = sql;
   if (d === 'tsql') s = revKatalog(s);
   if (d !== 'sqlite') s = revAnyAll(s);
-  if (d === 'pg') { PG_DB = db || null; s = revDistinctOn(s, db); }
+  if (d === 'pg' || d === 'tsql') PG_DB = db || null;
+  if (d === 'pg') s = revDistinctOn(s, db);
   if (d === 'oracle') s = revConnectBy(s);
   if (d === 'bq') { s = revBqNames(s); s = s.replace(/\bSAFE\s*\.\s*(PARSE_DATE|PARSE_DATETIME)\s*\(/gi, 'SAFE_$1('); s = revBqUnnest(s); s = revBqStarExcept(s, db); s = revBqQualify(s, db); }
   if (d === 'tsql' || d === 'oracle' || d === 'pg' || d === 'mysql' || d === 'bq') s = revGrouping(s, d);
