@@ -3,6 +3,7 @@
 // çözümlerinde ne yeni sorgularda bu yazım vardı ve önceki sürümde doğru olan yazımlar tutulmuyordu.
 // Küme: INTERVAL yazımları x sorgudaki yerler ve bağımsız denetçilerin sorguları. Beklenen: gerçek PostgreSQL ya da gerçek Oracle.
 // Çalıştırma: node tests/gerileme-kumesi.cjs   (araclar/denetim içinde npm ci gerekir). Düzelen sorgunun işaretini kaldırma: --isaretle
+// Bilinen farkın yeni değerini bilerek sabitleme: --isaretle --sabitle (fark tek tek açıklanmadan yapılmaz)
 const fs = require('fs'), path = require('path'); global.window = global;
 const kok = path.join(__dirname, '..'), den = path.join(kok, 'araclar/denetim');
 const c = require(path.join(den, 'load.js')), DX = c.SQLP_DIALECT;
@@ -20,14 +21,17 @@ require(path.join(den, 'node_modules/sql.js/dist/sql-asm.js'))().then(SQL => {
       const db = new SQL.Database(TABAN); c.SQLP_REGISTER(db); DX.register(db); const env = { procs: {}, funcs: {}, tvfs: {}, tran: 0, nocount: false };
       const kos = sql => { let r; try { r = DX.runDialect(db, sql, kip, { env }); } catch (e) { return { hata: String(e.message) }; } if (r.error) return { hata: String(r.error) }; const s = r.sets[r.sets.length - 1]; return { satir: s ? s.values : [] }; };
       for (const k of K.kur) { const r = kos(k); if (r.hata) kirik.push(`${K.ad} kurulum: ${k.slice(0, 80)} → ${r.hata}`); }
-      for (const [id, sql, bek, isaret] of K.sorgular) {
+      for (const [id, sql, bek, isaret, sabit] of K.sorgular) {
         say++; const r = kos(sql), hucre = !r.hata && bek && r.satir.length === bek.length;
         const ayni = bek === null ? !!r.hata : hucre && bek.every((x, i) => x.length === r.satir[i].length && x.every((v, z) => es(v, r.satir[i][z])));
         const bos = hucre && bek.some((x, i) => x.some((v, z) => v !== null && (r.satir[i][z] === null || r.satir[i][z] === undefined)));
         const ol = ayni ? '' : bos ? 'bilinen-null' : 'bilinen'; if (ol) bilinen++;
-        if (ol === isaret) continue;
-        const ileri = (isaret === '' && process.argv.includes('--ilk')) || ol === '' || (ol === 'bilinen' && isaret === 'bilinen-null');
-        if (yaz && ileri) { const eski = JSON.stringify([id]).slice(0, -1); ham = ham.split('\n').map(l => l.trim().startsWith(eski + ',') ? l.replace(/, "[a-z-]*"\](,?)$/, `, ${JSON.stringify(ol)}]$1`) : l).join('\n'); continue; }
+        // Bilinen farkta motorun bugünkü çıktısı da sabittir: bir yanlıştan başka yanlışa geçiş de kırmızıdır (tur 7). Görünür hatanın metni sabitlenmez, hata kalması yeter
+        const simdi = ol === '' ? undefined : r.hata ? 'hata' : r.satir.map(x => x.map(duz));
+        if (ol === isaret && JSON.stringify(simdi) === JSON.stringify(sabit)) continue;
+        if (ol === isaret && !(yaz && process.argv.includes('--sabitle'))) { kirik.push(`${kip} ${id}: BİLİNEN FARK BAŞKA DEĞERE GEÇTİ: ${sql}\n     motor    ${JSON.stringify(r.hata || simdi).slice(0, 180)}\n     önceki   ${JSON.stringify(sabit === undefined ? null : sabit).slice(0, 180)}\n     beklenen ${JSON.stringify(bek).slice(0, 180)}`); continue; }
+        const ileri = ol === isaret || (isaret === '' && process.argv.includes('--ilk')) || ol === '' || (ol === 'bilinen' && isaret === 'bilinen-null');
+        if (yaz && ileri) { const bas = '[' + JSON.stringify(id) + ','; ham = ham.split('\n').map(l => l.trim().startsWith(bas) ? '   ' + JSON.stringify(ol === '' ? [id, sql, bek, ''] : [id, sql, bek, ol, simdi]) + (l.trimEnd().endsWith(',') ? ',' : '') : l).join('\n'); continue; }
         kirik.push(`${kip} ${id}: ${ol === '' ? 'düzelmiş, işaretini kaldır (--isaretle)' : bos ? 'SONUÇ NULL OLDU' : 'sonuç değişti'}: ${sql}\n     motor    ${JSON.stringify(r.hata || r.satir).slice(0, 180)}\n     beklenen ${JSON.stringify(bek).slice(0, 180)}`);
       }
       db.close();

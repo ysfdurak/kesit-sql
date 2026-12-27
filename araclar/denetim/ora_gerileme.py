@@ -23,7 +23,7 @@ def kur(k): return re.findall(r"CREATE TABLE\s+(\"[^\"]+\"|\w+)", k)
 
 fark = say = 0
 for kume in V["kumeler"]:
-    tablo = sorted({t for k in kume["kur"] + [q for _, q, _, _ in kume["sorgular"]] for t in kur(k)})
+    tablo = sorted({t for k in kume["kur"] + [q for _, q, *_ in kume["sorgular"]] for t in kur(k)})
     def temizle():
         for t in tablo:
             try: cur.execute(f"DROP TABLE {t} PURGE")

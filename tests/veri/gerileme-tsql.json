@@ -40,8 +40,9 @@
    ["sqlserver-35", "SELECT AVG(adet) OVER () / 3 FROM u ORDER BY id", [[2], [2], [2]], ""],
    ["sqlserver-36", "SELECT SUM(CASE WHEN adet > 5 THEN 1 ELSE 0 END) * 100 / COUNT(*) FROM u", [[66]], ""],
    ["sqlserver-37", "DECLARE @n INT = 7; SELECT @n / 2, adet / @n FROM u ORDER BY id", [[3, 1], [3, 1], [3, 0]], ""],
-   ["sqlserver-38", "DECLARE @m DECIMAL(10,2) = 500000; SELECT @m / 12", [[41666.666666666664]], "bilinen"],
+   ["sqlserver-38","DECLARE @m DECIMAL(10,2) = 500000; SELECT @m / 12",[[41666.666666666664]],"bilinen",[[41666]]],
    ["sqlserver-39", "SELECT TRY_CAST('7' AS INT) / 2", [[3]], ""],
-   ["sqlserver-40", "SELECT AVG(adet) / 3.0 FROM u", [[2.3333333333333335]], ""]
+   ["sqlserver-40", "SELECT AVG(adet) / 3.0 FROM u", [[2.3333333333333335]], ""],
+   ["sqlserver-41", "SELECT 100 / LEN(ad), 100 / POWER(koli, 2) FROM u ORDER BY id", [[25, 25], [20, 11], [33, 6]], ""]
   ]}
  ]}

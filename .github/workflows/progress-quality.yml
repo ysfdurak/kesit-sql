@@ -38,6 +38,7 @@ jobs:
       - run: node tests/pg-tarih-tur.cjs # öğrencinin kendi tablosu: tarih aritmetiği ve bölme sütunun türüne bakar, 211 sorgu gerçek PostgreSQL 16 ile aynı (üçüncü tur, 27 Aralık 2026)
       - run: node tests/oracle-tarih-tur.cjs # Oracle kipi: öğrencinin kendi tablosunda DATE ± sayı, DATE - DATE (saatli) türe bakar (zor veri turu 27 Aralık 2026)
       - run: node tests/gerileme-kumesi.cjs # doğru sonuç NULL'a ya da başka değere dönemez: INTERVAL yazımları x sorgudaki yerler ve denetçi sorguları, beklenen gerçek PostgreSQL ve gerçek Oracle'dan (kesit-5-01, 27 Aralık 2026)
+      - run: node tests/sistem-turleri.cjs # tam sayı bildirilen sütunda kesirli değer yok; sistem görünümlerinin ondalık sütunları belgedeki türde (kesit-7-01, 27 Aralık 2026)
   tarayici-on-test:
     runs-on: ubuntu-latest
     steps:

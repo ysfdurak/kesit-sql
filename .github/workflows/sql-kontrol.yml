@@ -3,7 +3,7 @@ on:
   push:
     branches: [kaynak]
   pull_request:
-    branches: [kaynak]
+    branches-ignore: [main]   # üst üste binen PR'larda da koşsun (tabanı kaynak olmayan 104 ve 105'te hiç koşmamıştı); main derlenmiş sitedir
 permissions:
   contents: read
 # Aynı PR'a yeni değişiklik gelince eski koşu iptal olur; ana dal, zamanlanmış ve elle koşular iptal edilmez (22 Aralık 2026).
