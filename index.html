@@ -1,4 +1,4 @@
-<!doctype html><html lang="tr"><head><meta charset=utf8><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://olcum.ysfdurak.com 'sha256-o4RWFVn5CuEaRJA8A3DRLCryWwsdj27bXvL3S9mtGB0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://olcum.ysfdurak.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><script src="tasima.js"></script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!doctype html><html lang="tr"><head><meta charset=utf8><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://olcum.ysfdurak.com 'sha256-D0u7dDu1OEBAZgcJIj2vvmZckvVO1pi6PBfT/IiBdWw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://olcum.ysfdurak.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><script src="tasima.js"></script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Kesit SQL: sıfırdan ileri seviyeye ücretsiz, Türkçe SQL eğitimi. Kurulum ve hesap yok; tarayıcında çalışan bir SQL veritabanıyla 297 ders, 2.015 otomatik denetlenen alıştırma, 5 SQL türü ve BigQuery modülü.">
 <meta name="theme-color" content="#D3352C">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -936,7 +936,7 @@ function render(){
   else if(v==='projeler') main.innerHTML=viewProjeler();
   else if(v==='belgeler') main.innerHTML=viewBelgeler();
   else if(v==='hatalar') main.innerHTML=viewHatalar();
-  main.insertAdjacentHTML('beforeend','<footer class="legal-foot">Kesit SQL ücretsiz bir eğitim projesidir. Veri setleri hayalidir, sertifika denemeleri resmî sınav değildir. Kod ve içerik PolyForm Shield 1.0.0: şirket içinde kullanılabilir, satılamaz. <button class="linkbtn" data-go="hakkinda" style="margin:0;display:inline;padding:0">Hakkında</button></footer>');
+  main.insertAdjacentHTML('beforeend','<footer class="legal-foot">Kesit SQL ücretsiz bir eğitim projesidir. Veri setleri hayalidir, sertifika denemeleri resmî sınav değildir. Kod ve içerik PolyForm Shield 1.0.0: şirket içinde kullanılabilir, satılamaz. <a href="ders/">Bütün ders metinleri</a> · <button class="linkbtn" data-go="hakkinda" style="margin:0;display:inline;padding:0">Hakkında</button></footer>');
   enhance(main);
   if(v==='lesson') mountLesson();
   if(v==='pratiksoru') mountPratik();
