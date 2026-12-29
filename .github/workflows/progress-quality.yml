@@ -39,7 +39,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: pip install playwright==1.* && python3 -m playwright install --with-deps chromium
+      - run: pip install playwright==1.* && python3 -m playwright install chromium
       - run: python3 tests/kayit_test.py # önceki yayının dolu kaydı ve yedeği eksiksiz açılsın, tekrar kuralı, dolu depo (24 Aralık 2026)
       - run: python3 tests/tarayici_on_test.py # iki sekmede ilerleme kaybolmasın, Sıfırla geri alınabilsin
   ekran:
@@ -48,7 +48,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - run: pip install playwright==1.* && python3 -m playwright install --with-deps chromium
+      - run: pip install playwright==1.* && python3 -m playwright install chromium
       - run: |
           python3 -m http.server 8765 --bind 127.0.0.1 > /dev/null 2>&1 &
           sleep 1
