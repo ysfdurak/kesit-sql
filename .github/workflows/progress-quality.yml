@@ -15,6 +15,7 @@ concurrency:
 jobs:
   recovery:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - name: Sürüm bildirimi (release-manifest.json) özetleri doğru mu
@@ -37,6 +38,7 @@ jobs:
       - run: node tests/ortak-sozluk.cjs # beş Kesit'te aynı düğme ve ileti adları (karar 19 Aralık 2026)
   tarayici-on-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - run: pip install playwright==1.* && python3 -m playwright install chromium
@@ -45,7 +47,7 @@ jobs:
   ekran:
     # Ortak ekran testi (ysfdurak.com/sablonlar/ekran-testleri), karar 19 Aralık 2026
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - run: pip install playwright==1.* && python3 -m playwright install chromium
