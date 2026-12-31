@@ -3,7 +3,8 @@
    1) Kaldığın ders: uygulamadan çıkarken kesit.son.<uygulama> anahtarına ders adı, adresi ve zamanı yazılır; Kesit ana
       sayfası "Devam et" düğmesini bundan kurar. Cihazdan dışarı veri gitmez.
    2) "‹ Kesit" düğmesi: uygulama başka bir adreste duruyorsa (kurum ağına kurulan paket) kullanıcıyı kurum dışına
-      götürmesin diye gizlenir. */
+      götürmesin diye gizlenir.
+   3) "İçeriğe geç" bağlantısı dersten çıkarmaz, odağı içeriğe taşır. */
 (function () {
   'use strict';
   if (typeof document === 'undefined' || typeof window.addEventListener !== 'function') return; /* derleme betikleri dosyaları Node'da da okur */
@@ -24,4 +25,13 @@
     document.querySelectorAll('.kesit-don').forEach(function (a) { if (a.origin !== location.origin) a.hidden = true; });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', gizle); else gizle();
+  /* 3) "İçeriğe geç" (klavye kullananların ilk Tab durağı): bağlantı adresi #main yapıyordu, uygulama bunu bilinmeyen ekran
+     sayıp dersten ana sayfaya atıyordu. Adres değişmez, odak içeriğe geçer. */
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest && e.target.closest('a[href="#main"]'), m = document.getElementById('main');
+    if (!a || !m || e.defaultPrevented) return;
+    e.preventDefault();
+    if (!m.hasAttribute('tabindex')) m.setAttribute('tabindex', '-1');
+    m.focus();
+  });
 })();
