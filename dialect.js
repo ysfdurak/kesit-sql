@@ -1178,6 +1178,9 @@ function revType(type, d, tryMode) { // CAST hedef tipi → {fn} ya da SQLite ti
   }
   if (T === 'DATE') return d === 'oracle' ? { wrap: x => x } : { wrap: x => `date(${x})` };
   if (/^(DATETIME2?|SMALLDATETIME|TIMESTAMP)(\(\d+\))?( WITHOUT TIME ZONE)?$/.test(T)) return { wrap: x => `datetime(${x})` };
+  /* PostgreSQL sayı olmayan metni sayıya çevirmez, hata verir ('abc'::int, '5.5'::int, ''::numeric); SQLite sessizce 0 verir (gerçek sunucuyla doğrulandı, 1 Ocak 2027) */
+  if (d === 'pg') { const tip = /^(INT|INTEGER|INT4)$/.test(T) ? 'integer' : /^(BIGINT|INT8)$/.test(T) ? 'bigint' : /^(SMALLINT|INT2)$/.test(T) ? 'smallint' : /^(DECIMAL|NUMERIC)\b/.test(T) ? 'numeric' : /^(REAL|FLOAT4)$/.test(T) ? 'real' : /^(FLOAT|FLOAT8|DOUBLE PRECISION)\b/.test(T) ? 'double precision' : '';
+    if (tip) { const s = x => `pgsayi_(${x}, '${tip}')`; if ((m = T.match(/^(?:DECIMAL|NUMERIC)\s*\(\s*\d+\s*,\s*(\d+)\s*\)$/))) return { wrap: x => `ROUND(CAST(${s(x)} AS REAL), ${m[1]})` }; return /int/.test(tip) ? { wrap: x => `CAST(ROUND(${s(x)}) AS INTEGER)` } : { wrap: x => `CAST(${s(x)} AS REAL)` }; } }
   if ((m = T.match(/^(DECIMAL|NUMERIC|NUMBER)\s*\(\s*\d+\s*,\s*(\d+)\s*\)$/))) return { wrap: x => `ROUND(CAST(${x} AS REAL), ${m[2]})` };
   if (/^(NUMBER\s*\(\s*\d+\s*\)|NUMBER\(\d+,\s*0\))$/.test(T)) return { wrap: x => `CAST(ROUND(${x}) AS INTEGER)` };
   if (/^MONEY$/.test(T)) return { wrap: x => `ROUND(CAST(${x} AS REAL), 4)` };
@@ -1209,8 +1212,8 @@ function revCall(N, a, A, d, ctx) {
   void fnm;
   switch (N) {
     /* ortak (birden fazla lehçede aynı adla) */
-    case 'LEFT': return `left_(${a.join(', ')})`;
-    case 'RIGHT': return `right_(${a.join(', ')})`;
+    case 'LEFT': return `left_(${a.join(', ')}${d === 'pg' && a.length === 2 ? ', 1' : ''})`; /* 1: PostgreSQL'de eksi sayı öbür uçtan o kadar karakteri atar */
+    case 'RIGHT': return `right_(${a.join(', ')}${d === 'pg' && a.length === 2 ? ', 1' : ''})`;
     case 'CHAR_LENGTH': case 'CHARACTER_LENGTH': case 'DATALENGTH': return `length(${a[0]})`;
     case 'LEN': return `len_(${a[0]})`;
     case 'SUBSTRING': {
@@ -1523,6 +1526,33 @@ function revInterval(sql, d) {
     else T = rt(txt(T.slice(0, ls)) + `dateadd_('${br}', ${sn}${kat}, ${base})` + txt(T.slice(end + 1)));
   }
   return txt(T).replace(/INTERVAL#/g, 'INTERVAL');
+}
+/* PostgreSQL, WHERE içinde AND ile bağlı koşulları ucuzdan pahalıya sınar (order_qual_clauses); SQLite yazıldığı sırayla. Çevirme hata verebildiği için
+   sıra sonucu değiştirir: WHERE x::int > 5 AND x ~ '^[0-9]+$' PostgreSQL'de bozuk satıra takılmaz. Gerçek sunucuyla karşılaştırıldı (1 Ocak 2027).
+   Maliyet: işlem ve işlev çağrısı 1, metinden çevirme 2, IS NULL 0; eşitlerde yazılış sırası. OR varsa ve çevirme yoksa dokunulmaz. */
+function revPgKosul(sql) {
+  if (!/\bWHERE\b/i.test(sql) || !/\bCAST\s*\(/i.test(sql) || !/\bAND\b/i.test(sql)) return sql;
+  let T = rt(sql), D = depthAt(T); const SON = ['GROUP', 'ORDER', 'HAVING', 'LIMIT', 'OFFSET', 'FETCH', 'UNION', 'INTERSECT', 'EXCEPT', 'WINDOW', 'RETURNING', 'FOR', 'LOOP', 'THEN', 'WHEN', 'DO'], DIL = ['IN', 'AND', 'OR', 'NOT', 'CAST', 'AS', 'WHEN', 'THEN', 'ELSE', 'NUMERIC', 'DECIMAL', 'VARCHAR', 'CHAR', 'ANY', 'ALL', 'SOME', 'COALESCE', 'EXISTS'];
+  const sabit = (P, i) => { const a = P[nx(P, nx(P, i))]; return !!a && (a.k === 's' || a.k === 'n'); };
+  const maliyet = P => { let m = 0; P.forEach((t, i) => {
+    if (isW(t, 'SELECT')) m += 1000; else if (isW(t, 'CAST')) m += sabit(P, i) ? 0 : 2; else if (isW(t, 'LIKE', 'ILIKE', 'SIMILAR')) m++; else if (isW(t, 'BETWEEN')) m += 2;
+    else if (isW(t, 'IN')) { let n = 1; for (let j = nx(P, i) + 1, d = 1; j < P.length && d; j++) { if (isP(P[j], '(')) d++; else if (isP(P[j], ')')) d--; else if (d === 1 && isP(P[j], ',')) n++; } m += n / 2; }
+    else if (t.k === 'o') { const o = P[pv(P, i)]; if (o && o.k !== 'o') m++; } else if (t.k === 'w' && isP(P[nx(P, i)], '(') && !DIL.includes(t.u)) m++; }); return m; };
+  for (let w = T.length - 1; w >= 0; w--) {
+    if (!isW(T[w], 'WHERE') || isW(T[pv(T, pv(T, w))], 'FILTER')) continue; /* FILTER (WHERE …) sıralanmaz, yazıldığı gibi sınanır */
+    let e = w + 1, ara = 0, durum = 0; const kes = [w];
+    for (; e < T.length && D[e] >= D[w]; e++) {
+      if (D[e] !== D[w]) continue; const t = T[e]; if (isP(t, ';') || (!durum && isW(t, ...SON))) break;
+      if (isW(t, 'CASE')) durum++; else if (isW(t, 'END')) durum--; else if (durum) continue; else if (isW(t, 'OR')) { kes.length = 0; break; }
+      else if (isW(t, 'BETWEEN')) ara++; else if (isW(t, 'AND')) { if (ara) ara--; else kes.push(e); }
+    }
+    if (kes.length < 2) continue;
+    const P = kes.map((k, i) => T.slice(k + 1, i + 1 < kes.length ? kes[i + 1] : e)); if (!P.some(p => p.some(t => isW(t, 'CAST')))) continue;
+    const M = P.map(maliyet), sira = P.map((_, i) => i).sort((a, b) => M[a] - M[b] || a - b); if (sira.every((x, i) => x === i)) continue;
+    const ic = sira.map(i => txt(P[i]).trim()); if (ic.some(x => !x)) continue;
+    const ayrac = ic.some(x => x.includes('--')) ? '\n' : ' '; T = rt(txt(T.slice(0, w + 1)) + ' ' + ic.join(ayrac + 'AND ') + ayrac + txt(T.slice(e))); D = depthAt(T);
+  }
+  return txt(T);
 }
 function revPgCast(sql) { // x::tip → CAST(x AS tip)
   let T = rt(sql);
@@ -2765,7 +2795,7 @@ function revSimple(sql, d, ctx) {
   s = revInfoSchema(s);
   s = revValuesAlias(s);
   s = revPercentile(s);
-  if (d === 'pg') s = revIlike(revPgTur(revPgCast(s)));
+  if (d === 'pg') s = revIlike(revPgTur(revPgKosul(revPgCast(s))));
   if (d === 'oracle' && /RATIO_TO_REPORT/i.test(s)) s = revRatio(s);
   if (d === 'tsql' || d === 'oracle') s = revPgTur(s, d);
   if (d === 'pg') s = s.replace(/\bctid\b/gi, 'rowid');
@@ -2977,7 +3007,8 @@ function execOne(db, sql) {
 function iletiIpucu(m) {
   if (/division by zero|ORA-01476|Msg 8134/.test(m)) return SIFIR_IPUCU;
   if (/ORA-018(4[0-9]|5[0-9]|61|30)|invalid value ".*" for the format/.test(m)) return 'Metin ile biçim uyuşmuyor. Biçimdeki her parça metinde aynı sırada olmalı: \'05.03.2024 08:30\' için \'DD.MM.YYYY HH24:MI\'. Gün, ay ve saat takvimde var olan değerler olmalı.';
-  if (/ORA-01722/.test(m)) return 'Metin sayıya çevrilemedi. Metin birleştirmek istiyorsan || kullan; sayıya çevireceksen değerde yalnız rakam ve ondalık nokta olmalı.'; if (/date\/time field value out of range/.test(m)) return 'Takvimde olmayan bir tarih (ör. 30 Şubat, 13. ay).'; return undefined;
+  if (/ORA-01722/.test(m)) return 'Metin sayıya çevrilemedi. Metin birleştirmek istiyorsan || kullan; sayıya çevireceksen değerde yalnız rakam ve ondalık nokta olmalı.'; if (/date\/time field value out of range/.test(m)) return 'Takvimde olmayan bir tarih (ör. 30 Şubat, 13. ay).';
+  if (/invalid input syntax for type (integer|bigint|smallint|numeric|real|double)|out of range for type/.test(m)) return 'PostgreSQL sayı olmayan metni sayıya çevirmez ve sorguyu durdurur. Boş metin için NULLIF(x, \'\')::int, ondalıklı metin için önce ::numeric kullan; bozuk satırları WHERE ya da CASE ile ayır (ör. x ~ \'^[0-9]+$\').'; return undefined;
 }
 function fnErr(msg) { lastFnError = msg; throw new Error(msg); }
 function friendly(e, d) {
@@ -4516,8 +4547,12 @@ function register(db) {
   F('mydiv_', (a, b, sa, sb) => { if (a === null || b === null) return null; a = +a; b = +b; if (!b) return null; const v = a / b; if (sa === null || sb === null) return v; const s = Math.min(sa + 4, 30); if (s > 14) return v; const q = Math.pow(10, s); const w = Number((Math.abs(v) * q).toPrecision(15)); return Math.sign(v) * Math.floor(w + 0.5) / q; });
   F('myavg_', (v, allInt) => v === null || allInt !== 1 ? v : Math.round(v * 1e4) / 1e4); // MySQL: tamsayı ortalaması DECIMAL(… ,4)
   F('tavg_', (v, allInt) => { if (v === null || allInt !== 1) return v; const t = Math.trunc(v); if (t !== v) tavgCut = true; return t; });
-  F('left_', (s, n) => s === null ? null : String(s).slice(0, Math.max(0, n)));
-  F('right_', (s, n) => s === null ? null : (n <= 0 ? '' : String(s).slice(-n)));
+  F('left_', (s, n, pg) => s === null || (pg && n === null) ? null : String(s).slice(0, pg ? n : Math.max(0, n)), true);
+  F('right_', (s, n, pg) => s === null || (pg && n === null) ? null : (n < 0 && pg ? String(s).slice(-n) : n <= 0 ? '' : String(s).slice(-n)), true);
+  F('pgsayi_', (v, tip) => { if (typeof v !== 'string') return v; const t = v.trim(), hata = 'invalid input syntax for type ' + tip + ': "' + v + '"';
+    if (!/int/.test(tip)) return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(t) || /^([-+]?inf(inity)?|nan)$/i.test(t) ? t : fnErr('ERROR: ' + hata);
+    if (!/^[-+]?\d+(_\d+)*$/.test(t)) return fnErr('ERROR: ' + hata);
+    const n = Number(t.replace(/_/g, '')), ust = { smallint: 32768, integer: 2147483648, bigint: 2 ** 63 }[tip]; return n >= ust || n < -ust ? fnErr(`ERROR: value "${v}" is out of range for type ${tip}`) : n; });
   F('replicate_', (s, n) => s === null ? null : String(s).repeat(Math.max(0, n)));
   F('reverse_', s => s === null ? null : [...String(s)].reverse().join(''));
   F('stuff_', (s, st, ln, ins) => s === null ? null : String(s).slice(0, st - 1) + (ins === null ? '' : ins) + String(s).slice(st - 1 + ln));

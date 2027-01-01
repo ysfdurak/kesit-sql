@@ -27,6 +27,7 @@ jobs:
       - run: node tests/tohum-ozeti.cjs
       - run: node tests/vaka-depo.cjs
       - run: node tests/ozyineleme.cjs # durma koşulu olmayan özyineleme sekmeyi dondurmasın (ön test 18 Aralık 2026)
+      - run: node tests/sayi-cevirme.cjs # PostgreSQL kipi: sayı olmayan metin hata verir, eksi sayılı LEFT/RIGHT (gerçek PostgreSQL 16 ile aynı; 1 Ocak 2027)
       - run: node tests/kesit-cekirdek.cjs # ortak kayıt ve tekrar parçası kaynakla aynı (ysfdurak.com/sablonlar/kesit-cekirdek)
       - run: node tests/ortak-sozluk.cjs # beş Kesit'te aynı düğme ve ileti adları (karar 19 Aralık 2026)
       - run: node tests/soru-denetimi.cjs # konuyu bilmeyen çözücü şıkların biçiminden cevabı bulamasın (22 Aralık 2026)
@@ -46,6 +47,7 @@ jobs:
       - run: pip install playwright==1.* && python3 -m playwright install --with-deps chromium
       - run: python3 tests/kayit_test.py # önceki yayının dolu kaydı ve yedeği eksiksiz açılsın, tekrar kuralı, dolu depo (24 Aralık 2026)
       - run: python3 tests/tarayici_on_test.py # iki sekmede ilerleme kaybolmasın, Sıfırla geri alınabilsin
+      - run: python3 tests/sekme_sinav_test.py # iki sekmede taslak ve ayar, yenilenen sınav, hemen yenileme, yuvarlama basamağı (1 Ocak 2027)
   ekran:
     # Ortak ekran testi (ysfdurak.com/sablonlar/ekran-testleri): 12 ekran telefonda ve bilgisayarda, sayı eşitliği, taslak,
     # boş alıştırma, iki sekmede ilerleme (karar 19 Aralık 2026)

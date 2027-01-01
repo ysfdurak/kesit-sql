@@ -9,12 +9,12 @@
     "Chromium ilk görev / ilk ekran axe kontrolü"
   ],
   "files": {
-    ".github/workflows/progress-quality.yml": "a2cabdae61c01adc7a35ebb1ba2e58873861edd46f21be6079abae69e1636fef",
+    ".github/workflows/progress-quality.yml": "748d834f27dc2c4a7ac64e7214622bf8f5095ef77de0c2b25909b4b753e4fd79",
     "recovery.js": "ef7fc7a695802e75e55d83e101a2e0ab472c88126607c28229c9cea0ea60f870",
     "tests/artifact.cjs": "1ab82740817f37d2934e90f25997c4a6e7d07d50138d538c70de82f27fa0ddfc",
     "tests/recovery.cjs": "9990ef25ded436773fef0d4659d287bdbb3a3caa94817eb768a0b4ac129a31f8",
-    "index.html": "ebba1dae0523d825f1c9d6843e58cbce70a745f7dba31e3dbc726782e88611a3",
-    "sw.js": "d52e20cdb198cb8b4e7239dba03cd58deb2933d67b6938c6521e25e4ef18f0d5",
+    "index.html": "df3422ce28daeed3c4c5d347c78c7d7d6b7d4d95381284dec5ae129a5fe0c442",
+    "sw.js": "970a1fffba0b23548c5ccc3227272deab3ada700602b7f01452855c24cc386a5",
     "en-tour.js": "3a510cd9ebfd15e30cbae1fab80d15a588d0567e2e488a0007062b7484114c2d",
     "vaka/depo/index.html": "e6427219634b0ff452fcf737207088eb4ef5ab183d37b9b434bceab357089e33",
     "vaka/depo/beklenen.json": "491c33107a7dc22aaa897c1b219a012510b2e224e889e257b2be7a6342a426f3",
@@ -155,6 +155,15 @@
         "kesit-tekrar.js"
       ],
       "note": "Beş Kesit'in ortak kayıt ve tekrar parçası (KGH-01, KGH-05): yer dolunca önce taslaklar, 30 günlük yedek hatırlatması. Tekrar davranışı aynı. Önceki yayının dolu kaydı ve yedeği alan alan aynı açılıyor. Önbellek v35."
+    },
+    {
+      "date": "2027-01-01",
+      "files": [
+        ".github/workflows/progress-quality.yml",
+        "index.html",
+        "sw.js"
+      ],
+      "note": "İleri hoyrat bulguları (1 Ocak 2027): index.html ve dialect.js main ile aynı; iki sekmede değişme zamanı, yenilenen sınav, yuvarlama basamağı, PostgreSQL'de sayıya çevirme."
     }
   ]
 }
