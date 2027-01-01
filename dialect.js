@@ -1527,6 +1527,33 @@ function revInterval(sql, d) {
   }
   return txt(T).replace(/INTERVAL#/g, 'INTERVAL');
 }
+/* PostgreSQL, WHERE içinde AND ile bağlı koşulları ucuzdan pahalıya sınar (order_qual_clauses); SQLite yazıldığı sırayla. Çevirme hata verebildiği için
+   sıra sonucu değiştirir: WHERE x::int > 5 AND x ~ '^[0-9]+$' PostgreSQL'de bozuk satıra takılmaz. Gerçek sunucuyla karşılaştırıldı (1 Ocak 2027).
+   Maliyet: işlem ve işlev çağrısı 1, metinden çevirme 2, IS NULL 0; eşitlerde yazılış sırası. OR varsa ve çevirme yoksa dokunulmaz. */
+function revPgKosul(sql) {
+  if (!/\bWHERE\b/i.test(sql) || !/\bCAST\s*\(/i.test(sql) || !/\bAND\b/i.test(sql)) return sql;
+  let T = rt(sql), D = depthAt(T); const SON = ['GROUP', 'ORDER', 'HAVING', 'LIMIT', 'OFFSET', 'FETCH', 'UNION', 'INTERSECT', 'EXCEPT', 'WINDOW', 'RETURNING', 'FOR', 'LOOP', 'THEN', 'WHEN', 'DO'], DIL = ['IN', 'AND', 'OR', 'NOT', 'CAST', 'AS', 'WHEN', 'THEN', 'ELSE', 'NUMERIC', 'DECIMAL', 'VARCHAR', 'CHAR', 'ANY', 'ALL', 'SOME', 'COALESCE', 'EXISTS'];
+  const sabit = (P, i) => { const a = P[nx(P, nx(P, i))]; return !!a && (a.k === 's' || a.k === 'n'); };
+  const maliyet = P => { let m = 0; P.forEach((t, i) => {
+    if (isW(t, 'SELECT')) m += 1000; else if (isW(t, 'CAST')) m += sabit(P, i) ? 0 : 2; else if (isW(t, 'LIKE', 'ILIKE', 'SIMILAR')) m++; else if (isW(t, 'BETWEEN')) m += 2;
+    else if (isW(t, 'IN')) { let n = 1; for (let j = nx(P, i) + 1, d = 1; j < P.length && d; j++) { if (isP(P[j], '(')) d++; else if (isP(P[j], ')')) d--; else if (d === 1 && isP(P[j], ',')) n++; } m += n / 2; }
+    else if (t.k === 'o') { const o = P[pv(P, i)]; if (o && o.k !== 'o') m++; } else if (t.k === 'w' && isP(P[nx(P, i)], '(') && !DIL.includes(t.u)) m++; }); return m; };
+  for (let w = T.length - 1; w >= 0; w--) {
+    if (!isW(T[w], 'WHERE') || isW(T[pv(T, pv(T, w))], 'FILTER')) continue; /* FILTER (WHERE …) sıralanmaz, yazıldığı gibi sınanır */
+    let e = w + 1, ara = 0, durum = 0; const kes = [w];
+    for (; e < T.length && D[e] >= D[w]; e++) {
+      if (D[e] !== D[w]) continue; const t = T[e]; if (isP(t, ';') || (!durum && isW(t, ...SON))) break;
+      if (isW(t, 'CASE')) durum++; else if (isW(t, 'END')) durum--; else if (durum) continue; else if (isW(t, 'OR')) { kes.length = 0; break; }
+      else if (isW(t, 'BETWEEN')) ara++; else if (isW(t, 'AND')) { if (ara) ara--; else kes.push(e); }
+    }
+    if (kes.length < 2) continue;
+    const P = kes.map((k, i) => T.slice(k + 1, i + 1 < kes.length ? kes[i + 1] : e)); if (!P.some(p => p.some(t => isW(t, 'CAST')))) continue;
+    const M = P.map(maliyet), sira = P.map((_, i) => i).sort((a, b) => M[a] - M[b] || a - b); if (sira.every((x, i) => x === i)) continue;
+    const ic = sira.map(i => txt(P[i]).trim()); if (ic.some(x => !x)) continue;
+    const ayrac = ic.some(x => x.includes('--')) ? '\n' : ' '; T = rt(txt(T.slice(0, w + 1)) + ' ' + ic.join(ayrac + 'AND ') + ayrac + txt(T.slice(e))); D = depthAt(T);
+  }
+  return txt(T);
+}
 function revPgCast(sql) { // x::tip → CAST(x AS tip)
   let T = rt(sql);
   for (let g = 0; g < 50; g++) {
@@ -2768,7 +2795,7 @@ function revSimple(sql, d, ctx) {
   s = revInfoSchema(s);
   s = revValuesAlias(s);
   s = revPercentile(s);
-  if (d === 'pg') s = revIlike(revPgTur(revPgCast(s)));
+  if (d === 'pg') s = revIlike(revPgTur(revPgKosul(revPgCast(s))));
   if (d === 'oracle' && /RATIO_TO_REPORT/i.test(s)) s = revRatio(s);
   if (d === 'tsql' || d === 'oracle') s = revPgTur(s, d);
   if (d === 'pg') s = s.replace(/\bctid\b/gi, 'rowid');
