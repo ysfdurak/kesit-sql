@@ -1,6 +1,8 @@
 // Kesit: ders içeriklerinden arama motorlarının okuyabildiği statik sayfalar ve site haritaları üretir.
 // Kullanım: BASE=http://localhost:PORT node statik.js <stage-klasörü>   (stage aynı anda BASE'den sunuluyor olmalı)
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
+// Liste sayfasının girişi (konu arama, üç kısa giriş) ortak şablondan: ysfdurak.com/sablonlar/ders-listesi
+require('./ders-listesi.js');
 const ST=process.argv[2],BASE=process.env.BASE,SITE='https://kesit.ysfdurak.com';
 const yol=a=>a.dir.replace('kesit-',''); // yayın yolu: kesit.ysfdurak.com/sql/
 const APPS=[
@@ -71,7 +73,7 @@ for(const app of APPS){
  const D=`${ST}/${app.dir}/ders`;fs.rmSync(D,{recursive:true,force:true});fs.mkdirSync(D,{recursive:true});fs.writeFileSync(`${D}/statik.css`,css+CSS_EK);
  const idler=new Set(v.L.map(l=>l.id));
  v.L.forEach((l,i)=>{fs.mkdirSync(`${D}/${l.id}`,{recursive:true});fs.writeFileSync(`${D}/${l.id}/index.html`,sayfa(app,l,i,v.L,idler));});
- fs.writeFileSync(`${D}/index.html`,dizin(app,v.L));
+ fs.writeFileSync(`${D}/index.html`,globalThis.DERS_LISTESI.uygula(dizin(app,v.L),app.dir));fs.copyFileSync(path.join(__dirname,'ders-listesi.js'),`${D}/ders-listesi.js`);
  const urls=[`${SITE}/${yol(app)}/`,`${SITE}/${yol(app)}/ders/`,...v.L.map(l=>`${SITE}/${yol(app)}/ders/${l.id}/`),...(fs.existsSync(`${ST}/${app.dir}/vaka/depo/index.html`)?[`${SITE}/${yol(app)}/vaka/depo/`]:[])];
  fs.writeFileSync(`${ST}/${app.dir}/sitemap.xml`,`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u=>`<url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n`);
  hat.push(`${app.dir}/sitemap.xml`);console.log(app.dir,v.L.length,'ders',Math.round(fs.readdirSync(D).length));
