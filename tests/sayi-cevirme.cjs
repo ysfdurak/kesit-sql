@@ -38,6 +38,15 @@ require(root + '/vendor/sql-asm.js')().then((SQL) => {
   const t = "WITH v(x) AS (VALUES ('12'), (' 7 '), ('yok')) ";
   if (!/type integer: "yok"/.test(calis('pg', t + 'SELECT SUM(x::int) AS a FROM v').error || '')) { kirmizi++; console.error('KIRMIZI sütundaki bozuk satır 0 sayıldı'); }
   const s = calis('pg', t + "SELECT SUM(x::int) AS a FROM v WHERE x ~ '^ *[0-9]+ *$'"); if (s.error || s.sets[0].values[0][0] !== 19) { kirmizi++; console.error('KIRMIZI süzülen sütun toplanmadı: ' + (s.error || JSON.stringify(s.sets[0].values))); }
+  // WHERE … AND …: PostgreSQL ucuz koşulu önce sınar, eşitlerde yazılış sırası; FILTER'da yazıldığı gibi (beklenenler gerçek sunucudan)
+  const H = 'ERROR: invalid input syntax for type integer: "yok"', v2 = "WITH v(x, n) AS (VALUES ('12', 1), (' 7 ', 2), ('yok', 3), ('3', 4)) ";
+  const KOSUL = [["x::int > 5 AND x ~ '^ *[0-9]+ *$'", '12, 7 '], ["x ~ '^ *[0-9]+ *$' AND x::int > 5", '12, 7 '], ["CAST(x AS INT) > 5 AND x ~ '^ *[0-9]+ *$' AND n < 9", '12, 7 '], ["x::int BETWEEN 5 AND 20 AND x <> 'yok'", '12, 7 '],
+    ["x::int > 5 AND n + 0 <> 3", '12, 7 '], ["x::int > 5 AND n * 1 + 0 <> 3", H], ["x::int > 5 AND n IN (1, 2, 4)", '12, 7 '], ["x::int > 5 AND n IN (1,2,4,5,6,7,8,9)", H], ["x::int > 5 AND (n = 1 OR n = 2)", '12, 7 '],
+    ["x::int > 5 AND length(trim(x)) <> 3", H], ["x::int > 5 AND x IS NOT NULL", H], ["x::int > 5 OR x ~ 'y'", H], ["x::int > 5 AND CASE WHEN n = 3 THEN false ELSE true END", '12, 7 '], ["x::int > 5 -- önce\n AND x !~* 'YOK'", '12, 7 ']];
+  const kos = (sql, bek) => { const r = calis('pg', sql), c = r.error ? String(r.error) : r.sets[0].values.map(x => x[0]).join(','); if (c !== bek) { kirmizi++; console.error(`KIRMIZI koşul sırası ${sql.replace(v2, '')}: beklenen ${bek}, çıkan ${c}`); } };
+  for (const [w, bek] of KOSUL) kos(`${v2}SELECT x FROM v WHERE ${w} ORDER BY n`, bek);
+  kos(v2 + "SELECT COUNT(*) FILTER (WHERE x::int > 5 AND x ~ '^ *[0-9]+ *$') AS a FROM v", H);
+  kos(v2 + "SELECT a.x FROM v a WHERE a.x::int > 5 AND a.x ~ '[0-9]' AND a.n IN (SELECT b.n FROM v b WHERE b.x::int > 1 AND b.x ~ '[0-9]') ORDER BY a.n", '12, 7 ');
   if (kirmizi) process.exit(1);
-  console.log(`Metinden sayıya çevirme: ${DURUMLAR.length + 2} durum gerçek sunucuyla aynı.`);
+  console.log(`Metinden sayıya çevirme: ${DURUMLAR.length + KOSUL.length + 4} durum gerçek sunucuyla aynı.`);
 });

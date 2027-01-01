@@ -66,15 +66,17 @@ def main():
         a.wait_for_timeout(300); a.wait_for_selector(HAZIR); y = oku(a)
         if not y['ex'].get('select:0') or y['xp'] < 10: sorun.append(f"çözümden hemen sonra yenilenince kayıt yok: ex={y['ex']}, xp={y['xp']}")
 
-        # 4) Yuvarlama: çözümünde ROUND(…, 3) olan dersler; 2 basamak ret, 3 basamak ve yuvarlanmamış cevap kabul
-        dersler = a.evaluate("""() => { const o = []; SQLP_LESSONS.forEach(l => (l.ex || []).forEach((e, i) => { if (e.sol && !e.dl && !e.base && !e.check && /ROUND/i.test(e.sol) && /,\\s*3\\s*\\)/.test(e.sol)) o.push([l.id + '/' + (i + 1), e.sol]); })); return o.slice(0, 2); }""")
-        if not dersler: sorun.append('3 basamak isteyen görev bulunamadı (test kapsamı boş)')
+        # 4) Yuvarlama: çözümünde ROUND(…, 3) ya da 4 olan dersler; 2 basamak ret; istenen, bir fazla basamak ve yuvarlanmamış cevap kabul (gizli veride de)
+        dersler = a.evaluate("""() => { const o = []; SQLP_LESSONS.forEach(l => (l.ex || []).forEach((e, i) => { if (e.sol && !e.dl && !e.base && !e.check && /ROUND/i.test(e.sol) && /,\\s*[34]\\s*\\)/.test(e.sol)) o.push([l.id + '/' + (i + 1), e.sol]); })); return o; }""")
+        if not {'ds-olasilik/1', 'ds-korelasyon/2'} <= {y for y, _ in dersler}: sorun.append('3-4 basamak isteyen görevler değişti: ' + ', '.join(y for y, _ in dersler))
         a.evaluate("() => { const x = document.createElement('button'); x.dataset.setd = 'sqlite'; document.querySelector('#main').append(x); x.click(); }"); a.wait_for_timeout(500)
+        ilk = [y for y, _ in dersler[:2]]   # ara değerleri de yuvarlayan görevde iletinin sözü değişebilir; ret ilk koşul
         for yer, sol in dersler:
             git(a, '#ders-' + yer); a.wait_for_selector(HAZIR)
-            for sorgu, kabul in ((re.sub(r',\s*3\s*\)', ', 2)', sol), False), (re.sub(r',\s*3\s*\)', ', 8)', sol), True), (sol, True)):
+            basamak = lambda n: re.sub(r',\s*([34])\s*\)', lambda m: f', {n(int(m[1]))})', sol)
+            for sorgu, kabul in ((basamak(lambda k: 2), False), (basamak(lambda k: 8), True), (basamak(lambda k: k + 1), True), (sol, True)):
                 a.fill('#sqlEditor', sorgu); a.evaluate("() => { document.querySelector('#fb').innerHTML = ''; }"); a.click(HAZIR); a.wait_for_selector('#fb .msg'); fb = a.inner_text('#fb')
-                if kabul != ('Doğru!' in fb) or (not kabul and 'basamak' not in fb): sorun.append(f'yuvarlama {yer}, {"kabul" if kabul else "ret"} bekleniyordu: {fb[:90]!r} · {sorgu[:80]!r}')
+                if kabul != ('Doğru!' in fb) or (yer in ilk and not kabul and 'basamak' not in fb): sorun.append(f'yuvarlama {yer}, {"kabul" if kabul else "ret"} bekleniyordu: {fb[:90]!r} · {sorgu[:80]!r}')
         c.close()
 
         # 2) Sınav: çoktan seçmeli
@@ -98,11 +100,32 @@ def main():
         a.evaluate("() => window.addEventListener('pagehide', () => { const o = JSON.parse(sessionStorage.getItem('sqlpatika.sinav') || '{}'); o.end = Date.now() - 1000; sessionStorage.setItem('sqlpatika.sinav', JSON.stringify(o)); })"); a.reload()
         try: a.wait_for_selector('#main .panel.finish', timeout=60000)
         except Exception: sorun.append('süresi geçen kodlama sınavı yenilenen sayfada bitmedi')
-        bekle('süresi geçen sınav deneme sayısı', (oku(a).get('exams', {}).get(sinavlar['kod']) or {}).get('n'), 1)
+        a.wait_for_timeout(500); bekle('süresi geçen sınav deneme sayısı', (oku(a).get('exams', {}).get(sinavlar['kod']) or {}).get('n'), 1)
+        bekle('zamanlayıcıyla biten sınavın saklanan kopyası', a.evaluate("sessionStorage.getItem('sqlpatika.sinav')"), None)
+        # Motor yüklenmeden "Bitir": tepkisiz kalmaz, söyler ve hazır olunca bir kez bitirir
+        a.evaluate("() => document.querySelector('[data-act=ex-list]').click()"); basla(a, sinavlar['kod']); a.wait_for_selector('#sqlEditor'); a.fill('#sqlEditor', 'SELECT 1 AS yarim'); a.wait_for_timeout(200)
+        tut = []; a.route('**/vendor/sql-asm.js', lambda y: tut.append(y)); a.reload(wait_until='commit'); a.wait_for_selector('#exFin')
+        a.evaluate("() => document.querySelector('[data-act=ex-fin-ask]').click()"); a.click('[data-act=ex-fin]'); a.wait_for_timeout(300)
+        if 'motoru yükleniyor' not in (a.inner_text('#exFin') if a.locator('#exFin').count() else ''): sorun.append('motor yüklenmeden Bitir: ekranda açıklama yok')
+        for _ in range(50):
+            if tut: break
+            a.wait_for_timeout(100)
+        for y_ in tut: y_.continue_()
+        try: a.wait_for_selector('#main .panel.finish', timeout=60000)
+        except Exception: sorun.append('motor hazır olunca sınav kendiliğinden bitmedi')
+        a.wait_for_timeout(500); bekle('motor beklenerek biten sınav', (oku(a)['exams'][sinavlar['kod']]['n'], a.evaluate("sessionStorage.getItem('sqlpatika.sinav')")), (2, None)); a.unroute('**/vendor/sql-asm.js')
         # Bozuk ya da içeriği değişmiş kopya: sessizce bırakılır, sınav listesi açılır
         for bozuk in ('{', '{"id":"yok"}', json.dumps({'id': sinavlar['mc'], 'qs': [{'i': 99999, 'ord': [0]}], 'ans': [None], 'flag': [False], 'cur': 0, 'start': 1, 'end': 9e15, 'havuz': 3})):
             b.evaluate("v => { window.addEventListener('pagehide', () => sessionStorage.setItem('sqlpatika.sinav', v)); }", bozuk); b.reload(); b.wait_for_selector('[data-exam]'); bekle('bozuk sınav kopyası ' + bozuk[:20], durum(b), None)
         c.close()
+
+        # Yedek: eski yedek tema ve hedefi geri almaz; yedekteki daha yenisi alınır; damgasız yedek yalnız eksik olanı ekler; taslak silinmez
+        c = ortam(); a = ac(c, '#ders-select/1', HAZIR); a.fill('#sqlEditor', 'SELECT 1 -- DURUR'); tik = lambda s, k, v: (s.evaluate("([k, v]) => { const x = document.createElement('button'); x.dataset[k] = v; document.querySelector('#main').append(x); x.click(); }", [k, v]), s.wait_for_timeout(400))
+        al = lambda s: dict(oku(s), drafts={}); yukle = lambda s, v: (s.evaluate("v => { document.querySelector('#impTa')?.remove(); const t = document.createElement('textarea'); t.id = 'impTa'; t.value = v; const x = document.createElement('button'); x.dataset.act = 'imp-do'; document.querySelector('#main').append(t, x); x.click(); }", json.dumps({'app': 'kesit-sql', 'surum': 2, 'ilerleme': v})), s.wait_for_timeout(500)); secim = lambda s: (oku(s).get('theme'), oku(s).get('goal'))
+        tik(a, 'themeSet', 'dark'); tik(a, 'goal', 'temel'); eski = al(a); b = ac(ortam(), '#profile', '#main h1'); yukle(b, eski); bekle('boş cihaza yedek', secim(b), ('dark', 'temel'))
+        tik(a, 'themeSet', 'light'); hedef = a.evaluate("() => (document.querySelector('[data-goal]:not([data-goal=temel])') || { dataset: {} }).dataset.goal || 'analist'"); tik(a, 'goal', hedef); yeni = al(a); son = (yeni['theme'], yeni['goal'])
+        yukle(a, eski); bekle('eski yedek ayarı geri almaz', secim(a), son); yukle(b, yeni); bekle('yedekteki daha yeni ayar alınır', secim(b), son)
+        yukle(a, {k: v for k, v in eski.items() if k != 'damga'}); bekle('damgasız yedek', secim(a), son); bekle('yedek yüklenince taslak', any('DURUR' in str(v) for v in oku(a)['drafts'].values()), True)
 
         # 5) Yaz saati
         c = ortam(timezone_id='Europe/Berlin'); a = c.new_page(); a.goto(U + 'favicon.svg')

@@ -1,4 +1,4 @@
-<!doctype html><html lang="tr"><head><meta charset=utf8><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://olcum.ysfdurak.com 'sha256-WrptWIBH679n4BztA9kNgiblx6sT6UVzjYmvVVu8X48='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://olcum.ysfdurak.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><script src="tasima.js"></script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!doctype html><html lang="tr"><head><meta charset=utf8><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://olcum.ysfdurak.com 'sha256-qYZqgm2lE3akhZxjtmuKtfsHcN0IaO2uUGLZ+r43YkM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://olcum.ysfdurak.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><script src="tasima.js"></script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Kesit SQL: sıfırdan ileri seviyeye ücretsiz, Türkçe SQL eğitimi. Kurulum ve hesap yok; tarayıcında çalışan bir SQL veritabanıyla 297 ders, 2.015 otomatik denetlenen alıştırma, 5 SQL türü ve BigQuery modülü.">
 <meta name="theme-color" content="#D3352C">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -697,9 +697,10 @@ function izAl(p){ const o={}; for(const k in p.drafts) o['d:'+k]=p.drafts[k]; fo
 let IZ=izAl(P);
 function damgaOku(p){ const d=p&&p.damga; return d&&typeof d==='object'&&!Array.isArray(d)?d:{}; }
 function damgala(){ const y=izAl(P), z=P.damga=damgaOku(P); for(const k of new Set(Object.keys(IZ).concat(Object.keys(y)))) if(y[k]!==IZ[k]) z[k]=(k in y?1:-1)*Math.max(Date.now(), Math.abs(+z[k]||0)+1); IZ=y; }
-/* Öbür sekmede daha yeni değişen alanlar: birleşmiş kayda (m) onunki yazılır. Kayda sığmadığı için yazılmamış taslakta bu sekmedeki kalır. */
-function yeniOlan(m,o){ const a=damgaOku(P), b=damgaOku(o), y=izAl(o), z=m.damga=Object.assign({},a);
-  for(const k in b){ if(!(Math.abs(+b[k]||0)>Math.abs(+a[k]||0))) continue; const t=k[0], ad=k.slice(2), kap=t==='d'?m.drafts:t==='c'?m.colls:AYAR.includes(ad)?m:null; if(!kap) continue;
+/* Öbür sekmede daha yeni değişen alanlar: birleşmiş kayda (m) onunki yazılır. Kayda sığmadığı için yazılmamış taslakta bu sekmedeki kalır.
+   Yedek yüklenirken de (yedek) yenisi kazanır, ama bu cihazdaki hiçbir şey silinmez; damgasız eski yedek yalnız eksik olanı ekler. */
+function yeniOlan(m,o,yedek){ const a=damgaOku(P), b=damgaOku(o), y=izAl(o), z=m.damga=Object.assign({},a);
+  for(const k in b){ if(!(Math.abs(+b[k]||0)>Math.abs(+a[k]||0))||(yedek&&!(k in y))) continue; const t=k[0], ad=k.slice(2), kap=t==='d'?m.drafts:t==='c'?m.colls:AYAR.includes(ad)?m:null; if(!kap) continue;
     if(k in y) kap[ad]=y[k]; else if(b[k]<0){ if(t==='a') kap[ad]=DEFAULTS()[ad]; else delete kap[ad]; } else continue; z[k]=b[k]; }
   return m; }
 function kaydetSimdi(){ clearTimeout(saveT); saveT=null; KAYIT.yaz(()=>kayitMetni(P), ()=>kayitMetni(Object.assign({},P,{drafts:{}}))); writeSummary(); }
@@ -1229,6 +1230,15 @@ function yuvarlamaBasamagi(sol){ const t=String(sol||''), re=/\bROUND\s*\(/gi; l
   return n; }
 function basamaklar(s,sol){ const n=yuvarlamaBasamagi(sol); if(n<3) return [];
   return s.columns.map((_,c)=>{ let e=0; for(const r of s.values){ const m=/^-?\d+\.(\d+)$/.exec(String(r[c]===null?'':r[c]).trim()); if(m) e=Math.max(e,m[1].length); } return e>2&&e<=n?e:2; }); }
+/* Görevden ince yuvarlanmış cevap iki kez yuvarlanınca son basamakta ayrışabilir (0,12345 → 0,1235 → 0,124; doğrusu 0,123). Beklenen basamağın yarısı
+   ile cevabın kendi yuvarlama payı kadar fark eşit sayılır; cevap görevdekinden kaba yuvarlanmışsa pay yoktur. Payla eşleşen satırın yerine beklenen satır konur. */
+function yakin(u,s,b){ if(norm(u,b)===norm(s,b)) return true; if(b<3||u===null||s===null||String(u).trim()===''||String(s).trim()==='') return false; const x=+u, y=+s; if(!Number.isFinite(x)||!Number.isFinite(y)) return false;
+  const m=/\.(\d+)$/.exec(String(u).trim()), k=m?m[1].length:0; return k>b && Math.abs(x-y)<=0.5*10**-b+0.5*10**-k+1e-12; }
+function yakinla(uv,sv,bs){ if(!bs.some(b=>b>2)) return uv; const an=r=>r.map((v,i)=>norm(v,bs[i])).join('␟'), yer={}, kalan=new Set(), out=uv.slice(), ac=[];
+  sv.forEach((r,i)=>{ (yer[an(r)]=yer[an(r)]||[]).push(i); kalan.add(i); }); uv.forEach((r,i)=>{ const l=yer[an(r)]; if(l&&l.length) kalan.delete(l.shift()); else ac.push(i); });
+  if(ac.length*kalan.size>4e6) return uv; const uy=(i,j)=>uv[i].every((v,c)=>yakin(v,sv[j][c],bs[c]));
+  for(const i of ac){ let j=kalan.has(i)&&uy(i,i)?i:-1; if(j<0) for(const x of kalan) if(uy(i,x)){ j=x; break; } if(j>=0){ kalan.delete(j); out[i]=sv[j]; } }
+  return out; }
 function cmpv(a,b){ if(a===b) return 0; if(a===null) return -1; if(b===null) return 1; if(typeof a==='number'&&typeof b==='number') return a<b?-1:1; return String(a)<String(b)?-1:1; }
 function mono(arr){ let up=true, dn=true, v=0; for(let i=1;i<arr.length;i++){ const c=cmpv(arr[i-1],arr[i]); if(c>0) up=false; if(c<0) dn=false; if(c) v++; } return {dir: !v?0: up?1: dn?-1: null, v}; }
 function keyCols(vals){
@@ -1247,6 +1257,7 @@ function compare(u,s,ordered,sol){
   if(!u) return {ok:false, why:'Sorgun bir sonuç tablosu döndürmedi. Beklenen sonuçta '+s.values.length+' satır var.'};
   if(u.columns.length!==s.columns.length) return {ok:false, why:'Beklenen sonuçta '+s.columns.length+' sütun var, seninkinde '+u.columns.length+'.'};
   if(u.values.length!==s.values.length) return {ok:false, why:'Beklenen '+s.values.length+' satır, senin sorgun '+u.values.length+' satır döndürdü. Filtreleri ve gruplamayı kontrol et.'};
+  u={columns:u.columns, values:yakinla(u.values,s.values,bs)};
   const A=u.values.map(r=>satir(r,true)), B=s.values.map(r=>satir(r,true));
   const eq=(x,y)=>x.every((v,i)=>v===y[i]); const same=eq([...A].sort(),[...B].sort());
   if(ordered){ if(eq(A,B)) return {ok:true}; if(same){ const keys=ordered==='strict'?[]:keyCols(s.values); if(keys.length){ const ks=v=>v.map(r=>keys.map(c=>norm(r[c],bs[c])).join('␟')); if(eq(ks(u.values),ks(s.values))) return {ok:true}; } return {ok:false, why:'Değerler doğru ama sıralama farklı. ORDER BY ifadeni kontrol et.'}; } }
@@ -2035,12 +2046,15 @@ function examRunHTML(){
   h+='<div class="pager"><button class="btn" data-exq="'+Math.max(0,EX.cur-1)+'" '+(EX.cur?'':'disabled')+'>Önceki</button>'+(EX.cur<EX.qs.length-1?'<button class="btn pri" data-exq="'+(EX.cur+1)+'">Sonraki</button>':'<button class="btn pri" data-act="ex-fin-ask">Bitir ve sonucu gör</button>')+'</div><p class="muted" style="font-size:.82rem;margin:0">'+EX.ans.filter(a=>a!==null).length+' / '+EX.qs.length+' soru yanıtlandı. Süre dolunca sınav otomatik biter.</p></div>';
   return h;
 }
+/* Yenilenen sayfada motor yüklenmeden "Bitir": yazılan sorgular motor olmadan değerlendirilemez; bekle ve söyle, hazır olunca kendiliğinden bitir */
+function exMotorBekle(){ const s=EX, box=$('#exFin'); if(box) box.innerHTML='<span class="muted" role="status" style="font-size:.85rem">'+(engineState==='error'?'SQL motoru yüklenemedi, görevler değerlendirilemiyor. Sayfayı yenile; yazdıkların duruyor.':'SQL motoru yükleniyor; hazır olunca sınav değerlendirilecek.')+'</span>';
+  if(engineState==='error'||s.bitir) return; Object.defineProperty(s,'bitir',{value:true}); onEngine(()=>{ if(EX===s&&!s.done) finishExam(); }); }
 function finishExam(){
   if(!EX||EX.done) return; if(EX.kind==='code') return finishCode(); const e=EXMAP[EX.id];
   const ok=EX.qs.filter((it,i)=>EX.ans[i]===e.qs[it.i].a).length, sc=Math.round(ok/EX.qs.length*100);
   EX.done=true; EX.score=sc; EX.ok=ok; EX.secs=Math.round((Math.min(Date.now(),EX.end)-EX.start)/1000);
   P.exams=P.exams||{}; const r=P.exams[EX.id]||{best:0,n:0}; r.best=Math.max(r.best,sc); r.last=sc; r.n++; r.date=today(); P.exams[EX.id]=r;
-  addXP(Math.round(ok*2)); save(); clearInterval(exTimer); render(); window.scrollTo(0,0);
+  addXP(Math.round(ok*2)); save(); exSakla(); clearInterval(exTimer); render(); window.scrollTo(0,0);
 }
 function examResultHTML(){
   const e=EXMAP[EX.id], pass=EX.score>=e.pass;
@@ -2094,7 +2108,7 @@ function finishCode(){
   EX.done=true; EX.grade=g; EX.score=sc; EX.ok=ok; EX.secs=Math.round((Math.min(Date.now(),EX.end)-EX.start)/1000);
   EX.items.forEach((id,i)=>{ if(g[i].ok){ const k=prKey(PRMAP[id]); if(!P.ex[k]){ P.ex[k]=1; } } });
   P.exams=P.exams||{}; const r=P.exams[EX.id]||{best:0,n:0}; r.best=Math.max(r.best,sc); r.last=sc; r.n++; r.date=today(); P.exams[EX.id]=r;
-  addXP(ok*12); save(); clearInterval(exTimer); render(); window.scrollTo(0,0);
+  addXP(ok*12); save(); exSakla(); clearInterval(exTimer); render(); window.scrollTo(0,0);
 }
 function codeResultHTML(){
   const e=EXMAP[EX.id], pass=EX.score>=e.pass;
@@ -2272,7 +2286,7 @@ document.addEventListener('click', ev=>{
   else if(a==='ex-flag'){ if(EX){ EX.flag[EX.cur]=!EX.flag[EX.cur]; render(); } }
   else if(a==='ex-fin-ask'){ const left=!EX?0:EX.kind==='code'?EX.codes.filter(c=>!(c||'').trim()).length:EX.ans.filter(x=>x===null).length; const box=$('#exFin'); if(box) box.innerHTML='<span class="muted" style="font-size:.85rem">'+(left?left+(EX&&EX.kind==='code'?' görev':' soru')+' boş. ':'')+'Bitirilsin mi?</span><button class="btn sm pri" data-act="ex-fin">Evet, bitir</button><button class="btn sm" data-act="ex-fin-no">Vazgeç</button>'; else finishExam(); }
   else if(a==='ex-fin-no'){ const box=$('#exFin'); if(box) box.innerHTML='<button class="btn sm" data-act="ex-fin-ask">Sınavı bitir</button>'; }
-  else if(a==='ex-fin'){ finishExam(); }
+  else if(a==='ex-fin'){ if(EX&&EX.kind==='code'&&!engineReady()) exMotorBekle(); else finishExam(); }
   else if(a==='ex-list'){ EX=null; render(); }
   else if(a==='pg-reset-ask'){ $('#pgReset').innerHTML='<span class="muted" style="font-size:.85rem">Tüm değişiklikler silinsin mi?</span><button class="btn sm pri" data-act="pg-reset">Evet, sıfırla</button><button class="btn sm" data-act="pg-reset-no">Vazgeç</button>'; }
   else if(a==='pg-reset-no'){ $('#pgReset').innerHTML='<button class="btn sm" data-act="pg-reset-ask">Veritabanını sıfırla</button>'; }
@@ -2336,7 +2350,7 @@ function checkBackup(txt){
 }
 function importProgress(txt){
   const r=checkBackup(txt); if(r.err){ toast(r.err); const b=$('#ioBox'); if(b) b.insertAdjacentHTML('afterbegin','<div class="msg err" style="margin-bottom:8px">'+esc(r.err)+'</div>'); return false; }
-  const pl=pilotBirlestir(P.pilot, r.data.pilot); P=Object.assign(DEFAULTS(), birlesikP(P, r.data)); P.pilot=pl; save(); applyTheme(); render(); renderStats(); toast('İlerleme yüklendi ve bu cihazdakiyle birleştirildi'); return true;
+  const pl=pilotBirlestir(P.pilot, r.data.pilot); damgala(); P=yeniOlan(Object.assign(DEFAULTS(), birlesikP(P, r.data)), r.data, true); P.pilot=pl; IZ=izAl(P); save(); applyTheme(); render(); renderStats(); toast('İlerleme yüklendi ve bu cihazdakiyle birleştirildi'); return true;
 }
 /* Aynı tarayıcıda iki sekme: öbür sekmenin kaydı bu sekmenin belleğine birleştirilir (hiçbir şey silinmez). Yoksa son yazan
    sekme, öbür sekmede çözülen alıştırmaları silerdi. Burada yazılmaz; bu sekmenin sonraki kaydı birleşmiş hâli yazar.
