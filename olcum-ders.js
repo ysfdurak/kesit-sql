@@ -6,7 +6,8 @@
        "Uygulamada aç" tıklaması "uygulamaya-gecti" olayıdır.
      - uygulama (data-uygulama): adresin # kısmından, ders ekranı "ders:<ders>", diğerleri ekranın adı (ör. "pratik").
        Başka bir Kesit uygulamasına giden bağlantı "gecis:<uygulama>" olayıdır (ör. ana sayfadan Kesit SQL'e).
-   Giden: ekran adı, ekranda geçen etkin süre, gelinen site. Yazılan kod, cevap, ilerleme, kimlik gitmez.
+   İlerleme (1 Ocak 2027): uygulama "kesit-ilerleme" olayı yayar; alıştırma çözülünce "alistirma-cozdu", ders bitince "ders-bitti:<ders>".
+   Giden: ekran ve ders adı, ekranda geçen etkin süre, çözdü/bitirdi bilgisi, gelinen site. Yazılan kod, cevap, ilerleme kaydı, kimlik gitmez.
    ?olcum=kapat, Do Not Track ve Global Privacy Control ölçümü kapatır. */
 (function () {
   'use strict';
@@ -32,6 +33,11 @@
     var izle = function () { var a = ekranAdi(); if (a !== son) { son = a; kuyruk(['ekran', a]); } };
     addEventListener('hashchange', izle);
     addEventListener('popstate', izle);
+    addEventListener('kesit-ilerleme', function (e) {
+      var d = (e && e.detail) || {};
+      if (d.tur === 'alistirma') kuyruk(['olay', 'alistirma-cozdu']);
+      else if (d.tur === 'ders' && d.ders) kuyruk(['olay', temiz('ders-bitti:' + d.ders)]);
+    });
     // Python ve Power BI adresi pushState ile değiştirir; bu "hashchange" üretmez. 21-24 Aralık 2026 arasında ders
     // geçişleri hiç ölçülmedi, bütün süre ilk açılan derse yazıldı.
     ['pushState', 'replaceState'].forEach(function (f) {
