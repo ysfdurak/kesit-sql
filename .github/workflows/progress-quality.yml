@@ -33,6 +33,7 @@ jobs:
       - run: node tests/sayilar.cjs # yazılan ders/alıştırma sayısı = içerik
       - run: node tests/tohum-ozeti.cjs
       - run: node tests/vaka-depo.cjs
+      - run: node tests/engelleyen-betik.cjs # CSP satırından sonra gerekçesiz engelleyen betik ilk boyamayı bekletmesin (1 Ocak 2027)
       - run: node tests/ozyineleme.cjs # durma koşulu olmayan özyineleme sekmeyi dondurmasın (ön test 18 Aralık 2026)
       - run: node tests/kesit-cekirdek.cjs # ortak kayıt ve tekrar parçası kaynakla aynı (ysfdurak.com/sablonlar/kesit-cekirdek)
       - run: node tests/ortak-sozluk.cjs # beş Kesit'te aynı düğme ve ileti adları (karar 19 Aralık 2026)
